@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-21T20:31:38.139Z",
+  "filter": "sup-taxi",
+  "providers": [
+    "groq"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 0,
+    "answerAssertionPassRate": 0,
+    "availability": {
+      "completed": 0,
+      "crashed": 1,
+      "rate": 0,
+      "crashReasons": {
+        "CRASH MIMO_LLM_HTTP_401": 1
+      }
+    },
+    "qualityWhenAvailable": {
+      "evaluated": 0,
+      "passed": 0,
+      "passRate": null
+    },
+    "serviceWithFallback": {
+      "contextuallyAnswered": 1,
+      "recoveredCrashes": 1,
+      "passed": 1,
+      "availabilityRate": 1,
+      "passRate": 1,
+      "note": "provider availability remains separate; this counts only code-derived contextual fallback on provider crashes"
+    },
+    "hallucinationRate": {
+      "status": "measured_for_numeric_live_claims",
+      "evaluated": 0,
+      "violations": 0,
+      "rate": null,
+      "scope": "visible numeric price/fee/ETA/rating claims for live app intents"
+    }
+  },
+  "cases": [
+    {
+      "id": "sup-taxi",
+      "question": "طلبت تكسي ومحد قبل الطلب",
+      "passed": false,
+      "failures": [
+        "CRASH MIMO_LLM_HTTP_401"
+      ],
+      "provider": null,
+      "model": null,
+      "tools": [],
+      "milliseconds": null,
+      "answer": null,
+      "grounding": null,
+      "fallback": {
+        "passed": true,
+        "failures": [],
+        "tools": [
+          "app_guide"
+        ],
+        "answer": "إذا محد قبل: ارفع الأجرة شوية أو انتظر، وتأكد إن موقع الانطلاق صحيح. إذا الكابتن تأخر: تواصل وياه من الرحلة. أي مشكلة أمان: زر الطوارئ فوراً.\nالتكسي: تحدد مكان الانطلاق والوصول، تقترح الأجرة، والكباتن القريبين يوافقون أو يقترحون سعر. إذا ماكو أحد قبل تگدر «ترفع الأجرة». خلال الرحلة تگدر تحچي ويه الكابتن أو تتصل بيه، تشارك رابط الرحلة ويه أهلك، وأكو زر طوارئ. بعدها تقيّم الكابتن. تگدر تلغي الرحلة من شاشتها.",
+        "ui": [
+          "open_section",
+          "mood"
+        ]
+      }
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T21:31:38.138Z",
+      "lastError": "MIMO_LLM_HTTP_401",
+      "lastLatencyMs": 656,
+      "lastSuccessAt": null
+    }
+  ]
+}

@@ -66,15 +66,19 @@ async function collectLiveEvidence() {
   // Targeted reruns supersede older evidence for the same case. This measures
   // only the numeric live-claim scope implemented by mimo.grounding.js.
   const latestGroundingByCase = new Map();
+  const latestFallbackByCase = new Map();
   for (const { name, report } of reports) {
     for (const item of report.cases || []) {
       if (item?.id && item?.grounding && Array.isArray(item.grounding.violations)) {
         latestGroundingByCase.set(item.id, { name, item });
       }
+      if (item?.id && item?.fallback) latestFallbackByCase.set(item.id, { name, fallback: item.fallback });
     }
   }
   const groundingCases = [...latestGroundingByCase.values()];
   const groundingViolations = groundingCases.filter(({ item }) => item.grounding.violations.length > 0).length;
+  const fallbackCases = [...latestFallbackByCase.values()];
+  const fallbackPassed = fallbackCases.filter(({ fallback }) => fallback.passed).length;
   const fullCases = full?.report?.cases || [];
   const completedCases = fullCases.filter((item) => item.answer != null);
   const crashedCases = fullCases.filter((item) => item.answer == null);
@@ -112,6 +116,13 @@ async function collectLiveEvidence() {
       rate: ratio(groundingViolations, groundingCases.length),
       scope: "visible numeric price/fee/ETA/time/rating claims for live app intents; latest report per case",
     } : { status: "unmeasured", evaluated: 0, reason: "no live grounding evidence exists" },
+    fallbackRecovery: fallbackCases.length ? {
+      status: "measured_from_injected_provider_failures",
+      evaluated: fallbackCases.length,
+      passed: fallbackPassed,
+      passRate: ratio(fallbackPassed, fallbackCases.length),
+      scope: "code-derived contextual fallback after a provider crash; latest report per case",
+    } : { status: "unmeasured", evaluated: 0, reason: "no provider-crash fallback evidence exists" },
   };
 }
 
@@ -170,6 +181,7 @@ const result = {
     byVariant: finish(byVariant),
     answerAssertions: liveEvidence.answerAssertions,
     hallucinationRate: liveEvidence.hallucinationRate,
+    fallbackRecovery: liveEvidence.fallbackRecovery,
     calculations: { status: calculationPassed === calculationChecks.length ? "passed" : "failed", passed: calculationPassed, total: calculationChecks.length, passRate: ratio(calculationPassed, calculationChecks.length) },
     voice: {
       status: "partially_measured",
@@ -217,6 +229,7 @@ const block = [
   `Live availability: **${liveEvidence.answerAssertions.availability?.completed ?? 0}/${liveEvidence.answerAssertions.evaluated} (${percent(liveEvidence.answerAssertions.availability?.rate)})**. Answer quality when a response completed: **${liveEvidence.answerAssertions.qualityWhenAvailable?.passed ?? 0}/${liveEvidence.answerAssertions.qualityWhenAvailable?.evaluated ?? 0} (${percent(liveEvidence.answerAssertions.qualityWhenAvailable?.passRate)})**.`,
   "",
   `Latest-per-case numeric grounding evidence: **${liveEvidence.hallucinationRate.violations ?? 0}/${liveEvidence.hallucinationRate.evaluated} violations (${percent(liveEvidence.hallucinationRate.rate)})** in its stated limited scope. Voice transcripts: **${voiceBucket.intentCorrect}/${voiceBucket.total} intent** and **${voiceBucket.toolCorrect}/${voiceBucket.total} tool**; physical acoustic latency and STT accuracy remain unmeasured.`,
+  `Injected provider-failure fallback recovery: **${liveEvidence.fallbackRecovery.passed ?? 0}/${liveEvidence.fallbackRecovery.evaluated} (${percent(liveEvidence.fallbackRecovery.passRate)})** in its stated limited scope.`,
   "",
   `History: \`docs/mimo/eval_history/${historyName}\``,
   "<!-- MIMO_EVAL_END -->",
@@ -232,6 +245,7 @@ console.log(JSON.stringify({
   toolRoutingAccuracy: result.metrics.toolRoutingAccuracy,
   answerAssertions: result.metrics.answerAssertions,
   hallucinationRate: result.metrics.hallucinationRate,
+  fallbackRecovery: result.metrics.fallbackRecovery,
   calculations: result.metrics.calculations,
   voice: result.metrics.voice,
   regression: result.regression || null,

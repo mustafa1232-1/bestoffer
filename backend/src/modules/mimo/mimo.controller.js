@@ -458,6 +458,8 @@ export function contextualFallbackReply(question, lang = "ar") {
   if (guide.length) {
     return {
       text: guide.map((item) => item.how).join("\n"),
+      contextual: true,
+      sourceTool: "app_guide",
       ui: [
         ...(section ? [{ type: "open_section", section }] : []),
         { type: "mood", mood: "thinking" },
@@ -470,7 +472,7 @@ export function contextualFallbackReply(question, lang = "ar") {
       : section === "cart"
         ? "افتح السلة والمراجعة النهائية حتى تشوف المبلغ والأجور الحقيقية من السيرفر."
         : "أفتح لك القسم المطلوب هسه حتى تكمل مباشرة.";
-    return { text, ui: [{ type: "open_section", section }, { type: "mood", mood: "thinking" }] };
+    return { text, contextual: true, sourceTool: null, ui: [{ type: "open_section", section }, { type: "mood", mood: "thinking" }] };
   }
   return fallbackReply(lang);
 }

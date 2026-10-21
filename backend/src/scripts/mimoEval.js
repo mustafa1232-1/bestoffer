@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { runMimoTurn } from "../modules/mimo/mimo.agent.js";
+import { contextualFallbackReply } from "../modules/mimo/mimo.controller.js";
 import { createMimoGateway } from "../modules/mimo/mimo.llm.js";
 import { ungroundedLiveNumbers } from "../modules/mimo/mimo.grounding.js";
 import { classifyMimoIntent } from "../modules/mimo/mimo.intent.js";
@@ -536,12 +537,31 @@ await Promise.all(
         const run = await runCaseQuotaAware(c);
         results[i] = { c, run, fails: check(c, run) };
       } catch (error) {
-        results[i] = { c, run: null, fails: [`CRASH ${error.message}`] };
+        const question = c.turns.at(-1);
+        const lang = /[؀-ۿ]/u.test(question) ? "ar" : "en";
+        const fallback = contextualFallbackReply(question, lang);
+        const fallbackRun = fallback.contextual ? {
+          tools: fallback.sourceTool ? [fallback.sourceTool] : [],
+          ui: fallback.ui || [],
+          text: fallback.text || "",
+          memories: [],
+          knowledge: [],
+          results: [],
+          steps: 0,
+          grounding: { intent: classifyMimoIntent(question).intent, violations: [] },
+        } : null;
+        results[i] = {
+          c,
+          run: null,
+          fails: [`CRASH ${error.message}`],
+          fallbackRun,
+          fallbackFails: fallbackRun ? check(c, fallbackRun) : ["no contextual fallback"],
+        };
       }
     }
   })
 );
-for (const { c, run, fails } of results) {
+for (const { c, run, fails, fallbackRun, fallbackFails } of results) {
   if (!fails.length) passed += 1;
   console.log(`${fails.length ? "✗" : "✓"} [${c.id}] ${c.turns.at(-1)}`);
   if (run) {
@@ -554,6 +574,10 @@ for (const { c, run, fails } of results) {
     if (run.escalations) console.log(`   escalated: ${run.escalations} ticket(s), ${run.adminAlerts} admin alerts; note: ${(run.mimoNotes[0] || "").slice(0, 140).replace(/\n/g, " ⏎ ")}`);
   }
   for (const f of fails) console.log(`   ! ${f}`);
+  if (fallbackRun) {
+    console.log(`   fallback: ${fallbackRun.text.replace(/\n/g, " ⏎ ")}`);
+    for (const f of fallbackFails) console.log(`   fallback ! ${f}`);
+  }
   console.log("");
 }
 console.log(`PASSED ${passed}/${cases.length}`);
@@ -566,6 +590,9 @@ const historyName = `live-${timestamp.replace(/[:.]/g, "-")}.json`;
 const completedResults = results.filter((item) => item.run);
 const crashedResults = results.filter((item) => !item.run);
 const qualityPassed = completedResults.filter((item) => item.fails.length === 0).length;
+const fallbackRecovered = crashedResults.filter((item) => item.fallbackRun && item.fallbackFails.length === 0).length;
+const contextuallyAnswered = completedResults.length + crashedResults.filter((item) => item.fallbackRun).length;
+const servicePassed = passed + fallbackRecovered;
 const crashReasons = Object.fromEntries(
   Object.entries(crashedResults.reduce((counts, item) => {
     const reason = item.fails[0] || "CRASH unknown";
@@ -594,6 +621,14 @@ const report = {
       passed: qualityPassed,
       passRate: completedResults.length ? qualityPassed / completedResults.length : null,
     },
+    serviceWithFallback: {
+      contextuallyAnswered,
+      recoveredCrashes: fallbackRecovered,
+      passed: servicePassed,
+      availabilityRate: cases.length ? contextuallyAnswered / cases.length : null,
+      passRate: cases.length ? servicePassed / cases.length : null,
+      note: "provider availability remains separate; this counts only code-derived contextual fallback on provider crashes",
+    },
     hallucinationRate: {
       status: "measured_for_numeric_live_claims",
       evaluated: results.filter((item) => item.run?.grounding).length,
@@ -604,7 +639,7 @@ const report = {
       scope: "visible numeric price/fee/ETA/rating claims for live app intents",
     },
   },
-  cases: results.map(({ c, run, fails }) => ({
+  cases: results.map(({ c, run, fails, fallbackRun, fallbackFails }) => ({
     id: c.id,
     question: c.turns.at(-1),
     passed: fails.length === 0,
@@ -615,6 +650,13 @@ const report = {
     milliseconds: run?.ms ?? null,
     answer: run?.text || null,
     grounding: run?.grounding || null,
+    fallback: fallbackRun ? {
+      passed: fallbackFails.length === 0,
+      failures: fallbackFails,
+      tools: fallbackRun.tools,
+      answer: fallbackRun.text,
+      ui: fallbackRun.ui.map((item) => item.type),
+    } : null,
   })),
   providerStatus: llm.status(),
 };
