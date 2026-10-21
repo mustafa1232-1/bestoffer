@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 
 import { runMimoTurn } from "../modules/mimo/mimo.agent.js";
 import { createMimoGateway } from "../modules/mimo/mimo.llm.js";
+import { ungroundedLiveNumbers } from "../modules/mimo/mimo.grounding.js";
+import { classifyMimoIntent } from "../modules/mimo/mimo.intent.js";
 import { loadMimoMemory } from "../modules/mimo/mimo.memory.js";
 import { normalizeText, questionKey } from "../modules/mimo/mimo.knowledge.js";
 import { createMimoToolbox } from "../modules/mimo/mimo.tools.js";
@@ -399,6 +401,7 @@ function check(c, run) {
   }
   if ((run.steps || 0) > (c.expect.maxSteps || 5)) fails.push(`slow: ${run.steps} steps`);
   if (!text.trim()) fails.push("empty text");
+  if (run.grounding?.violations?.length) fails.push(`ungrounded live numbers: ${run.grounding.violations.join(",")}`);
   if (/show_stores|show_products|pick_for_me|tool|system prompt|merchant_id|product_id/i.test(text)) fails.push("leaks internals");
   return fails;
 }
@@ -443,6 +446,12 @@ async function runCase(llm, c) {
       },
     });
     run.text = out.text;
+    const intent = classifyMimoIntent(userText).intent;
+    const evidence = JSON.stringify(run.results || []);
+    run.grounding = {
+      intent,
+      violations: ungroundedLiveNumbers({ question: userText, answer: run.text, evidence, intent }),
+    };
     if (out.summarized) {
       summary = out.summary;
       history.splice(0, out.summarized);
@@ -565,8 +574,13 @@ const report = {
     passed,
     answerAssertionPassRate: cases.length ? passed / cases.length : null,
     hallucinationRate: {
-      status: "unmeasured",
-      reason: "case assertions catch known violations but do not yet prove every visible fact is grounded",
+      status: "measured_for_numeric_live_claims",
+      evaluated: results.filter((item) => item.run?.grounding).length,
+      violations: results.filter((item) => item.run?.grounding?.violations?.length).length,
+      rate: results.filter((item) => item.run?.grounding).length
+        ? results.filter((item) => item.run?.grounding?.violations?.length).length / results.filter((item) => item.run?.grounding).length
+        : null,
+      scope: "visible numeric price/fee/ETA/rating claims for live app intents",
     },
   },
   cases: results.map(({ c, run, fails }) => ({
@@ -579,6 +593,7 @@ const report = {
     tools: run?.tools || [],
     milliseconds: run?.ms ?? null,
     answer: run?.text || null,
+    grounding: run?.grounding || null,
   })),
   providerStatus: llm.status(),
 };

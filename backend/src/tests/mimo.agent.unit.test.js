@@ -205,11 +205,36 @@ test("agent: data tools loop, respond ends the turn and its text streams live", 
   assert.deepEqual(llm.seen[1].slice(-2), ["assistant", "tool"]);
   assert.equal(events[0][0], "status");
   const deltas = events.filter(([e]) => e === "delta").map(([, d]) => d.text);
-  assert.ok(deltas.length > 2, "text arrived in pieces");
+  assert.ok(deltas.length >= 1, "a verified complete sentence was streamed");
   assert.equal(deltas.join(""), "اخترتلك نص كيلو كباب. شنو رأيك؟");
   assert.deepEqual(out.ui.map((u) => u.type), ["products", "replies", "mood"]);
   assert.match(out.refs, /product#12 "نص كيلو كباب" store#1/);
   assert.equal(events.at(-1)[0], "done");
+});
+
+test("ungrounded ETA is blocked before any unsafe digits reach the stream", async () => {
+  const args = JSON.stringify({ text: "يوصل خلال 15 دقيقة.", mood: "happy" });
+  const llm = {
+    enabled: true,
+    async chat({ onToolDelta }) {
+      for (let i = 0; i < args.length; i += 4) {
+        onToolDelta(0, "respond", args.slice(i, i + 4));
+      }
+      return { content: "", toolCalls: [{ id: "r", name: "respond", arguments: args }] };
+    },
+  };
+  const events = [];
+  const out = await runMimoTurn({
+    llm,
+    toolbox: createMimoToolbox({ deps: fakeDeps(), userId: 7 }),
+    history: [{ role: "user", content: "وين صار طلبي؟" }],
+    firstName: "مصطفى",
+    emit: (event, data) => events.push([event, data]),
+  });
+  const visible = events.filter(([event]) => event === "delta").map(([, data]) => data.text).join("");
+  assert.doesNotMatch(visible, /15/);
+  assert.doesNotMatch(out.text, /15/);
+  assert.match(out.text, /بدون تخمين/);
 });
 
 test("history refs become Mimo's memory, junk refs are ignored", () => {

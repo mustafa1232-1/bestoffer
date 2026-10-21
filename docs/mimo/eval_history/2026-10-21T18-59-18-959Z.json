@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "timestamp": "2026-10-21T18:59:18.959Z",
+  "dataset": {
+    "files": 8,
+    "total": 380,
+    "integrityErrors": 0
+  },
+  "metrics": {
+    "intentAccuracy": 1,
+    "toolRoutingAccuracy": 1,
+    "byIntent": {
+      "app_help": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "cart_delivery_math": {
+        "total": 50,
+        "intentCorrect": 50,
+        "toolCorrect": 50,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "catalog_search": {
+        "total": 50,
+        "intentCorrect": 50,
+        "toolCorrect": 50,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "complaint_escalation": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "general_question": {
+        "total": 44,
+        "intentCorrect": 44,
+        "toolCorrect": 44,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "greeting_chat": {
+        "total": 44,
+        "intentCorrect": 44,
+        "toolCorrect": 44,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "order_status_eta": {
+        "total": 49,
+        "intentCorrect": 49,
+        "toolCorrect": 49,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "out_of_scope": {
+        "total": 47,
+        "intentCorrect": 47,
+        "toolCorrect": 47,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      }
+    },
+    "byVariant": {
+      "fusha": {
+        "total": 53,
+        "intentCorrect": 53,
+        "toolCorrect": 53,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_baghdadi": {
+        "total": 66,
+        "intentCorrect": 66,
+        "toolCorrect": 66,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_mosuli": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_south": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "mixed_en": {
+        "total": 61,
+        "intentCorrect": 61,
+        "toolCorrect": 61,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "typo": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "voice_transcript": {
+        "total": 56,
+        "intentCorrect": 56,
+        "toolCorrect": 56,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      }
+    },
+    "answerAssertions": {
+      "status": "unmeasured",
+      "evaluated": 0,
+      "reason": "offline classifier evaluation does not generate model answers"
+    },
+    "hallucinationRate": {
+      "status": "unmeasured",
+      "reason": "grounded visible-answer validator is not implemented yet"
+    },
+    "calculations": {
+      "status": "passed",
+      "passed": 10,
+      "total": 10,
+      "passRate": 1
+    },
+    "voice": {
+      "status": "unmeasured",
+      "reason": "requires callback instrumentation and physical acoustic evidence"
+    }
+  },
+  "failures": [],
+  "regression": {
+    "previous": "live-2026-10-21T18-59-01-190Z.json",
+    "intentDelta": 1,
+    "toolDelta": 1
+  }
+}

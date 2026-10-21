@@ -2,6 +2,7 @@ import { learnFromTurn, memoryPromptSection } from "./mimo.memory.js";
 import { buildMimoSystemPrompt } from "./mimo.persona.js";
 import { MIMO_TOOL_SCHEMAS, toolStatusLine } from "./mimo.tools.js";
 import { classifyMimoIntent, initialMimoToolChoice, mimoIntentPromptHint } from "./mimo.intent.js";
+import { groundMimoVisibleAnswer } from "./mimo.grounding.js";
 
 const MAX_HISTORY = 40;
 /** Keep this many latest messages verbatim; older ones become the summary. */
@@ -273,10 +274,35 @@ export async function runMimoTurn({
         onToolDelta: (index, name, chunk) => {
           if (name !== "respond") return;
           if (!streamers.has(index)) {
-            streamers.set(index, createJsonFieldStreamer("text"));
-            if (fullText && !fullText.endsWith("\n")) say("\n");
+            streamers.set(index, {
+              parse: createJsonFieldStreamer("text"),
+              pending: "",
+              blocked: false,
+            });
           }
-          say(streamers.get(index)(chunk));
+          const state = streamers.get(index);
+          state.pending += state.parse(chunk);
+          // Stream complete sentences only after checking their live numbers.
+          // Decimal points (e.g. rating 4.8) are not sentence boundaries.
+          let boundary = state.pending.search(/[!؟\n]|\.(?!\d)/u);
+          while (boundary >= 0) {
+            const segment = state.pending.slice(0, boundary + 1);
+            state.pending = state.pending.slice(boundary + 1);
+            const evidence = messages
+              .filter((message) => message.role === "tool")
+              .map((message) => message.content)
+              .join("\n");
+            const checked = groundMimoVisibleAnswer({
+              question: latestQuestion,
+              answer: segment,
+              evidence,
+              intent: routing.intent,
+              lang: replyLang,
+            });
+            if (checked.violations.length) state.blocked = true;
+            else if (!state.blocked) say(segment);
+            boundary = state.pending.search(/[!؟\n]|\.(?!\d)/u);
+          }
         },
       });
 
@@ -285,8 +311,26 @@ export async function runMimoTurn({
       if (final) {
         const args = parseArgs(final.arguments);
         // If streaming missed the text (e.g. odd chunking), send it whole.
-        const text = enforceGroundedLocalFare(latestQuestion, args.text);
-        if (text && !fullText.includes(text.slice(0, 12))) say(text);
+        const fareSafeText = enforceGroundedLocalFare(latestQuestion, args.text);
+        const toolEvidence = messages
+          .filter((message) => message.role === "tool")
+          .map((message) => message.content)
+          .join("\n");
+        const grounded = groundMimoVisibleAnswer({
+          question: latestQuestion,
+          answer: fareSafeText,
+          evidence: toolEvidence,
+          intent: routing.intent,
+          lang: replyLang,
+        });
+        const text = grounded.text;
+        if (text) {
+          if (fullText && text.startsWith(fullText)) say(text.slice(fullText.length));
+          else if (!fullText.includes(text.slice(0, 12))) {
+            if (fullText && !fullText.endsWith("\n")) say("\n");
+            say(text);
+          }
+        }
         const events = await toolbox.display(final.name, args);
         // Allergy safety net: if food was shown to someone with an allergy and
         // the warning is missing, add it ourselves.
