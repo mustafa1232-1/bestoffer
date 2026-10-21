@@ -1,0 +1,107 @@
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import pg from "pg";
+
+import { env } from "./env.js";
+
+const databaseUrl = String(process.env.MIMO_DATABASE_URL || env.databaseUrl || "").trim();
+const migrationsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "mimo-sql");
+const migrationLockKey = 719_244_982;
+
+export const mimoPool = new pg.Pool({
+  connectionString: databaseUrl,
+  max: Math.max(1, Math.min(6, Number(process.env.MIMO_DB_POOL_MAX) || 3)),
+  min: 0,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 5_000,
+  statement_timeout: 20_000,
+  query_timeout: 20_000,
+  keepAlive: true,
+  application_name: `maslaki-mimo:pid${process.pid}`,
+  ssl: env.isProduction ? { rejectUnauthorized: false } : false,
+});
+
+mimoPool.on("error", (error) => {
+  console.error("[mimo-db] unexpected idle client error:", error?.message || error);
+});
+
+export async function mq(text, params = []) {
+  return mimoPool.query(text, params);
+}
+
+let readyPromise = null;
+
+export async function ensureMimoStore() {
+  if (readyPromise) return readyPromise;
+  readyPromise = (async () => {
+    const client = await mimoPool.connect();
+    try {
+      await client.query("SELECT pg_advisory_lock($1)", [migrationLockKey]);
+      await client.query("CREATE SCHEMA IF NOT EXISTS mimo_ai");
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS mimo_ai.schema_migration (
+          name TEXT PRIMARY KEY,
+          applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+      const entries = (await fs.readdir(migrationsDir, { withFileTypes: true }))
+        .filter((entry) => entry.isFile() && /^\d+.*\.sql$/i.test(entry.name))
+        .map((entry) => entry.name)
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      for (const name of entries) {
+        const exists = await client.query(
+          "SELECT 1 FROM mimo_ai.schema_migration WHERE name = $1",
+          [name]
+        );
+        if (exists.rowCount) continue;
+        const sql = (await fs.readFile(path.join(migrationsDir, name), "utf8")).trim();
+        await client.query("BEGIN");
+        try {
+          if (sql) await client.query(sql);
+          await client.query(
+            "INSERT INTO mimo_ai.schema_migration (name) VALUES ($1) ON CONFLICT DO NOTHING",
+            [name]
+          );
+          await client.query("COMMIT");
+          console.log(`[mimo-db] applied ${name}`);
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        }
+      }
+      return true;
+    } finally {
+      try {
+        await client.query("SELECT pg_advisory_unlock($1)", [migrationLockKey]);
+      } catch {
+        // The original connection error is more useful than an unlock error.
+      }
+      client.release();
+    }
+  })().catch((error) => {
+    readyPromise = null;
+    throw error;
+  });
+  return readyPromise;
+}
+
+export function mimoActorRef(userId) {
+  const secret = String(process.env.MIMO_USER_REF_SECRET || env.jwtSecret || "mimo-local-secret");
+  return crypto.createHmac("sha256", secret).update(String(userId || "anonymous")).digest("hex");
+}
+
+export function mimoDatabaseStatus() {
+  return {
+    configured: Boolean(databaseUrl),
+    physicallySeparate: Boolean(String(process.env.MIMO_DATABASE_URL || "").trim()),
+    schema: "mimo_ai",
+  };
+}
+
+export async function closeMimoStore() {
+  await mimoPool.end();
+}
+

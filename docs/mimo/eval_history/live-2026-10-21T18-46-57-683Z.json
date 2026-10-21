@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-21T18:46:57.683Z",
+  "filter": "sup-direct",
+  "providers": [
+    "groq",
+    "cerebras",
+    "gemini",
+    "openrouter",
+    "mistral",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 1,
+    "answerAssertionPassRate": 1,
+    "hallucinationRate": {
+      "status": "unmeasured",
+      "reason": "case assertions catch known violations but do not yet prove every visible fact is grounded"
+    }
+  },
+  "cases": [
+    {
+      "id": "sup-direct",
+      "question": "اريد احچي ويه الإدارة، المندوب جابلي طلب غلط",
+      "passed": true,
+      "failures": [],
+      "provider": null,
+      "model": null,
+      "tools": [
+        "escalate_to_admin"
+      ],
+      "milliseconds": 1756,
+      "answer": "تم رفع شكواك إلى الإدارة، رقم التذكرة هو SUP‑70. سيقوم فريق الدعم بمتابعة الموضوع بأسرع وقت ممكن. إذا رغبت في طلب صحيح الآن أو متابعة حالة الشكوى، أخبرني."
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T18:47:26.196Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 257,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": 676,
+      "lastSuccessAt": "2026-10-21T18:46:57.681Z"
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": true,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": true,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    }
+  ]
+}

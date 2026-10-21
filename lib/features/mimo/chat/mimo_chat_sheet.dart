@@ -60,6 +60,7 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
   final List<LocalImageFile> _photos = [];
   bool _listening = false;
   bool _voiceUsed = false;
+  bool _voiceReplyPending = false;
   late final MimoSpeech _speech = ref.read(mimoSpeechProvider);
 
   MimoSpeech get _voice {
@@ -72,7 +73,8 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
       ? 'en'
       : 'ar';
 
-  /// Mic: speak instead of typing (on-device recognition, free). The live
+  /// Mic: speak instead of typing using the recognition engine available on
+  /// this device/browser. The live
   /// transcript fills the input and is sent when the user stops talking.
   Future<void> _toggleMic() async {
     final speech = _voice;
@@ -83,6 +85,7 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
     }
     HapticFeedback.mediumImpact();
     await speech.stopSpeaking();
+    var recognitionEnded = false;
     final ok = await speech.listen(
       lang: _lang,
       onText: (text, isFinal) {
@@ -93,8 +96,24 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
         );
         if (isFinal) {
           setState(() => _listening = false);
-          if (text.trim().isNotEmpty) _send(text);
+          if (text.trim().isNotEmpty) {
+            ref.read(mimoVoiceMetricsProvider).markSttFinal(_lang);
+            _voiceReplyPending = true;
+            _send(text, fromVoice: true);
+          }
         }
+      },
+      onError: (message) {
+        recognitionEnded = true;
+        if (!mounted) return;
+        setState(() => _listening = false);
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text(message)));
+      },
+      onDone: () {
+        recognitionEnded = true;
+        if (mounted && _listening) setState(() => _listening = false);
       },
     );
     if (!mounted) return;
@@ -111,17 +130,40 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
       );
       return;
     }
-    setState(() => _listening = true);
+    if (!recognitionEnded) setState(() => _listening = true);
   }
 
   /// Reads Mimo's finished reply aloud when the speaker is on.
   void _onChatChanged(MimoChatState? prev, MimoChatState next) {
     if (prev == null || !prev.sending || next.sending) return;
-    if (!ref.read(mimoSpeakRepliesProvider)) return;
+    if (next.turnOutcome != MimoTurnOutcome.completed) {
+      if (_voiceReplyPending) ref.read(mimoVoiceMetricsProvider).cancel();
+      _voiceReplyPending = false;
+      return;
+    }
+    final metrics = ref.read(mimoVoiceMetricsProvider);
+    if (_voiceReplyPending) metrics.markReplyCompleted();
+    if (!ref.read(mimoSpeakRepliesProvider)) {
+      if (_voiceReplyPending) metrics.cancel();
+      _voiceReplyPending = false;
+      return;
+    }
     final last = next.messages.isEmpty ? null : next.messages.last;
-    if (last == null || last.sender != MimoSender.mimo || last.failed) return;
-    if (last.text.trim().isEmpty) return;
-    _voice.speak(mimoLisp(last.text), lang: _lang);
+    if (last == null ||
+        last.sender != MimoSender.mimo ||
+        last.failed ||
+        last.text.trim().isEmpty) {
+      if (_voiceReplyPending) metrics.cancel();
+      _voiceReplyPending = false;
+      return;
+    }
+    if (_voiceReplyPending) metrics.markTtsSubmitted();
+    _voice.speak(
+      last.text,
+      lang: _lang,
+      onStart: _voiceReplyPending ? metrics.markTtsStarted : null,
+    );
+    _voiceReplyPending = false;
   }
 
   @override
@@ -186,7 +228,7 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
     setState(() => _photos.add(file));
   }
 
-  Future<void> _send(String text) async {
+  Future<void> _send(String text, {bool fromVoice = false}) async {
     final clean = text.trim();
     if (clean.isEmpty && _photos.isEmpty) return;
     if (!ref.read(authControllerProvider).isAuthed) {
@@ -205,6 +247,7 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
     final photos = List<LocalImageFile>.of(_photos);
     if (_photos.isNotEmpty) setState(_photos.clear);
     HapticFeedback.lightImpact();
+    if (fromVoice) ref.read(mimoVoiceMetricsProvider).markRequestStarted();
     final future = ref
         .read(mimoChatControllerProvider.notifier)
         .send(clean, photos: photos);

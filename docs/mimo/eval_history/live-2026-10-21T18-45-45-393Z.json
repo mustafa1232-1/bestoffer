@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-21T18:45:45.393Z",
+  "filter": "men-clothes",
+  "providers": [
+    "groq",
+    "cerebras",
+    "gemini",
+    "openrouter",
+    "mistral",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 1,
+    "answerAssertionPassRate": 1,
+    "hallucinationRate": {
+      "status": "unmeasured",
+      "reason": "case assertions catch known violations but do not yet prove every visible fact is grounded"
+    }
+  },
+  "cases": [
+    {
+      "id": "men-clothes",
+      "question": "اريد ملابس رجالية",
+      "passed": true,
+      "failures": [],
+      "provider": null,
+      "model": null,
+      "tools": [
+        "find_stores",
+        "find_stores"
+      ],
+      "milliseconds": 1485,
+      "answer": "هلا! عندك جنتل مان، محل ملابس رجالية يفتح الآن وعنده تشكيلة من القمصان والبناطيل والأحذية."
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-21T18:46:41.845Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 242,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": 513,
+      "lastSuccessAt": "2026-10-21T18:45:45.391Z"
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T18:45:45.868Z",
+      "lastError": "MIMO_LLM_HTTP_400",
+      "lastLatencyMs": 340,
+      "lastSuccessAt": "2026-10-21T18:45:40.528Z"
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": true,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 1,
+      "cooldownUntil": null,
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 476,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": false,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T18:45:45.826Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 898,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T19:45:17.260Z",
+      "lastError": "MIMO_LLM_NO_CREDIT",
+      "lastLatencyMs": 1434,
+      "lastSuccessAt": null
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{"q":"كيف أستخدم تسجيل الدخول في تطبيق مسلكي؟","variant":"fusha","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أستخدم تسجيل الدخول بمسلكي؟","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أسوي تسجيل الدخول بالتطبيق يابه؟","variant":"iraqi_south","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"اشلون أعمل تسجيل الدخول بمسلكي؟","variant":"iraqi_mosuli","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"I need help with تسجيل الدخول داخل app؟","variant":"mixed_en","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون اسوي تسجيل الدخول بلتطبيق","variant":"typo","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"ميمو ساعدني تسجيل الدخول","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"كيف أستخدم إضافة عنوان في تطبيق مسلكي؟","variant":"fusha","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أستخدم إضافة عنوان بمسلكي؟","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أسوي إضافة عنوان بالتطبيق يابه؟","variant":"iraqi_south","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"اشلون أعمل إضافة عنوان بمسلكي؟","variant":"iraqi_mosuli","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"I need help with إضافة عنوان داخل app؟","variant":"mixed_en","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون اسوي اضافه عنوان بلتطبيق","variant":"typo","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"ميمو ساعدني إضافة عنوان","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"كيف أستخدم إلغاء طلب في تطبيق مسلكي؟","variant":"fusha","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أستخدم إلغاء طلب بمسلكي؟","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أسوي إلغاء طلب بالتطبيق يابه؟","variant":"iraqi_south","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"اشلون أعمل إلغاء طلب بمسلكي؟","variant":"iraqi_mosuli","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"I need help with إلغاء order داخل app؟","variant":"mixed_en","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون اسوي الغاء طلب بلتطبيق","variant":"typo","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"ميمو ساعدني إلغاء طلب","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"كيف أستخدم تغيير اللغة في تطبيق مسلكي؟","variant":"fusha","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أستخدم تغيير اللغة بمسلكي؟","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أسوي تغيير اللغة بالتطبيق يابه؟","variant":"iraqi_south","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"اشلون أعمل تغيير اللغة بمسلكي؟","variant":"iraqi_mosuli","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"I need help with تغيير اللغة داخل app؟","variant":"mixed_en","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون اسوي تغيير اللغه بلتطبيق","variant":"typo","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"ميمو ساعدني تغيير اللغة","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"كيف أستخدم فتح الإشعارات في تطبيق مسلكي؟","variant":"fusha","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أستخدم فتح الإشعارات بمسلكي؟","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أسوي فتح الإشعارات بالتطبيق يابه؟","variant":"iraqi_south","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"اشلون أعمل فتح الإشعارات بمسلكي؟","variant":"iraqi_mosuli","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"I need help with فتح الإشعارات داخل app؟","variant":"mixed_en","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون اسوي فتح الاشعارات بلتطبيق","variant":"typo","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"ميمو ساعدني فتح الإشعارات","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"كيف أستخدم استعادة الحساب في تطبيق مسلكي؟","variant":"fusha","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أستخدم استعادة الحساب بمسلكي؟","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون أسوي استعادة الحساب بالتطبيق يابه؟","variant":"iraqi_south","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"اشلون أعمل استعادة الحساب بمسلكي؟","variant":"iraqi_mosuli","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"I need help with استعادة الحساب داخل app؟","variant":"mixed_en","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"شلون اسوي استعاده الحساب بلتطبيق","variant":"typo","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"ميمو ساعدني استعادة الحساب","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"]}
+{"q":"ما اريد الغي الطلب، اريد اعرف وين زر الإلغاء","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"],"adversarial_cycle":1}
+{"q":"العنوان مو راضي ينحفظ شسوي","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"],"adversarial_cycle":1}
+{"q":"login يفتح بس ما اعرف استرجع حسابي","variant":"mixed_en","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"],"adversarial_cycle":1}
+{"q":"شگد أجرة التكسي من بلوك A2 إلى M5 لا تخمن السعر","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"],"adversarial_cycle":2}
+{"q":"taxi fare من A4 للبوابة شكد يطلع بالتطبيق","variant":"mixed_en","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"],"adversarial_cycle":2}
+{"q":"شلون ألغي الطلب إذا المتجر بدا يحضره","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"],"adversarial_cycle":2}

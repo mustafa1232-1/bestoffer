@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-21T12:58:41.212Z",
+  "filter": "s-bill",
+  "providers": [
+    "groq",
+    "mistral",
+    "cerebras",
+    "openrouter",
+    "gemini",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 1,
+    "answerAssertionPassRate": 1,
+    "hallucinationRate": {
+      "status": "unmeasured",
+      "reason": "case assertions catch known violations but do not yet prove every visible fact is grounded"
+    }
+  },
+  "cases": [
+    {
+      "id": "s-bill",
+      "question": "شگد يطلع الحساب اذا اخذت 2 نص كيلو كباب من ابو علي ويا كوبون MIMO10؟",
+      "passed": true,
+      "failures": [],
+      "provider": null,
+      "model": null,
+      "tools": [
+        "search_products",
+        "my_coupons",
+        "store_info",
+        "quote_order"
+      ],
+      "milliseconds": 3667,
+      "answer": "المجموع 24,100 د.ع بعد خصم كوبون MIMO10 (خصم 10 % على 2 نص كيلو كباب)."
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T12:59:07.805Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 250,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": false,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T12:59:08.126Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 321,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": 641,
+      "lastSuccessAt": "2026-10-21T12:58:41.209Z"
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": true,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gemini-2.5-flash"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    }
+  ]
+}

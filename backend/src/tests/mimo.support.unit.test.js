@@ -171,4 +171,8 @@ test("app guide answers how-to questions with the real rules", () => {
   assert.match(cancel[0].how, /يدوّر مندوب/);
   assert.equal(findGuide("نسيت الرمز ما اگدر ادخل")[0].id, "pin_reset");
   assert.equal(findGuide("ما توصلني اشعارات")[0].id, "notifications_fix");
+  const order = findGuide("شلون اطلب وادفع؟").find((entry) => entry.id === "order_how");
+  assert.match(order.how, /FIB/);
+  assert.match(order.how, /توصيل مجمّع واحد/);
+  assert.doesNotMatch(order.how, /الدفع كاش عند الاستلام/);
 });

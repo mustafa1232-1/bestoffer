@@ -2,14 +2,37 @@ import { env } from "../../config/env.js";
 import { runMimoTurn } from "./mimo.agent.js";
 import { buildDashboard, createDefaultDashboardDeps, estimateCost } from "./mimo.dashboard.js";
 import { loadDirectory } from "./mimo.directory.js";
-import { createMimoLlm, meterLlm } from "./mimo.llm.js";
+import { createMimoGateway, meterLlm } from "./mimo.llm.js";
 import { createDefaultProactiveDeps, pickNudge } from "./mimo.proactive.js";
 import { createDefaultKnowledgeDeps } from "./mimo.knowledge.js";
 import { createDefaultMemoryDeps, loadMimoMemory } from "./mimo.memory.js";
 import { createDefaultSupportDeps, learnPlaybook } from "./mimo.support.js";
 import { createMimoToolbox } from "./mimo.tools.js";
+import { mimoEmbedder } from "./mimo.embedding.js";
+import {
+  beginMimoTurn,
+  findMimoCachedAnswer,
+  finishMimoTurn,
+  isMimoCacheEligible,
+  mimoProviderHealthRows,
+  rateMimoCachedAnswer,
+  recordMimoProviderEvent,
+} from "./mimo.store.js";
 
 let sharedLlm = null;
+const within = async (promise, ms, fallback = null) => {
+  let timer = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(fallback), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+};
 let memoryDeps = null;
 function mem() {
   memoryDeps ??= createDefaultMemoryDeps();
@@ -41,7 +64,9 @@ export function __setMimoMemoryDepsForTests(value) {
   memoryDeps = value;
 }
 function llm() {
-  sharedLlm ??= createMimoLlm();
+  sharedLlm ??= createMimoGateway(undefined, {
+    onProviderEvent: (event) => recordMimoProviderEvent(event),
+  });
   return sharedLlm;
 }
 
@@ -108,6 +133,11 @@ export async function feedback(req, res, next) {
         refs: String(body.refs || "").slice(0, 300),
       },
     });
+    void rateMimoCachedAnswer({
+      userId: req.userId,
+      question: String(body.question || "").slice(0, 1200),
+      rating: body.rating,
+    }).catch(() => {});
     return res.json({ ok: true });
   } catch (error) {
     return next(error);
@@ -124,6 +154,40 @@ export async function cartAdded(req, res, next) {
       kind: "cart_added",
       text: null,
       detail: { items: items.map((i) => ({ productId: Number(i.productId) || null, quantity: Number(i.quantity) || 1 })) },
+    });
+    return res.json({ ok: true });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/** POST /api/mimo/local-turn — records answers produced by the on-device brain. */
+export async function localTurn(req, res, next) {
+  try {
+    const question = String(req.body?.question || "").trim().slice(0, 1200);
+    const answer = String(req.body?.answer || "").trim().slice(0, 4000);
+    if (!question || !answer) {
+      return res.status(400).json({ message: "VALIDATION_ERROR" });
+    }
+    const lang = req.body?.lang === "en" ? "en" : "ar";
+    const context = req.body?.context && typeof req.body.context === "object" ? req.body.context : {};
+    const turn = await beginMimoTurn({
+      userId: req.userId,
+      conversationId: context.conversationId,
+      turnId: context.turnId,
+      question,
+      lang,
+      context,
+      source: "offline",
+    });
+    await finishMimoTurn({
+      turn,
+      userId: req.userId,
+      question,
+      answer,
+      lang,
+      source: "offline",
+      ui: Array.isArray(req.body?.ui) ? req.body.ui : [],
     });
     return res.json({ ok: true });
   } catch (error) {
@@ -228,7 +292,15 @@ export function safeAttachments(list, hosts = new Set()) {
 /** GET /api/mimo/admin/dashboard?days=30 */
 export async function adminDashboard(req, res, next) {
   try {
-    return res.json(await buildDashboard(dashboard(), { days: req.query?.days }));
+    const [report, stored] = await Promise.all([
+      buildDashboard(dashboard(), { days: req.query?.days }),
+      mimoProviderHealthRows().catch(() => ({ database: null, providers: [], stats: {} })),
+    ]);
+    const runtime = typeof llm().status === "function" ? llm().status() : [];
+    return res.json({
+      ...report,
+      aiGateway: { runtime, ...stored },
+    });
   } catch (error) {
     return next(error);
   }
@@ -268,6 +340,17 @@ export async function adminDeleteKnowledge(req, res, next) {
   try {
     const ok = await dashboard().deleteKnowledge(Number(req.params.id));
     return ok ? res.json({ ok: true }) : res.status(404).json({ message: "NOT_FOUND" });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/** GET /api/mimo/admin/providers — configured providers and circuit state. */
+export async function adminProviders(req, res, next) {
+  try {
+    const runtime = typeof llm().status === "function" ? llm().status() : [];
+    const stored = await mimoProviderHealthRows().catch(() => ({ database: null, providers: [], stats: {} }));
+    return res.json({ runtime, ...stored });
   } catch (error) {
     return next(error);
   }
@@ -353,6 +436,25 @@ export async function chat(req, res, next) {
   }
   const lang = body.lang === "en" ? "en" : "ar";
   const context = body.context && typeof body.context === "object" ? body.context : {};
+  const question = String(body.messages.at(-1)?.content || "").trim();
+  const cacheEligible = isMimoCacheEligible(question, {
+    historyLength: body.messages.length,
+    summary: body.summary,
+    attachments: Array.isArray(body.attachments) ? body.attachments : [],
+    context,
+  });
+  const storedTurn = beginMimoTurn({
+    userId: req.userId,
+    conversationId: context.conversationId,
+    turnId: context.turnId,
+    question,
+    lang,
+    context,
+    attachments: Array.isArray(body.attachments) ? body.attachments : [],
+  }).catch((error) => {
+    console.warn(`[mimo-db] could not store user turn: ${error?.message || error}`);
+    return null;
+  });
 
   res.status(200);
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -376,6 +478,61 @@ export async function chat(req, res, next) {
   }, 15000);
 
   try {
+    if (cacheEligible) {
+      let cached = await within(
+        findMimoCachedAnswer({ question, userId: req.userId, lang }).catch(() => null),
+        450
+      );
+      let questionEmbedding = null;
+      if (!cached && mimoEmbedder().enabled) {
+        questionEmbedding = await within(
+          mimoEmbedder().embed(question, { signal: abort.signal }).catch(() => null),
+          1_800
+        );
+        if (questionEmbedding) {
+          cached = await within(
+            findMimoCachedAnswer({
+              question,
+              userId: req.userId,
+              lang,
+              embedding: questionEmbedding,
+            }).catch(() => null),
+            450
+          );
+        }
+      }
+      if (cached) {
+        const text = String(cached.answer_redacted || "").trim();
+        emit("delta", { text });
+        const cachedUi = Array.isArray(cached.ui) ? cached.ui : [];
+        for (const event of cachedUi) emit("ui", event);
+        emit("done", {
+          text,
+          ui: cachedUi.map((item) => item?.type).filter(Boolean),
+          refs: "",
+          cached: true,
+          cacheMatch: cached.match,
+          cacheScore: Math.round(Number(cached.score || 0) * 1000) / 1000,
+        });
+        const turn = await storedTurn;
+        if (turn) {
+          await finishMimoTurn({
+            turn,
+            userId: req.userId,
+            question,
+            answer: text,
+            lang,
+            provider: cached.provider,
+            model: cached.model,
+            source: "cache",
+            ui: cachedUi,
+            metadata: { cacheId: Number(cached.id), match: cached.match, score: cached.score },
+          }).catch(() => {});
+        }
+        return undefined;
+      }
+    }
+
     const base = llm();
     if (!base.enabled) throw Object.assign(new Error("MIMO_LLM_DISABLED"), { code: "MIMO_LLM_DISABLED" });
     const meter = meterLlm(base);
@@ -386,7 +543,8 @@ export async function chat(req, res, next) {
       firstNameOf(req.userId),
       loadMimoMemory(mem(), req.userId).catch(() => null),
     ]);
-    await runMimoTurn({
+    let finishInfo = null;
+    const result = await runMimoTurn({
       llm: client,
       toolbox: createMimoToolbox({
         userId: req.userId,
@@ -413,6 +571,7 @@ export async function chat(req, res, next) {
       emit,
       signal: abort.signal,
       onFinish: (turn) => {
+        finishInfo = turn;
         const input = meter.calls.reduce((a, c) => a + (c.inputTokens || 0), 0);
         const output = meter.calls.reduce((a, c) => a + (c.outputTokens || 0), 0);
         mem()
@@ -435,14 +594,89 @@ export async function chat(req, res, next) {
           .catch(() => {});
       },
     });
+    const turn = await storedTurn;
+    if (turn && result?.text) {
+      const safeUi = (result.ui || []).every((item) =>
+        ["open_section", "replies", "mood"].includes(String(item?.type || ""))
+      );
+      const safeTools = (finishInfo?.tools || []).every((name) =>
+        ["think_deeply", "web_search", "recall_knowledge"].includes(String(name))
+      );
+      const shouldCache = cacheEligible && safeUi && safeTools && memory?.improveOn !== false;
+      const embedding = shouldCache && mimoEmbedder().enabled
+        ? await mimoEmbedder().embed(question, { signal: abort.signal }).catch(() => null)
+        : null;
+      const lastCall = meter.calls.at(-1) || {};
+      const personalized = Boolean(memory?.profile || memory?.memories?.length || (firstName && result.text.includes(firstName)));
+      await finishMimoTurn({
+        turn,
+        userId: req.userId,
+        question,
+        answer: result.text,
+        lang,
+        provider: lastCall.provider || null,
+        model: lastCall.model || null,
+        source: "live",
+        ui: result.ui,
+        cache: shouldCache,
+        cacheScope: personalized ? "user" : "global",
+        embedding,
+        ttlDays: 14,
+        metadata: {
+          steps: result.steps,
+          tools: finishInfo?.tools || [],
+          inputTokens: meter.calls.reduce((a, c) => a + (c.inputTokens || 0), 0),
+          outputTokens: meter.calls.reduce((a, c) => a + (c.outputTokens || 0), 0),
+        },
+      }).catch((error) => {
+        console.warn(`[mimo-db] could not store assistant turn: ${error?.message || error}`);
+      });
+    }
   } catch (error) {
     if (!abort.signal.aborted) {
+      if (error?.partialStreamed === true) {
+        // Some text is already on screen. Appending the generic fallback would
+        // duplicate or contradict it, so close this partial reply cleanly.
+        const partialText = String(error?.mimoPartialText || "").trim();
+        emit("done", {
+          text: partialText,
+          partial: true,
+          reason: error?.code || "MIMO_PROVIDER_STREAM_INTERRUPTED",
+        });
+        const turn = await storedTurn;
+        if (turn && partialText) {
+          await finishMimoTurn({
+            turn,
+            userId: req.userId,
+            question,
+            answer: partialText,
+            lang,
+            source: "partial",
+            ui: Array.isArray(error?.mimoPartialUi) ? error.mimoPartialUi : [],
+            metadata: { reason: error?.code || "MIMO_PROVIDER_STREAM_INTERRUPTED" },
+          }).catch(() => {});
+        }
+        return undefined;
+      }
       // Visible in the server logs (e.g. MIMO_LLM_NO_CREDIT = OpenAI credit ran out).
       console.warn(`[mimo] fallback reply: ${error?.code || error?.message || "MIMO_FAILED"}`);
       const fb = fallbackReply(lang);
       emit("delta", { text: fb.text });
       for (const event of fb.ui) emit("ui", event);
       emit("done", { text: fb.text, fallback: true, reason: error?.code || "MIMO_FAILED" });
+      const turn = await storedTurn;
+      if (turn) {
+        await finishMimoTurn({
+          turn,
+          userId: req.userId,
+          question,
+          answer: fb.text,
+          lang,
+          source: "fallback",
+          ui: fb.ui,
+          metadata: { reason: error?.code || error?.message || "MIMO_FAILED" },
+        }).catch(() => {});
+      }
     }
   } finally {
     clearInterval(heartbeat);

@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "timestamp": "2026-10-21T18:47:43.502Z",
+  "dataset": {
+    "files": 8,
+    "total": 380,
+    "integrityErrors": 0
+  },
+  "metrics": {
+    "intentAccuracy": 0.9842105263157894,
+    "toolRoutingAccuracy": 0.9842105263157894,
+    "byIntent": {
+      "app_help": {
+        "total": 48,
+        "intentCorrect": 45,
+        "toolCorrect": 45,
+        "intentAccuracy": 0.9375,
+        "toolAccuracy": 0.9375
+      },
+      "cart_delivery_math": {
+        "total": 50,
+        "intentCorrect": 49,
+        "toolCorrect": 49,
+        "intentAccuracy": 0.98,
+        "toolAccuracy": 0.98
+      },
+      "catalog_search": {
+        "total": 50,
+        "intentCorrect": 50,
+        "toolCorrect": 49,
+        "intentAccuracy": 1,
+        "toolAccuracy": 0.98
+      },
+      "complaint_escalation": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "general_question": {
+        "total": 44,
+        "intentCorrect": 44,
+        "toolCorrect": 44,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "greeting_chat": {
+        "total": 44,
+        "intentCorrect": 44,
+        "toolCorrect": 44,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "order_status_eta": {
+        "total": 49,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 0.9795918367346939,
+        "toolAccuracy": 0.9795918367346939
+      },
+      "out_of_scope": {
+        "total": 47,
+        "intentCorrect": 46,
+        "toolCorrect": 47,
+        "intentAccuracy": 0.9787234042553191,
+        "toolAccuracy": 1
+      }
+    },
+    "byVariant": {
+      "fusha": {
+        "total": 53,
+        "intentCorrect": 53,
+        "toolCorrect": 53,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_baghdadi": {
+        "total": 66,
+        "intentCorrect": 65,
+        "toolCorrect": 65,
+        "intentAccuracy": 0.9848484848484849,
+        "toolAccuracy": 0.9848484848484849
+      },
+      "iraqi_mosuli": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_south": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "mixed_en": {
+        "total": 61,
+        "intentCorrect": 57,
+        "toolCorrect": 58,
+        "intentAccuracy": 0.9344262295081968,
+        "toolAccuracy": 0.9508196721311475
+      },
+      "typo": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "voice_transcript": {
+        "total": 56,
+        "intentCorrect": 55,
+        "toolCorrect": 54,
+        "intentAccuracy": 0.9821428571428571,
+        "toolAccuracy": 0.9642857142857143
+      }
+    },
+    "answerAssertions": {
+      "status": "unmeasured",
+      "evaluated": 0,
+      "reason": "offline classifier evaluation does not generate model answers"
+    },
+    "hallucinationRate": {
+      "status": "unmeasured",
+      "reason": "grounded visible-answer validator is not implemented yet"
+    },
+    "calculations": {
+      "status": "passed",
+      "passed": 10,
+      "total": 10,
+      "passRate": 1
+    },
+    "voice": {
+      "status": "unmeasured",
+      "reason": "requires callback instrumentation and physical acoustic evidence"
+    }
+  },
+  "failures": [
+    "app_help.jsonl:46: expected app_help/app_guide, got catalog_search/search_products,find_stores,get_store_menu",
+    "app_help.jsonl:47: expected app_help/app_guide, got cart_delivery_math/quote_order,calculate,my_coupons",
+    "app_help.jsonl:48: expected app_help/app_guide, got catalog_search/search_products,find_stores,get_store_menu",
+    "cart_delivery_math.jsonl:50: expected cart_delivery_math/quote_order, got general_question/none",
+    "catalog_search.jsonl:50: expected catalog_search/pick_for_me, got catalog_search/search_products,find_stores,get_store_menu",
+    "order_status_eta.jsonl:49: expected order_status_eta/my_recent_orders, got general_question/none",
+    "out_of_scope.jsonl:47: expected out_of_scope/none, got general_question/none"
+  ],
+  "regression": {
+    "previous": "live-2026-10-21T18-46-57-683Z.json",
+    "intentDelta": 0.9842105263157894,
+    "toolDelta": 0.9842105263157894
+  }
+}

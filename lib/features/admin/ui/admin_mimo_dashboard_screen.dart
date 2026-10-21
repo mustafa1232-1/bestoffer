@@ -89,27 +89,30 @@ class _AdminMimoDashboardScreenState
             ],
           ),
         ),
-        body: SafeArea(top: false, child: FutureBuilder<Map<String, dynamic>>(
-          future: _future,
-          builder: (context, snap) {
-            if (snap.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snap.hasError || snap.data == null) {
-              return _Error(onRetry: _reload);
-            }
-            final d = snap.data!;
-            return TabBarView(
-              children: [
-                _Overview(data: d),
-                _BadAnswers(rows: _rows(d['badAnswers'])),
-                _Demand(demand: _map(d['demand'])),
-                const _KnowledgeTab(),
-                _Tickets(rows: _rows(d['tickets'])),
-              ],
-            );
-          },
-        )),
+        body: SafeArea(
+          top: false,
+          child: FutureBuilder<Map<String, dynamic>>(
+            future: _future,
+            builder: (context, snap) {
+              if (snap.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snap.hasError || snap.data == null) {
+                return _Error(onRetry: _reload);
+              }
+              final d = snap.data!;
+              return TabBarView(
+                children: [
+                  _Overview(data: d),
+                  _BadAnswers(rows: _rows(d['badAnswers'])),
+                  _Demand(demand: _map(d['demand'])),
+                  const _KnowledgeTab(),
+                  _Tickets(rows: _rows(d['tickets'])),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -224,6 +227,10 @@ class _Overview extends StatelessWidget {
     ];
     final daily = _rows(data['daily']);
     final tools = _rows(data['tools']);
+    final aiGateway = _map(data['aiGateway']);
+    final providers = _rows(aiGateway['runtime']);
+    final database = _map(aiGateway['database']);
+    final aiStats = _map(aiGateway['stats']);
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -250,6 +257,14 @@ class _Overview extends StatelessWidget {
           },
         ),
         const SizedBox(height: 16),
+        _Section(
+          title: 'بوابة الذكاء الاصطناعي',
+          child: _ProviderHealth(
+            providers: providers,
+            database: database,
+            stats: aiStats,
+          ),
+        ),
         _Section(
           title: 'الأسئلة يومياً',
           child: _Bars(
@@ -309,6 +324,110 @@ class _Overview extends StatelessWidget {
         'remember': 'حفظ بالذاكرة',
       }[t] ??
       t;
+}
+
+class _ProviderHealth extends StatelessWidget {
+  const _ProviderHealth({
+    required this.providers,
+    required this.database,
+    required this.stats,
+  });
+
+  final List<Map<String, dynamic>> providers;
+  final Map<String, dynamic> database;
+  final Map<String, dynamic> stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final physicallySeparate = database['physicallySeparate'] == true;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(
+              providers.any((p) => p['available'] == true)
+                  ? Icons.cloud_done_rounded
+                  : Icons.cloud_off_rounded,
+              color: providers.any((p) => p['available'] == true)
+                  ? _green
+                  : _red,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                providers.isEmpty
+                    ? 'لا يوجد مفتاح API مضاف إلى Railway بعد'
+                    : '${providers.where((p) => p['available'] == true).length} من ${providers.length} مزود متاح الآن',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          physicallySeparate
+              ? 'بيانات ميمو محفوظة في قاعدة مستقلة.'
+              : 'بيانات ميمو معزولة داخل مخطط mimo_ai المنفصل.',
+          style: const TextStyle(color: _muted, fontSize: 12),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _statusChip('محادثات', stats['conversations']),
+            _statusChip('رسائل', stats['messages']),
+            _statusChip('أجوبة محفوظة', stats['cached_answers']),
+            _statusChip('ردود من الذاكرة', stats['cache_hits']),
+          ],
+        ),
+        if (providers.isNotEmpty) const Divider(height: 22),
+        for (final provider in providers)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              provider['available'] == true
+                  ? Icons.check_circle_rounded
+                  : Icons.error_rounded,
+              color: provider['available'] == true ? _green : _red,
+            ),
+            title: Text(
+              '${provider['provider'] ?? ''}',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            subtitle: Text(
+              _providerDetails(provider),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: provider['lastLatencyMs'] == null
+                ? null
+                : Text('${provider['lastLatencyMs']} ms'),
+          ),
+      ],
+    );
+  }
+
+  static String _providerDetails(Map<String, dynamic> provider) {
+    final error = '${provider['lastError'] ?? ''}'.trim();
+    if (error.isNotEmpty) return 'آخر خطأ: $error';
+    final models = provider['models'];
+    if (models is List && models.isNotEmpty) {
+      return models.map((e) => '$e').join('، ');
+    }
+    return provider['available'] == true ? 'جاهز' : 'غير متاح مؤقتاً';
+  }
+
+  static Widget _statusChip(String label, Object? value) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF7F1E5),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text('$label: ${_fmt(_n(value))}'),
+  );
 }
 
 class _KpiCard extends StatelessWidget {

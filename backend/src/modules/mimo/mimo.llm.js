@@ -19,6 +19,7 @@ const list = (...v) => [...new Set(v.map((x) => String(x || "").trim()).filter(B
 
 export function mimoLlmConfigFromEnv(env = process.env) {
   return {
+    provider: "openai",
     apiKey: String(env.MIMO_API_KEY || env.OPENAI_API_KEY || "").trim(),
     baseUrl: String(env.MIMO_BASE_URL || env.OPENAI_BASE_URL || DEFAULT_BASE_URL)
       .trim()
@@ -115,6 +116,43 @@ export function normalizeUsage(u) {
   };
 }
 
+function shouldStopModelFallback(error, signal) {
+  const code = String(error?.code || error?.message || "");
+  return Boolean(signal?.aborted) || code === "MIMO_LLM_NO_CREDIT" || /^MIMO_LLM_HTTP_(401|403|429)$/.test(code);
+}
+
+function textualToolCalls(content) {
+  const raw = String(content || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  if (!raw || !/^[\[{]/.test(raw)) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    const flattened = [];
+    const visit = (value) => {
+      if (Array.isArray(value)) return value.forEach(visit);
+      if (!value || typeof value !== "object") return;
+      const name = String(value.name || value.function?.name || "").trim();
+      const args = value.parameters ?? value.arguments ?? value.function?.arguments;
+      if (!/^[a-z][a-z0-9_]{1,63}$/i.test(name) || args == null) return;
+      flattened.push({
+        id: `text_tool_${flattened.length + 1}`,
+        name,
+        arguments: typeof args === "string" ? args : JSON.stringify(args),
+      });
+    };
+    visit(parsed);
+    return flattened;
+  } catch {
+    return [];
+  }
+}
+
+function stripModelMetaPreamble(content) {
+  return String(content || "")
+    .replace(/^(?:(?:we\s+(?:need|should|must|will|can|answer|respond)\b|i\s+(?:need|should|must|will)\b)[^\n]*\n)+/giu, "")
+    .replace(/^<(?:analysis|thinking)>[\s\S]*?<\/(?:analysis|thinking)>\s*/iu, "")
+    .trim();
+}
+
 /**
  * Wraps an llm so every call made during one Mimo reply is metered (for the
  * admin dashboard's usage & estimated-cost view).
@@ -134,9 +172,11 @@ export function meterLlm(llm) {
 
 export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fetch } = {}) {
   const enabled = Boolean(config.apiKey) && config.models.length > 0;
+  const provider = String(config.provider || "openai").trim() || "openai";
 
   async function post(body, opts = {}) {
     // Retry the SAME model on rate limits / transient errors before falling back.
+    const maxRetries = clampInt(config.maxRetries, 0, 3, 2);
     for (let attempt = 0; ; attempt += 1) {
       const res = await postOnce(body, opts);
       if (res.status === 429 && (await isOutOfCredit(res))) {
@@ -146,7 +186,7 @@ export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fet
         throw err;
       }
       const transient = res.status === 429 || res.status >= 500;
-      if (!transient || attempt >= 2 || opts.signal?.aborted) return res;
+      if (!transient || attempt >= maxRetries || opts.signal?.aborted) return res;
       const retryAfter = Number(res.headers?.get?.("retry-after"));
       const waitMs = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 8000) : 800 * (attempt + 1) ** 2;
       try {
@@ -159,24 +199,21 @@ export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fet
   }
 
   async function postOnce(body, { signal, timeoutMs = config.timeoutMs, path = "/chat/completions" } = {}) {
-    const timeout = new AbortController();
-    const timer = setTimeout(() => timeout.abort(), timeoutMs);
-    const onOuterAbort = () => timeout.abort();
-    signal?.addEventListener?.("abort", onOuterAbort, { once: true });
-    try {
-      return await fetchImpl(`${config.baseUrl}${path}`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${config.apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-        signal: timeout.signal,
-      });
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener?.("abort", onOuterAbort);
-    }
+    // Keep the deadline signal alive for the entire response-body read. A
+    // timer cleared as soon as fetch() returns only protects response headers,
+    // leaving a stalled SSE/JSON body able to hang indefinitely.
+    const deadline = AbortSignal.timeout(Math.max(1, Number(timeoutMs) || config.timeoutMs || 60_000));
+    const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+    return fetchImpl(`${config.baseUrl}${path}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        "Content-Type": "application/json",
+        ...(config.headers || {}),
+      },
+      body: JSON.stringify(body),
+      signal: requestSignal,
+    });
   }
 
   function assertEnabled() {
@@ -195,6 +232,7 @@ export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fet
     assertEnabled();
     let lastError = null;
     for (const model of config.models) {
+      let visibleStreamed = false;
       try {
         const response = await post(
           buildRequestBody(model, {
@@ -210,6 +248,8 @@ export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fet
         );
         if (!response.ok || !response.body) {
           lastError = new Error(`MIMO_LLM_HTTP_${response.status}`);
+          lastError.code = `MIMO_LLM_HTTP_${response.status}`;
+          if ([401, 403, 429].includes(response.status)) throw lastError;
           continue;
         }
         let content = "";
@@ -221,7 +261,6 @@ export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fet
           if (!delta) continue;
           if (typeof delta.content === "string" && delta.content) {
             content += delta.content;
-            onDelta?.(delta.content);
           }
           for (const tc of delta.tool_calls || []) {
             const key = tc.index ?? 0;
@@ -230,14 +269,42 @@ export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fet
             if (tc.function?.name) prev.name += tc.function.name;
             if (tc.function?.arguments) prev.arguments += tc.function.arguments;
             calls.set(key, prev);
-            if (tc.function?.arguments) onToolDelta?.(key, prev.name, tc.function.arguments);
+            if (tc.function?.arguments) {
+              // Only `respond` tool arguments are streamed to the user. Other
+              // tool arguments remain internal and may safely retry.
+              if (prev.name === "respond") visibleStreamed = true;
+              onToolDelta?.(key, prev.name, tc.function.arguments);
+            }
           }
         }
-        const result = { content, toolCalls: [...calls.values()].filter((c) => c.name), model, usage: normalizeUsage(usage) };
-        onUsage?.({ model, ...result.usage, kind: "chat" });
+        let toolCalls = [...calls.values()].filter((c) => c.name);
+        if (!toolCalls.length) {
+          const recovered = textualToolCalls(content);
+          if (recovered.length) {
+            toolCalls = recovered;
+            content = "";
+          } else {
+            content = stripModelMetaPreamble(content);
+            if (content) {
+              visibleStreamed = true;
+              onDelta?.(content);
+            }
+          }
+        } else {
+          // Some compatible providers place internal planning beside native
+          // tool calls. The tool result/`respond` call is the only user-facing
+          // output for that step.
+          content = "";
+        }
+        const result = { content, toolCalls, model, provider, usage: normalizeUsage(usage) };
+        onUsage?.({ provider, model, ...result.usage, kind: "chat" });
         return result;
       } catch (error) {
-        if (signal?.aborted || error?.code === "MIMO_LLM_NO_CREDIT") throw error;
+        if (visibleStreamed) {
+          error.partialStreamed = true;
+          throw error;
+        }
+        if (shouldStopModelFallback(error, signal)) throw error;
         lastError = error;
       }
     }
@@ -260,7 +327,11 @@ export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fet
       ...(isReasoningFamily(model) ? { reasoning: { effort: "low" } } : { temperature: 0.2 }),
     };
     const response = await post(body, { signal, timeoutMs, path: "/responses" });
-    if (!response.ok) throw new Error(`MIMO_LLM_HTTP_${response.status}`);
+    if (!response.ok) {
+      const error = new Error(`MIMO_LLM_HTTP_${response.status}`);
+      error.code = error.message;
+      throw error;
+    }
     const data = await response.json();
     let text = "";
     const sources = [];
@@ -278,8 +349,8 @@ export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fet
     text = text.trim();
     if (!text) throw new Error("MIMO_LLM_EMPTY");
     const usage = normalizeUsage(data?.usage);
-    onUsage?.({ model, ...usage, kind: "search", webSearch: true });
-    return { content: text, sources: sources.slice(0, 6), model, usage };
+    onUsage?.({ provider, model, ...usage, kind: "search", webSearch: true });
+    return { content: text, sources: sources.slice(0, 6), model, provider, usage };
   }
 
   /**
@@ -303,7 +374,7 @@ export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fet
             onUsage,
           });
         } catch (error) {
-          if (signal?.aborted || error?.code === "MIMO_LLM_NO_CREDIT") throw error;
+          if (shouldStopModelFallback(error, signal)) throw error;
           lastError = error;
           continue;
         }
@@ -321,6 +392,8 @@ export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fet
         );
         if (!response.ok) {
           lastError = new Error(`MIMO_LLM_HTTP_${response.status}`);
+          lastError.code = `MIMO_LLM_HTTP_${response.status}`;
+          if ([401, 403, 429].includes(response.status)) throw lastError;
           continue;
         }
         const data = await response.json();
@@ -338,15 +411,294 @@ export function createMimoLlm(config = mimoLlmConfigFromEnv(), { fetchImpl = fet
           }
         }
         const usage = normalizeUsage(data?.usage);
-        onUsage?.({ model, ...usage, kind, webSearch: kind === "search" });
-        return { content, sources: sources.slice(0, 6), model, usage };
+        onUsage?.({ provider, model, ...usage, kind, webSearch: kind === "search" });
+        return { content, sources: sources.slice(0, 6), model, provider, usage };
       } catch (error) {
-        if (signal?.aborted || error?.code === "MIMO_LLM_NO_CREDIT") throw error;
+        if (shouldStopModelFallback(error, signal)) throw error;
         lastError = error;
       }
     }
     throw lastError || new Error("MIMO_LLM_FAILED");
   }
 
-  return { enabled, chat, complete, models: config.models, config };
+  return { enabled, chat, complete, models: config.models, provider, config };
+}
+
+const DEFAULT_PROVIDER_MODELS = Object.freeze({
+  groq: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"],
+  mistral: ["mistral-small-latest", "ministral-8b-latest"],
+  cerebras: ["gpt-oss-120b", "qwen-3.8-27b"],
+  cloudflare: ["@cf/meta/llama-3.1-8b-instruct-fast", "@cf/meta/llama-3.1-8b-instruct"],
+  openrouter: ["openrouter/free"],
+  nvidia: ["meta/llama-3.1-70b-instruct"],
+  huggingface: ["openai/gpt-oss-120b"],
+  gemini: ["gemini-3.8-flash"],
+  anthropic: ["claude-haiku-4-5-20251001"],
+  openai: ["gpt-4.1-mini", "gpt-4.1"],
+});
+
+function csvModels(env, name, fallback) {
+  const raw = String(env[name] || "").trim();
+  return raw ? list(...raw.split(",")) : list(...fallback);
+}
+
+function providerConfig({
+  env,
+  name,
+  keyName,
+  baseUrl,
+  modelEnv,
+  fallbackModels,
+  priority,
+  headers,
+  supportsSearch = false,
+}) {
+  const apiKey = String(env[keyName] || "").trim();
+  if (!apiKey) return null;
+  const models = csvModels(env, modelEnv, fallbackModels);
+  return {
+    name,
+    priority,
+    supportsSearch,
+    clientConfig: {
+      provider: name,
+      apiKey,
+      baseUrl: String(baseUrl || "").replace(/\/+$/, ""),
+      models,
+      deepModels: models,
+      utilityModels: models,
+      searchModels: supportsSearch ? models : [],
+      timeoutMs: clampInt(env.MIMO_PROVIDER_TIMEOUT_MS || env.MIMO_TIMEOUT_MS, 5000, 120000, 22000),
+      maxRetries: clampInt(env.MIMO_PROVIDER_RETRIES, 0, 3, 0),
+      temperature: Number.isFinite(Number(env.MIMO_TEMPERATURE)) ? Number(env.MIMO_TEMPERATURE) : 0.45,
+      reasoningEffort: String(env.MIMO_REASONING_EFFORT || "low"),
+      headers,
+    },
+  };
+}
+
+/**
+ * Every provider is optional. Adding only its API key enables it. Model lists
+ * may be overridden with comma-separated MIMO_<PROVIDER>_MODELS values.
+ */
+export function mimoProviderConfigsFromEnv(env = process.env) {
+  const cloudflareAccount = String(env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+  const appUrl = String(env.PUBLIC_APP_URL || env.WEB_APP_URL || "https://maslaki-app.web.app").trim();
+  const providers = [
+    providerConfig({
+      env,
+      name: "custom",
+      keyName: "MIMO_API_KEY",
+      baseUrl: env.MIMO_BASE_URL || DEFAULT_BASE_URL,
+      modelEnv: "MIMO_MODELS",
+      fallbackModels: list(env.MIMO_MODEL || "gpt-4.1", env.MIMO_FALLBACK_MODEL || "gpt-4.1-mini"),
+      priority: 0,
+      supportsSearch: /api\.openai\.com/i.test(String(env.MIMO_BASE_URL || DEFAULT_BASE_URL)),
+    }),
+    providerConfig({ env, name: "groq", keyName: "GROQ_API_KEY", baseUrl: "https://api.groq.com/openai/v1", modelEnv: "MIMO_GROQ_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.groq, priority: 10 }),
+    providerConfig({ env, name: "mistral", keyName: "MISTRAL_API_KEY", baseUrl: "https://api.mistral.ai/v1", modelEnv: "MIMO_MISTRAL_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.mistral, priority: 50 }),
+    providerConfig({ env, name: "cerebras", keyName: "CEREBRAS_API_KEY", baseUrl: "https://api.cerebras.ai/v1", modelEnv: "MIMO_CEREBRAS_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.cerebras, priority: 20 }),
+    cloudflareAccount
+      ? providerConfig({ env, name: "cloudflare", keyName: "CLOUDFLARE_API_TOKEN", baseUrl: `https://api.cloudflare.com/client/v4/accounts/${cloudflareAccount}/ai/v1`, modelEnv: "MIMO_CLOUDFLARE_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.cloudflare, priority: 40 })
+      : null,
+    providerConfig({
+      env,
+      name: "openrouter",
+      keyName: "OPENROUTER_API_KEY",
+      baseUrl: "https://openrouter.ai/api/v1",
+      modelEnv: "MIMO_OPENROUTER_MODELS",
+      fallbackModels: DEFAULT_PROVIDER_MODELS.openrouter,
+      priority: 40,
+      headers: { "HTTP-Referer": appUrl, "X-Title": "Maslaki Mimo" },
+    }),
+    providerConfig({ env, name: "nvidia", keyName: "NVIDIA_API_KEY", baseUrl: "https://integrate.api.nvidia.com/v1", modelEnv: "MIMO_NVIDIA_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.nvidia, priority: 60 }),
+    providerConfig({ env, name: "huggingface", keyName: "HUGGINGFACE_API_KEY", baseUrl: "https://router.huggingface.co/v1", modelEnv: "MIMO_HUGGINGFACE_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.huggingface, priority: 65 }),
+    providerConfig({ env, name: "gemini", keyName: "GEMINI_API_KEY", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", modelEnv: "MIMO_GEMINI_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.gemini, priority: 30 }),
+    providerConfig({
+      env,
+      name: "anthropic",
+      keyName: "ANTHROPIC_API_KEY",
+      baseUrl: "https://api.anthropic.com/v1",
+      modelEnv: "MIMO_ANTHROPIC_MODELS",
+      fallbackModels: DEFAULT_PROVIDER_MODELS.anthropic,
+      priority: 80,
+      headers: { "anthropic-version": "2023-06-01", "x-api-key": String(env.ANTHROPIC_API_KEY || "").trim() },
+    }),
+    providerConfig({ env, name: "openai", keyName: "OPENAI_API_KEY", baseUrl: env.OPENAI_BASE_URL || DEFAULT_BASE_URL, modelEnv: "MIMO_OPENAI_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.openai, priority: 90, supportsSearch: true }),
+  ].filter(Boolean);
+
+  const wanted = String(env.MIMO_PROVIDER_ORDER || "")
+    .split(",")
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean);
+  const rank = new Map(wanted.map((name, index) => [name, index]));
+  providers.sort((a, b) => {
+    const ar = rank.has(a.name) ? rank.get(a.name) : wanted.length + a.priority;
+    const br = rank.has(b.name) ? rank.get(b.name) : wanted.length + b.priority;
+    return ar - br;
+  });
+
+  // MIMO_API_KEY commonly aliases OPENAI_API_KEY. Do not spend the same key
+  // twice through an identical endpoint after one failed request.
+  const seen = new Set();
+  return providers.filter((p) => {
+    const identity = `${p.clientConfig.baseUrl}|${p.clientConfig.apiKey}`;
+    if (seen.has(identity)) return false;
+    seen.add(identity);
+    return true;
+  });
+}
+
+function providerCooldown(error, failures) {
+  const code = String(error?.code || error?.message || "");
+  if (/NO_CREDIT|401|403/.test(code)) return 60 * 60_000;
+  if (/429|RATE|QUOTA/.test(code)) return Math.min(15 * 60_000, 30_000 * Math.max(1, failures));
+  return Math.min(5 * 60_000, 5_000 * 2 ** Math.min(6, Math.max(0, failures - 1)));
+}
+
+function redactProviderText(value) {
+  return String(value ?? "")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]")
+    .replace(/(?:\+?964|0)?7\d{9}\b/g, "[PHONE]")
+    .replace(/\b(?:otp|pin|password|passcode|رمز\s*(?:الدخول|التحقق|السري)?|كلمة\s*(?:السر|المرور))\s*[:=\-]?\s*\S+/giu, "[SECRET]")
+    .replace(/\beyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, "[TOKEN]")
+    .replace(/(?:\d[ -]?){13,19}/g, (match) => {
+      const digits = match.replace(/\D/g, "");
+      return digits.length >= 13 && digits.length <= 19 ? "[CARD]" : match;
+    });
+}
+
+function redactProviderMessages(messages) {
+  if (!Array.isArray(messages)) return messages;
+  return messages.map((message) => {
+    if (!message || typeof message !== "object") return message;
+    if (typeof message.content === "string") {
+      return { ...message, content: redactProviderText(message.content) };
+    }
+    return message;
+  });
+}
+
+/**
+ * Availability-aware facade over all configured providers. It uses one
+ * provider at a time, opens a circuit after failure, and immediately moves to
+ * the next provider. No API key is ever returned by status().
+ */
+export function createMimoGateway(
+  providerConfigs = mimoProviderConfigsFromEnv(),
+  { fetchImpl = fetch, onProviderEvent = null, now = () => Date.now() } = {}
+) {
+  const entries = providerConfigs.map((definition) => ({
+    definition,
+    client: createMimoLlm(definition.clientConfig, { fetchImpl }),
+    failures: 0,
+    openUntil: 0,
+    lastError: null,
+    lastLatencyMs: null,
+    lastSuccessAt: null,
+  }));
+
+  const notify = (event) => {
+    try {
+      const out = onProviderEvent?.(event);
+      out?.catch?.(() => {});
+    } catch {
+      // Observability must never break a reply.
+    }
+  };
+
+  async function call(method, args = {}) {
+    let lastError = null;
+    const candidates = entries.filter((entry) => {
+      if (!entry.client.enabled || entry.openUntil > now()) return false;
+      if (method === "complete" && args.kind === "search" && !entry.definition.supportsSearch) return false;
+      return true;
+    });
+    if (!candidates.length) {
+      const error = new Error(entries.length ? "MIMO_ALL_PROVIDERS_COOLDOWN" : "MIMO_LLM_DISABLED");
+      error.code = error.message;
+      throw error;
+    }
+
+    for (const entry of candidates) {
+      const started = now();
+      let streamed = false;
+      const wrapped = {
+        ...args,
+        messages: redactProviderMessages(args.messages),
+        ...(method === "chat" && args.onDelta
+          ? {
+              onDelta(value) {
+                streamed = streamed || Boolean(value);
+                args.onDelta(value);
+              },
+            }
+          : {}),
+        ...(method === "chat" && args.onToolDelta
+          ? {
+              onToolDelta(...values) {
+                // The `respond` tool streams its text through arguments rather
+                // than message content, so this is user-visible output too.
+                if (values[1] === "respond") streamed = true;
+                args.onToolDelta(...values);
+              },
+            }
+          : {}),
+      };
+      try {
+        const result = await entry.client[method](wrapped);
+        entry.failures = 0;
+        entry.openUntil = 0;
+        entry.lastError = null;
+        entry.lastLatencyMs = Math.max(0, now() - started);
+        entry.lastSuccessAt = new Date(now()).toISOString();
+        notify({
+          provider: entry.definition.name,
+          model: result?.model || null,
+          operation: method,
+          ok: true,
+          latencyMs: entry.lastLatencyMs,
+          inputTokens: Number(result?.usage?.inputTokens) || 0,
+          outputTokens: Number(result?.usage?.outputTokens) || 0,
+        });
+        return result;
+      } catch (error) {
+        if (args.signal?.aborted) throw error;
+        entry.failures += 1;
+        entry.lastError = String(error?.code || error?.message || "MIMO_PROVIDER_FAILED").slice(0, 160);
+        entry.lastLatencyMs = Math.max(0, now() - started);
+        entry.openUntil = now() + providerCooldown(error, entry.failures);
+        notify({ provider: entry.definition.name, model: null, operation: method, ok: false, latencyMs: entry.lastLatencyMs, errorCode: entry.lastError, cooldownUntil: new Date(entry.openUntil).toISOString() });
+        lastError = error;
+        // Once text reached the user, switching providers would duplicate the
+        // beginning of the answer. Let the controller finish with its fallback.
+        if (streamed || error?.partialStreamed) {
+          error.partialStreamed = true;
+          break;
+        }
+      }
+    }
+    const error = lastError || new Error("MIMO_LLM_FAILED");
+    if (!error.code) error.code = "MIMO_LLM_FAILED";
+    throw error;
+  }
+
+  return {
+    enabled: entries.some((entry) => entry.client.enabled),
+    providers: entries.map((entry) => entry.definition.name),
+    chat: (args) => call("chat", args),
+    complete: (args) => call("complete", args),
+    status: () =>
+      entries.map((entry) => ({
+        provider: entry.definition.name,
+        configured: entry.client.enabled,
+        available: entry.client.enabled && entry.openUntil <= now(),
+        models: [...entry.client.models],
+        failures: entry.failures,
+        cooldownUntil: entry.openUntil > now() ? new Date(entry.openUntil).toISOString() : null,
+        lastError: entry.lastError,
+        lastLatencyMs: entry.lastLatencyMs,
+        lastSuccessAt: entry.lastSuccessAt,
+      })),
+  };
 }

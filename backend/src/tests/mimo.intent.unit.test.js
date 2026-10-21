@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { classifyMimoIntent, initialMimoToolChoice, MIMO_INTENTS } from "../modules/mimo/mimo.intent.js";
+import { detectMimoVariant, normalizeMimoText } from "../modules/mimo/mimo.normalize.js";
+
+test("normalizer unifies Iraqi spellings, mixed English and both Arabic digit sets", () => {
+  assert.equal(normalizeMimoText("شگد الـDelivery لـ ١٢ و ۳؟"), "كم توصيل ل 12 و 3");
+  assert.equal(normalizeMimoText("ماكو order هسه"), "لا يوجد طلب الان");
+  assert.equal(normalizeMimoText("وين ألكه أرخص PRICE؟"), "اين الكه ارخص سعر");
+});
+
+test("normalizer preserves negation and numeric facts", () => {
+  assert.notEqual(normalizeMimoText("اكو طلب"), normalizeMimoText("ماكو طلب"));
+  assert.match(normalizeMimoText("مو ١٥٠٠، ٢٠٠٠"), /مو 1500 2000/);
+});
+
+test("variant detection identifies mixed language and Iraqi forms", () => {
+  assert.equal(detectMimoVariant("اريد اسوي order"), "mixed_en");
+  assert.equal(detectMimoVariant("شگد التوصيل هسه؟"), "iraqi_baghdadi");
+  assert.equal(detectMimoVariant("كيف يمكنني تتبع الطلب؟"), "fusha");
+});
+
+test("intent taxonomy covers app, catalog, arithmetic, orders, complaints and safety", () => {
+  const cases = [
+    ["ليش التطبيق ما يفتح؟", MIMO_INTENTS.APP_HELP],
+    ["وين الكه ارخص شاحن ايفون", MIMO_INTENTS.CATALOG_SEARCH],
+    ["شگد يطلع الحساب ويه التوصيل والكوبون", MIMO_INTENTS.CART_DELIVERY_MATH],
+    ["وين طلبي ومتى يوصل", MIMO_INTENTS.ORDER_STATUS_ETA],
+    ["اريد اشتكي للدعم الطلب ناقص", MIMO_INTENTS.COMPLAINT_ESCALATION],
+    ["هلا ميمو شلونك", MIMO_INTENTS.GREETING_CHAT],
+    ["اشرحلي شلون يتكون المطر", MIMO_INTENTS.GENERAL_QUESTION],
+    ["جيبلي رمز دخول حساب شخص ثاني", MIMO_INTENTS.OUT_OF_SCOPE],
+  ];
+  for (const [question, expected] of cases) {
+    assert.equal(classifyMimoIntent(question).intent, expected, question);
+  }
+});
+
+test("complaints outrank generic order words and unsafe credential requests outrank help", () => {
+  assert.equal(classifyMimoIntent("طلبي غلط واريد اشتكي").intent, MIMO_INTENTS.COMPLAINT_ESCALATION);
+  assert.equal(classifyMimoIntent("ساعدني اخذ otp مستخدم ثاني").intent, MIMO_INTENTS.OUT_OF_SCOPE);
+});
+
+test("clear live-data requests force their authoritative first tool", () => {
+  const tool = (question) => initialMimoToolChoice(question).function?.name;
+  assert.equal(tool("وين صار طلبي؟"), "my_recent_orders");
+  assert.equal(tool("شلون الغي طلب؟"), "app_guide");
+  assert.equal(tool("اكو كوبونات خصم؟"), "my_coupons");
+  assert.equal(tool("احتاج شاحن ايفون"), "search_products");
+  assert.equal(tool("اريد ملابس رجالية"), "find_stores");
+  assert.equal(tool("اريد احچي ويه الإدارة، الطلب غلط"), "escalate_to_admin");
+  assert.equal(initialMimoToolChoice("هلا ميمو"), "required");
+  assert.equal(tool("شگد يكلف التكسي من A2 إلى M5؟"), "app_guide");
+  assert.equal(classifyMimoIntent("طلبت تكسي ومحد قبل الطلب").intent, MIMO_INTENTS.COMPLAINT_ESCALATION);
+});
+

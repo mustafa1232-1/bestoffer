@@ -5,6 +5,7 @@ import test from "node:test";
 import {
   createJsonFieldStreamer,
   detectLanguage,
+  enforceGroundedLocalFare,
   runMimoTurn,
   sanitizeHistory,
 } from "../modules/mimo/mimo.agent.js";
@@ -181,7 +182,8 @@ test("agent: data tools loop, respond ends the turn and its text streams live", 
     calls: 0,
     async chat({ messages, onToolDelta, toolChoice }) {
       this.seen.push(messages.map((m) => m.role));
-      assert.equal(toolChoice, "required");
+      if (this.calls === 0) assert.equal(toolChoice?.function?.name, "pick_for_me");
+      else assert.equal(toolChoice, "required");
       this.calls += 1;
       if (this.calls === 1) {
         return { content: "", toolCalls: [{ id: "a", name: "pick_for_me", arguments: '{"keywords":["مشاوي","كباب"]}' }] };
@@ -251,6 +253,14 @@ test("persona knows the user, time of day and cart", () => {
   assert.match(prompt, /3 items from 2 store/);
 });
 
+test("persona mirrors formal Arabic and refuses cross-user secrets", () => {
+  const prompt = buildMimoSystemPrompt({ firstName: "سارة", lang: "ar", styleVariant: "fusha" });
+  assert.match(prompt, /formal Arabic|الفصحى|فصحى/i);
+  assert.match(prompt, /OTP/);
+  assert.match(prompt, /another user's records/);
+  assert.doesNotMatch(prompt, /Arabic → Iraqi dialect/);
+});
+
 test("validateMimoChatBody requires a trailing user message", () => {
   assert.equal(validateMimoChatBody({}).ok, false);
   assert.equal(validateMimoChatBody({ messages: [{ role: "assistant", content: "hi" }] }).ok, false);
@@ -287,7 +297,8 @@ test("llm client parses streamed text and tool calls", async () => {
   );
   const res = await llm.chat({ messages: [], onDelta: (d) => deltas.push(d) });
   assert.equal(res.model, "good", "falls back to the next model");
-  assert.equal(deltas.join(""), "هلا عمو");
+  assert.equal(res.content, "", "content beside tool calls is provider planning, not user output");
+  assert.deepEqual(deltas, []);
   assert.deepEqual(res.toolCalls, [{ id: "t1", name: "find_stores", arguments: '{"sort":"best"}' }]);
 });
 
@@ -374,6 +385,14 @@ test("reply language follows the user's last message", () => {
   assert.equal(detectLanguage("اريد بيتزا لـ 4", "en"), "ar");
   assert.equal(detectLanguage("اريد iPhone charger شاحن", "en"), "ar");
   assert.equal(detectLanguage("👍", "en"), "en");
+});
+
+test("local taxi fares are never invented without a live quote", () => {
+  assert.equal(
+    enforceGroundedLocalFare("شگد يكلف التكسي من A2 إلى M5؟", "تقريباً 14-16 ألف د.ع"),
+    "أجرة التكسي الدقيقة تظهر بعد تحديد نقطة الانطلاق والوجهة داخل مسلكي. ما أگدر أحدد رقم بدون التسعيرة المباشرة بالتطبيق."
+  );
+  assert.equal(enforceGroundedLocalFare("اريد تكسي", "افتح قسم التكسي"), "افتح قسم التكسي");
 });
 
 test("no API credit → fail fast without retries or model fallback", async () => {

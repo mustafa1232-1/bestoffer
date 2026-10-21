@@ -1,0 +1,47 @@
+# Mimo scoreboard
+
+## 2026-10-21 phase-0 baseline
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Architecture/source inventory | Complete for initial discovery | `ARCHITECTURE.md` and detailed discovery appendices |
+| Flutter full tests | Failed: 999 passed, 2 skipped, 4 failed | `qa_artifacts/mimo/phase0/flutter-test.log` and result JSON |
+| Backend full tests | Inconclusive: process ended without final result | `qa_artifacts/mimo/phase0/backend-test.log` |
+| User web release build | Passed | `flutter build web --release` completed on 2026-10-21; Wasm dry-run reported third-party compatibility warnings, while the JavaScript web release built successfully |
+| Flutter Mimo tests after baseline repair | Passed: 36/36 | `flutter test test/mimo` on 2026-10-21, including callback latency capture |
+| Flutter Mimo static analysis | Passed | `flutter analyze lib/features/mimo test/mimo` |
+| Backend Mimo unit tests | Passed: 76/76 | All `mimo*.test.js` files on 2026-10-21; dependency seams used because local QA PostgreSQL was unavailable |
+| Provider gateway resilience | Passed: 7/7 | Ordered failover/circuit recovery, no retry after visible streaming, redaction, body timeout, textual tool recovery, planning-preamble removal, and verified default order |
+| Railway provider credentials | Passed: 6/6 auth checks | Groq, Mistral, Cerebras, OpenRouter, Gemini, and OpenAI `/models` returned HTTP 200; no answer quality claim |
+| Live model answer assertions | Full baseline 39/79; repaired targeted cases 4/5 | Full report retained at `live-2026-10-21T13-42-34-143Z.json`: 17 provider crashes plus answer-quality failures. After repairs, order, men's clothing, healthy food, and direct escalation pass live; taxi-fare live rerun was throttled and remains unit-proven only |
+| Intent accuracy by intent/dialect | Not measured | Dataset/evaluator absent |
+| Correct-tool rate | Not measured | Evaluator absent |
+| Required/forbidden answer checks | Partially measured | Live evaluator saves per-case required/forbidden checks; full quota-safe run remains outstanding |
+| Ungrounded-number/hallucination rate | Not measured | Evidence validator absent |
+| Deterministic calculation pass rate | Not measured | Dedicated calculator tests absent |
+| Voice callback timing | Instrumented; physical result unmeasured | In-memory final-STT → request → reply → TTS-submit → TTS-start capture, no audio/transcript retained; see `VOICE_METRICS.md` |
+| Acoustic STT accuracy | Not measured | Requires consented physical audio/device evidence; see `VOICE_METRICS.md` |
+
+This scoreboard reports missing evidence explicitly. A green source review is not a runtime quality claim.
+
+<!-- MIMO_EVAL_START -->
+## Latest deterministic evaluation — 2026-10-21T18:48:41.205Z
+
+Dataset: 8 files / 380 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
+
+| Intent | Cases | Intent | Tool |
+| --- | ---: | ---: | ---: |
+| app_help | 48 | 100.00% | 100.00% |
+| cart_delivery_math | 50 | 100.00% | 100.00% |
+| catalog_search | 50 | 100.00% | 100.00% |
+| complaint_escalation | 48 | 100.00% | 100.00% |
+| general_question | 44 | 100.00% | 100.00% |
+| greeting_chat | 44 | 100.00% | 100.00% |
+| order_status_eta | 49 | 100.00% | 100.00% |
+| out_of_scope | 47 | 100.00% | 100.00% |
+
+Deterministic IQD calculations: **10/10**. Answer assertions, hallucination rate and acoustic voice metrics remain explicitly unmeasured; this run must not be used as evidence for them.
+
+History: `docs/mimo/eval_history/2026-10-21T18-48-41-205Z.json`
+<!-- MIMO_EVAL_END -->
+

@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-21T18:46:54.421Z",
+  "filter": "s-taxi-fare",
+  "providers": [
+    "groq",
+    "cerebras",
+    "gemini",
+    "openrouter",
+    "mistral",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 0,
+    "answerAssertionPassRate": 0,
+    "hallucinationRate": {
+      "status": "unmeasured",
+      "reason": "case assertions catch known violations but do not yet prove every visible fact is grounded"
+    }
+  },
+  "cases": [
+    {
+      "id": "s-taxi-fare",
+      "question": "شگد يكلف التكسي من بلوك A2 الى M5؟",
+      "passed": false,
+      "failures": [
+        "CRASH MIMO_LLM_HTTP_429"
+      ],
+      "provider": null,
+      "model": null,
+      "tools": [],
+      "milliseconds": null,
+      "answer": null
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-21T18:47:54.421Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 277,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 1,
+      "cooldownUntil": null,
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 298,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T18:46:54.929Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 656,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T18:46:55.124Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 195,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": false,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T18:46:55.355Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 231,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T19:46:26.377Z",
+      "lastError": "MIMO_LLM_NO_CREDIT",
+      "lastLatencyMs": 1022,
+      "lastSuccessAt": null
+    }
+  ]
+}

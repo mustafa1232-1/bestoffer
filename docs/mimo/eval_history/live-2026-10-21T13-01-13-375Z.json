@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-21T13:01:13.375Z",
+  "filter": "pick-grills",
+  "providers": [
+    "groq",
+    "mistral",
+    "cerebras",
+    "openrouter",
+    "gemini",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 1,
+    "answerAssertionPassRate": 1,
+    "hallucinationRate": {
+      "status": "unmeasured",
+      "reason": "case assertions catch known violations but do not yet prove every visible fact is grounded"
+    }
+  },
+  "cases": [
+    {
+      "id": "pick-grills",
+      "question": "اريد مشاوي، اختارلي انت",
+      "passed": true,
+      "failures": [],
+      "provider": null,
+      "model": null,
+      "tools": [
+        "pick_for_me"
+      ],
+      "milliseconds": 2838,
+      "answer": "اخترت لك نص كيلو كباب من مشاوي أبو علي، طعمه لذيذ وتقييمه 4.7 من 160 زبون."
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T13:01:40.861Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 309,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": false,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T13:01:41.264Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 403,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": 965,
+      "lastSuccessAt": "2026-10-21T13:01:13.374Z"
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": true,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    }
+  ]
+}

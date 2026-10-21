@@ -1,6 +1,7 @@
 import { learnFromTurn, memoryPromptSection } from "./mimo.memory.js";
 import { buildMimoSystemPrompt } from "./mimo.persona.js";
 import { MIMO_TOOL_SCHEMAS, toolStatusLine } from "./mimo.tools.js";
+import { classifyMimoIntent, initialMimoToolChoice, mimoIntentPromptHint } from "./mimo.intent.js";
 
 const MAX_HISTORY = 40;
 /** Keep this many latest messages verbatim; older ones become the summary. */
@@ -8,6 +9,17 @@ const KEEP_RECENT = 12;
 const SUMMARIZE_ABOVE = 16;
 const MAX_MESSAGE_CHARS = 1200;
 const MAX_TOOL_RESULT_CHARS = 9000;
+
+export function enforceGroundedLocalFare(question, answer) {
+  const q = String(question || "");
+  const text = String(answer || "").trim();
+  const asksTaxiFare = /(?:تكسي|تاكسي|taxi)/iu.test(q) && /(?:شگد|شكد|كم|سعر|اجره|أجرة|يكلف|تكلف)/iu.test(q);
+  const statesMoney = /(?:\d|[٠-٩۰-۹]).{0,18}(?:د\.?\s*ع|دينار|الف|ألف)|(?:د\.?\s*ع|دينار).{0,18}(?:\d|[٠-٩۰-۹])/iu.test(text);
+  if (!asksTaxiFare || !statesMoney) return text;
+  return /[A-Za-z]/.test(q) && !/[؀-ۿ]/u.test(q)
+    ? "The exact taxi fare appears after you choose the pickup and destination in Maslaki. I can't give a number without the live in-app quote."
+    : "أجرة التكسي الدقيقة تظهر بعد تحديد نقطة الانطلاق والوجهة داخل مسلكي. ما أگدر أحدد رقم بدون التسعيرة المباشرة بالتطبيق.";
+}
 
 /** Keeps only clean user/assistant text turns from the client. */
 export function sanitizeHistory(history) {
@@ -191,12 +203,15 @@ export async function runMimoTurn({
     .map((m) => m.value)
     .join("، ");
   const replyLang = detectLanguage(turns.filter((m) => m.role === "user").at(-1)?.content, lang);
+  const latestQuestion = turns.filter((m) => m.role === "user").at(-1)?.content || "";
+  const routing = classifyMimoIntent(latestQuestion);
   const messages = [
     {
       role: "system",
       content: buildMimoSystemPrompt({
         firstName,
         lang: replyLang,
+        styleVariant: routing.variant,
         context,
         now,
         memorySection: memory ? memoryPromptSection(memory) : "",
@@ -216,9 +231,12 @@ export async function runMimoTurn({
     {
       role: "system",
       content: [
+        mimoIntentPromptHint(latestQuestion),
         replyLang === "en"
           ? "Reminder: the user wrote in English — write text, card notes and replies in English."
-          : "تذكير: جاوب باللهجة العراقية، والـreplies بصوت المستخدم.",
+          : routing.variant === "fusha"
+            ? "تذكير: أجب بالعربية الفصحى البسيطة لأن المستخدم كتب بالفصحى."
+            : "تذكير: جاوب بنفس نبرة المستخدم العراقية أو العربية المختلطة بصورة طبيعية، والـreplies بصوته.",
         attachments.length
           ? `The user attached ${attachments.length} photo(s) to this message. You CANNOT see images. Acknowledge it naturally; if it's about a problem, tell them you'll send the photo to support with the report (escalate_to_admin attaches it); otherwise ask them to describe what's in it.`
           : null,
@@ -239,74 +257,88 @@ export async function runMimoTurn({
     emit("delta", { text: t });
   };
 
-  for (; steps < maxSteps; steps += 1) {
-    const isLast = steps === maxSteps - 1;
-    const streamers = new Map();
-    const res = await llm.chat({
-      messages,
-      tools: isLast
-        ? MIMO_TOOL_SCHEMAS.filter((t) => toolbox.isDisplay(t.function.name))
-        : MIMO_TOOL_SCHEMAS,
-      toolChoice: "required",
-      signal,
-      // Plain content (rare with required tools) is still shown.
-      onDelta: (d) => say(d),
-      onToolDelta: (index, name, chunk) => {
-        if (name !== "respond") return;
-        if (!streamers.has(index)) {
-          streamers.set(index, createJsonFieldStreamer("text"));
-          if (fullText && !fullText.endsWith("\n")) say("\n");
-        }
-        say(streamers.get(index)(chunk));
-      },
-    });
-
-    const calls = res.toolCalls || [];
-    const final = calls.find((c) => toolbox.isDisplay(c.name));
-    if (final) {
-      const args = parseArgs(final.arguments);
-      // If streaming missed the text (e.g. odd chunking), send it whole.
-      const text = String(args.text || "").trim();
-      if (text && !fullText.includes(text.slice(0, 12))) say(text);
-      const events = await toolbox.display(final.name, args);
-      // Allergy safety net: if food was shown to someone with an allergy and
-      // the warning is missing, add it ourselves.
-      const safe = toolbox.safety?.();
-      if (safe?.hasAllergy && (safe.shownFood || safe.filteredForAllergy) && !/(تأكد|تتأكد|اسأل|ملاحظة|confirm|check with)/i.test(fullText)) {
-        say(
-          replyLang === "en"
-            ? "\n⚠️ I can't see the ingredients — please confirm with the store and write your allergy in the order note."
-            : "\n⚠️ تنبيه: ما أشوف مكونات الأكل، تأكد من المحل واكتب الحساسية بملاحظة الطلب."
-        );
-      }
-      for (const event of events) {
-        ui.push(event);
-        emit("ui", event);
-      }
-      break;
-    }
-    if (!calls.length) break;
-
-    messages.push({
-      role: "assistant",
-      content: res.content || null,
-      tool_calls: calls.map((c, i) => ({
-        id: c.id || `call_${steps}_${i}`,
-        type: "function",
-        function: { name: c.name, arguments: c.arguments || "{}" },
-      })),
-    });
-    for (let i = 0; i < calls.length; i += 1) {
-      const call = calls[i];
-      const args = parseArgs(call.arguments);
-      emit("status", { text: toolStatusLine(call.name, args, lang) });
-      const result = await toolbox.run(call.name, args);
-      messages.push({
-        role: "tool",
-        tool_call_id: call.id || `call_${steps}_${i}`,
-        content: JSON.stringify(result).slice(0, MAX_TOOL_RESULT_CHARS),
+  try {
+    for (; steps < maxSteps; steps += 1) {
+      const isLast = steps === maxSteps - 1;
+      const streamers = new Map();
+      const res = await llm.chat({
+        messages,
+        tools: isLast
+          ? MIMO_TOOL_SCHEMAS.filter((t) => toolbox.isDisplay(t.function.name))
+          : MIMO_TOOL_SCHEMAS,
+        toolChoice: steps === 0 ? initialMimoToolChoice(latestQuestion, routing) : "required",
+        signal,
+        // Plain content (rare with required tools) is still shown.
+        onDelta: (d) => say(d),
+        onToolDelta: (index, name, chunk) => {
+          if (name !== "respond") return;
+          if (!streamers.has(index)) {
+            streamers.set(index, createJsonFieldStreamer("text"));
+            if (fullText && !fullText.endsWith("\n")) say("\n");
+          }
+          say(streamers.get(index)(chunk));
+        },
       });
+
+      const calls = res.toolCalls || [];
+      const final = calls.find((c) => toolbox.isDisplay(c.name));
+      if (final) {
+        const args = parseArgs(final.arguments);
+        // If streaming missed the text (e.g. odd chunking), send it whole.
+        const text = enforceGroundedLocalFare(latestQuestion, args.text);
+        if (text && !fullText.includes(text.slice(0, 12))) say(text);
+        const events = await toolbox.display(final.name, args);
+        // Allergy safety net: if food was shown to someone with an allergy and
+        // the warning is missing, add it ourselves.
+        const safe = toolbox.safety?.();
+        if (safe?.hasAllergy && (safe.shownFood || safe.filteredForAllergy) && !/(تأكد|تتأكد|اسأل|ملاحظة|confirm|check with)/i.test(fullText)) {
+          say(
+            replyLang === "en"
+              ? "\n⚠️ I can't see the ingredients — please confirm with the store and write your allergy in the order note."
+              : "\n⚠️ تنبيه: ما أشوف مكونات الأكل، تأكد من المحل واكتب الحساسية بملاحظة الطلب."
+          );
+        }
+        for (const event of events) {
+          ui.push(event);
+          emit("ui", event);
+        }
+        break;
+      }
+      if (!calls.length) break;
+
+      messages.push({
+        role: "assistant",
+        content: res.content || null,
+        tool_calls: calls.map((c, i) => ({
+          id: c.id || `call_${steps}_${i}`,
+          type: "function",
+          function: { name: c.name, arguments: c.arguments || "{}" },
+        })),
+      });
+      for (let i = 0; i < calls.length; i += 1) {
+        const call = calls[i];
+        const args = parseArgs(call.arguments);
+        emit("status", { text: toolStatusLine(call.name, args, lang) });
+        const result = await toolbox.run(call.name, args);
+        messages.push({
+          role: "tool",
+          tool_call_id: call.id || `call_${steps}_${i}`,
+          content: JSON.stringify(result).slice(0, MAX_TOOL_RESULT_CHARS),
+        });
+      }
     }
+  } catch (error) {
+    // Let the controller close and persist an answer that was already partly
+    // streamed instead of appending a second provider's response.
+    error.mimoPartialText = fullText.trim();
+    error.mimoPartialUi = ui;
+    throw error;
+  }
+
+  if (!fullText.trim() && ui.length === 0) {
+    const error = new Error("MIMO_LLM_EMPTY");
+    error.code = "MIMO_LLM_EMPTY";
+    throw error;
   }
 
   if (memoryDeps && toolbox.learning) {

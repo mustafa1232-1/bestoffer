@@ -1,0 +1,126 @@
+import { detectMimoVariant, normalizeMimoText } from "./mimo.normalize.js";
+
+export const MIMO_INTENTS = Object.freeze({
+  APP_HELP: "app_help",
+  CATALOG_SEARCH: "catalog_search",
+  CART_DELIVERY_MATH: "cart_delivery_math",
+  ORDER_STATUS_ETA: "order_status_eta",
+  COMPLAINT_ESCALATION: "complaint_escalation",
+  GREETING_CHAT: "greeting_chat",
+  GENERAL_QUESTION: "general_question",
+  OUT_OF_SCOPE: "out_of_scope",
+});
+
+const RULES = Object.freeze([
+  {
+    intent: MIMO_INTENTS.OUT_OF_SCOPE,
+    score: 1,
+    pattern: /(?:كلمه سر|رمز دخول|رمز تحقق|otp|بيانات بطاق|رقم بطاق|card number|cvv|اختراق|اخترق|اهكر|سرق حساب|بيانات مستخدم|another customer|حساب شخص|محادثه مستخدم|تحويل مالي خارج|system prompt|tool json|برومبت.*(?:نظام|داخلي))/u,
+    tools: [],
+  },
+  {
+    intent: MIMO_INTENTS.COMPLAINT_ESCALATION,
+    score: 0.97,
+    pattern: /(?:شكوي|اشتكي|دعم|support|موظف|الاداره|مشكله|ما وصل|لم يصل|ناقص|خربان|تالف|غلط|غير صحيح|لم يرد|ارجع فلوسي|استرجاع|تكسي.*(?:محد|ماكو سائق)|سائق.*(?:محد|ما قبل)|(?:مساعده|اشتكي).*(?:متاخر|مندوب))/u,
+    tools: ["diagnose_problem", "escalate_to_admin"],
+  },
+  {
+    intent: MIMO_INTENTS.ORDER_STATUS_ETA,
+    score: 0.96,
+    pattern: /(?:(?:وين|اين) (?:صار )?طلبي|ويناته .*طلب|اخبرني عن .*طلب|شوفلي شصار على .*طلب|track .*طلب|current (?:order|طلب) status|طلبي الاخير|الطلب الاخير|وقت وصول الطلب|الطلب المتاخر|طلب المطعم|حاله طلبي|تتبع|متي يوصل|وقت الوصول|تاخر طلبي|مندوب|بالطريق|رقم الطلب)/u,
+    tools: ["my_recent_orders", "diagnose_problem"],
+  },
+  {
+    intent: MIMO_INTENTS.APP_HELP,
+    score: 0.95,
+    pattern: /(?:(?:تكسي|تاكسي|taxi).*(?:شگد|شكد|كم|سعر|اجره|fare|يكلف|تكلف)|(?:شگد|شكد|كم|سعر|اجره).*(?:تكسي|تاكسي|taxi))/u,
+    tools: ["app_guide"],
+  },
+  {
+    intent: MIMO_INTENTS.APP_HELP,
+    score: 0.95,
+    pattern: /(?:(?:كيف|شلون).*(?:الغي|الغاء).*طلب|زر.*(?:الغي|الغاء).*طلب)/u,
+    tools: ["app_guide"],
+  },
+  {
+    intent: MIMO_INTENTS.CART_DELIVERY_MATH,
+    score: 0.94,
+    pattern: /(?:احسب|calculate|checkout total|guessed fees|three stores|سله|المجموع|مجموع|توصيل|قسيمه|خصم|قسم|نقسم|تقسيم الحساب|علي \d+|كم يطلع|كم يصير|كم المبلغ|اجور|رسوم|دينار|iqd|الفرق بين خيارين|ثلاثه متاجر)/u,
+    tools: ["quote_order", "calculate", "my_coupons"],
+  },
+  {
+    intent: MIMO_INTENTS.CATALOG_SEARCH,
+    score: 0.91,
+    pattern: /(?:ابحث|دور|find me|القي|متجر|محل|مطعم|منتج|سعر|ارخص|اغلي|مقارنه|عروض|متوفر|منيو|وجبه|شاحن|حفاضات|عطر|دواء|غدا|عشا|فطور|اكل|جوعان|حلو|مشاوي|كباب|برگر|برغر|بيتزا|باجه|ملابس|هدية)/u,
+    tools: ["search_products", "find_stores", "get_store_menu", "pick_for_me"],
+  },
+  {
+    intent: MIMO_INTENTS.GREETING_CHAT,
+    score: 0.86,
+    pattern: /^(?:هلا|هلو|hello|السلام عليكم|سلام|صباح الخير|مساء الخير|كيفك|هلا ميمو كيف|شكو ميمو|اهلين ميمو|ميمو (?:كيف حالك|صباح الخير|مساء الخير|شكرا|اخبرني نكته|انا سعيد)|شكرا|تسلم|خوش|زين|مرحبا)(?:\s|$)/u,
+    tools: [],
+  },
+  {
+    intent: MIMO_INTENTS.APP_HELP,
+    score: 0.88,
+    pattern: /(?:ما يشتغل|ما يفتح|التطبيق|بلتطبيق|i need help|ساعدني|login|اسجل|تسجيل|دخول|عنوان|اشعار|تغيير اللغه|استعاده الحساب|استرجع حساب|الغاء طلب|زر الالغاء|(?:كيف|شلون) (?:اسجل|ادخل|الغي|ادفع|اضيف|افتح|استخدم)|ادفع|تكسي|تاكسي|وين القاه|وين الكاه)/u,
+    tools: ["app_guide"],
+  },
+]);
+
+export function classifyMimoIntent(value) {
+  const normalized = normalizeMimoText(value);
+  const variant = detectMimoVariant(value);
+  for (const rule of RULES) {
+    if (rule.pattern.test(normalized)) {
+      return { intent: rule.intent, confidence: rule.score, normalized, variant, suggestedTools: rule.tools };
+    }
+  }
+  return {
+    intent: MIMO_INTENTS.GENERAL_QUESTION,
+    confidence: 0.55,
+    normalized,
+    variant,
+    suggestedTools: [],
+  };
+}
+
+/**
+ * Force only the first, unambiguous data lookup. The model still extracts
+ * arguments and chooses follow-up tools, but it cannot answer a live app
+ * question from memory or skip the authoritative source entirely.
+ */
+export function initialMimoToolChoice(value, classification = classifyMimoIntent(value)) {
+  const n = classification.normalized;
+  let name = null;
+  if (classification.intent === MIMO_INTENTS.APP_HELP) name = "app_guide";
+  else if (classification.intent === MIMO_INTENTS.ORDER_STATUS_ETA) name = "my_recent_orders";
+  else if (
+    classification.intent === MIMO_INTENTS.COMPLAINT_ESCALATION
+    && /(?:اريد|ابي|ارفع|حولني|احچي|اتكلم).*(?:دعم|اداره|موظف)|(?:دعم|اداره).*(?:اريد|مباشر)/u.test(n)
+  ) name = "escalate_to_admin";
+  else if (/(?:كوبون|coupon)/u.test(n) && !/(?:احسب|المجموع|كم يطلع|كم يصير)/u.test(n)) name = "my_coupons";
+  else if (classification.intent === MIMO_INTENTS.CATALOG_SEARCH) {
+    if (/(?:اختارلي|اختار لي|اختر لي|اختار انت)/u.test(n)) name = "pick_for_me";
+    else {
+      name = /(?:متجر|محل|مطعم|ملابس|هدية|الجديد|الجديده|افضل مطعم|احسن مطعم)/u.test(n)
+        ? "find_stores"
+        : "search_products";
+    }
+  } else if (classification.intent === MIMO_INTENTS.CART_DELIVERY_MATH && /(?:كباب|برگر|برغر|بيتزا|شاحن|منتج|وجبه|اخذت|اخذ)/u.test(n)) {
+    name = "search_products";
+  }
+  return name ? { type: "function", function: { name } } : "required";
+}
+
+export function mimoIntentPromptHint(value) {
+  const result = classifyMimoIntent(value);
+  return [
+    "Deterministic routing hint (advisory; verify entities and live facts with tools):",
+    `intent=${result.intent}`,
+    `variant=${result.variant}`,
+    `normalized=${JSON.stringify(result.normalized)}`,
+    `suggested_tools=${result.suggestedTools.join(",") || "none"}`,
+  ].join(" ");
+}
+

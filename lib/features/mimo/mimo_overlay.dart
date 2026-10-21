@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/i18n/locale_text.dart';
 import '../../core/settings/app_settings_controller.dart';
+import '../auth/state/auth_controller.dart';
 import '../orders/models/order_model.dart';
 import '../orders/state/cart_controller.dart';
 import '../orders/state/orders_controller.dart';
@@ -1198,6 +1199,8 @@ class MimoOverlayState extends ConsumerState<MimoOverlay>
   /// One server-picked tip per day (habit / expiring coupon / meal time).
   Future<void> _maybeNudge() async {
     if (_nudgeChecked || !mounted || !_canSpeakUp) return;
+    final auth = ref.read(authControllerProvider);
+    if (!auth.isAuthed || auth.isSessionRecoveryInProgress) return;
     _nudgeChecked = true;
     final today = DateTime.now().toIso8601String().substring(0, 10);
     SharedPreferences prefs;

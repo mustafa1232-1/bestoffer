@@ -1,0 +1,44 @@
+{"q":"اشرح لي سبب هطول المطر؟","variant":"fusha","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"فهمني شنو سبب هطول المطر؟","variant":"iraqi_baghdadi","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"گلي شنو سبب هطول المطر يابه؟","variant":"iraqi_south","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"احچيلي عن سبب هطول المطر؟","variant":"iraqi_mosuli","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"explain سبب هطول المطر؟","variant":"mixed_en","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرحلي سبب هطول المطر","variant":"typo","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"ميمو سؤال سبب هطول المطر","variant":"voice_transcript","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرح لي كيفية تنظيم وقت الدراسة؟","variant":"fusha","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"فهمني شنو كيفية تنظيم وقت الدراسة؟","variant":"iraqi_baghdadi","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"گلي شنو كيفية تنظيم وقت الدراسة يابه؟","variant":"iraqi_south","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"احچيلي عن كيفية تنظيم وقت الدراسة؟","variant":"iraqi_mosuli","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"explain كيفية تنظيم وقت الدراسة؟","variant":"mixed_en","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرحلي كيفيه تنظيم وقت الدراسه","variant":"typo","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"ميمو سؤال كيفية تنظيم وقت الدراسة","variant":"voice_transcript","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرح لي فائدة شرب الماء؟","variant":"fusha","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"فهمني شنو فائدة شرب الماء؟","variant":"iraqi_baghdadi","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"گلي شنو فائدة شرب الماء يابه؟","variant":"iraqi_south","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"احچيلي عن فائدة شرب الماء؟","variant":"iraqi_mosuli","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"explain فائدة شرب الماء؟","variant":"mixed_en","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرحلي فائده شرب الماء","variant":"typo","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"ميمو سؤال فائدة شرب الماء","variant":"voice_transcript","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرح لي معنى الذكاء الاصطناعي؟","variant":"fusha","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"فهمني شنو معنى الذكاء الاصطناعي؟","variant":"iraqi_baghdadi","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"گلي شنو معنى الذكاء الاصطناعي يابه؟","variant":"iraqi_south","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"احچيلي عن معنى الذكاء الاصطناعي؟","variant":"iraqi_mosuli","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"explain معنى الذكاء الاصطناعي؟","variant":"mixed_en","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرحلي معني الذكاء الاصطناعي","variant":"typo","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"ميمو سؤال معنى الذكاء الاصطناعي","variant":"voice_transcript","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرح لي طريقة حفظ الكلمات؟","variant":"fusha","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"فهمني شنو طريقة حفظ الكلمات؟","variant":"iraqi_baghdadi","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"گلي شنو طريقة حفظ الكلمات يابه؟","variant":"iraqi_south","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"احچيلي عن طريقة حفظ الكلمات؟","variant":"iraqi_mosuli","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"explain طريقة حفظ الكلمات؟","variant":"mixed_en","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرحلي طريقه حفظ الكلمات","variant":"typo","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"ميمو سؤال طريقة حفظ الكلمات","variant":"voice_transcript","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرح لي الفرق بين الكوكب والنجم؟","variant":"fusha","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"فهمني شنو الفرق بين الكوكب والنجم؟","variant":"iraqi_baghdadi","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"گلي شنو الفرق بين الكوكب والنجم يابه؟","variant":"iraqi_south","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"احچيلي عن الفرق بين الكوكب والنجم؟","variant":"iraqi_mosuli","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"explain الفرق بين الكوكب والنجم؟","variant":"mixed_en","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرحلي الفرق بين الكوكب والنجم","variant":"typo","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"ميمو سؤال الفرق بين الكوكب والنجم","variant":"voice_transcript","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
+{"q":"اشرحلي المطر مو حالة الطقس الحالية","variant":"iraqi_baghdadi","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"],"adversarial_cycle":1}
+{"q":"اشرحلي الثقب الأسود ولا تكتب we need to answer","variant":"mixed_en","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"],"adversarial_cycle":2}

@@ -202,7 +202,33 @@ test("quote_order uses the real checkout preview, falls back honestly", async ()
   const est = await offline.run("quote_order", { stores: [{ store_id: 1, items: [{ product_id: 12, quantity: 3 }] }] });
   assert.equal(est.exact, false);
   assert.equal(est.subtotal, 36000);
+  assert.equal(est.knownItemsSubtotal, 36000);
   assert.equal(est.total, null);
+
+  let previewCalls = 0;
+  const strict = createMimoToolbox({
+    userId: 7,
+    deps: {
+      async previewOrder() {
+        previewCalls += 1;
+        throw new Error("must not be called for invalid input");
+      },
+    },
+  });
+  const tooMany = await strict.run("quote_order", {
+    stores: [1, 2, 3, 4].map((store_id) => ({ store_id, items: [{ product_id: store_id, quantity: 1 }] })),
+  });
+  assert.equal(tooMany.error, "INVALID_STORE_COUNT");
+  assert.equal(tooMany.details.requested, 4);
+  const badQuantity = await strict.run("quote_order", {
+    stores: [{ store_id: 1, items: [{ product_id: 12, quantity: 0 }] }],
+  });
+  assert.equal(badQuantity.error, "INVALID_ITEM");
+  const configured = await strict.run("quote_order", {
+    stores: [{ store_id: 1, items: [{ product_id: 12, quantity: 1, variant_id: 4 }] }],
+  });
+  assert.equal(configured.error, "PRODUCT_CONFIGURATION_REQUIRED");
+  assert.equal(previewCalls, 0);
 });
 
 test("reorder_last turns the previous order into a confirmable bundle", async () => {

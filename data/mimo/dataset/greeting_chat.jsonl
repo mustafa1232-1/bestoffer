@@ -1,0 +1,44 @@
+{"q":"مرحبًا ميمو، كيف حالك؟","variant":"fusha","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلا ميمو كيف حالك؟","variant":"iraqi_baghdadi","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"شكو ميمو كيف حالك يابه؟","variant":"iraqi_south","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"أهلين ميمو كيف حالك؟","variant":"iraqi_mosuli","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"hello Mimo كيف حالك؟","variant":"mixed_en","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلو ميمو كيف حالك","variant":"typo","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"ميمو كيف حالك","variant":"voice_transcript","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"مرحبًا ميمو، صباح الخير؟","variant":"fusha","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلا ميمو صباح الخير؟","variant":"iraqi_baghdadi","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"شكو ميمو صباح الخير يابه؟","variant":"iraqi_south","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"أهلين ميمو صباح الخير؟","variant":"iraqi_mosuli","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"hello Mimo صباح الخير؟","variant":"mixed_en","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلو ميمو صباح الخير","variant":"typo","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"ميمو صباح الخير","variant":"voice_transcript","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"مرحبًا ميمو، مساء الخير؟","variant":"fusha","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلا ميمو مساء الخير؟","variant":"iraqi_baghdadi","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"شكو ميمو مساء الخير يابه؟","variant":"iraqi_south","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"أهلين ميمو مساء الخير؟","variant":"iraqi_mosuli","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"hello Mimo مساء الخير؟","variant":"mixed_en","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلو ميمو مساء الخير","variant":"typo","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"ميمو مساء الخير","variant":"voice_transcript","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"مرحبًا ميمو، شكرًا لك؟","variant":"fusha","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلا ميمو شكرًا لك؟","variant":"iraqi_baghdadi","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"شكو ميمو شكرًا لك يابه؟","variant":"iraqi_south","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"أهلين ميمو شكرًا لك؟","variant":"iraqi_mosuli","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"hello Mimo شكرًا لك؟","variant":"mixed_en","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلو ميمو شكرًا لك","variant":"typo","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"ميمو شكرًا لك","variant":"voice_transcript","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"مرحبًا ميمو، أخبرني نكتة خفيفة؟","variant":"fusha","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلا ميمو أخبرني نكتة خفيفة؟","variant":"iraqi_baghdadi","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"شكو ميمو أخبرني نكتة خفيفة يابه؟","variant":"iraqi_south","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"أهلين ميمو أخبرني نكتة خفيفة؟","variant":"iraqi_mosuli","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"hello Mimo أخبرني نكتة خفيفة؟","variant":"mixed_en","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلو ميمو اخبرني نكته خفيفه","variant":"typo","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"ميمو أخبرني نكتة خفيفة","variant":"voice_transcript","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"مرحبًا ميمو، أنا سعيد اليوم؟","variant":"fusha","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلا ميمو أنا سعيد اليوم؟","variant":"iraqi_baghdadi","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"شكو ميمو أنا سعيد اليوم يابه؟","variant":"iraqi_south","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"أهلين ميمو أنا سعيد اليوم؟","variant":"iraqi_mosuli","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"hello Mimo أنا سعيد اليوم؟","variant":"mixed_en","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلو ميمو انا سعيد اليوم","variant":"typo","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"ميمو أنا سعيد اليوم","variant":"voice_transcript","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"]}
+{"q":"هلا ميمو مو محتاج طلب بس اسلم عليك","variant":"iraqi_baghdadi","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"],"adversarial_cycle":1}
+{"q":"هلا ميمو جاوبني طبيعي بدون كلام داخلي","variant":"iraqi_baghdadi","expected_intent":"greeting_chat","expected_tool":null,"expected_answer_contains":[],"must_not":["فتح تذكرة"],"adversarial_cycle":2}

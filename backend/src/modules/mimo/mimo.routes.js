@@ -29,6 +29,7 @@ const signals = createRateLimiter({
 
 mimoRouter.post("/feedback", requireAuth, requireCustomer, signals, c.feedback);
 mimoRouter.post("/cart-added", requireAuth, requireCustomer, signals, c.cartAdded);
+mimoRouter.post("/local-turn", requireAuth, requireCustomer, signals, c.localTurn);
 mimoRouter.get("/admin/insights", requireAuth, requireAdmin, c.insights);
 mimoRouter.post(
   "/admin/tickets/:ticketId/teach",
@@ -37,6 +38,7 @@ mimoRouter.post(
   c.adminTeach
 );
 mimoRouter.get("/admin/dashboard", requireAuth, requireAdmin, c.adminDashboard);
+mimoRouter.get("/admin/providers", requireAuth, requireAdmin, c.adminProviders);
 mimoRouter.get("/admin/knowledge", requireAuth, requireAdmin, c.adminKnowledge);
 mimoRouter.patch("/admin/knowledge/:id", requireAuth, requireAdmin, c.adminUpdateKnowledge);
 mimoRouter.delete("/admin/knowledge/:id", requireAuth, requireAdmin, c.adminDeleteKnowledge);

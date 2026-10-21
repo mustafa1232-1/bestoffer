@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -16,6 +17,8 @@ import '../mimo_character.dart';
 import 'mimo_chat_api.dart';
 
 enum MimoSender { user, mimo }
+
+enum MimoTurnOutcome { idle, inProgress, completed, failed, cancelled }
 
 /// A card/button block Mimo attached to his answer.
 class MimoUiBlock {
@@ -107,11 +110,13 @@ class MimoChatState {
     this.mood = MimoMood.happy,
     this.summary = '',
     this.summarizedThroughId = 0,
+    this.turnOutcome = MimoTurnOutcome.idle,
   });
 
   final List<MimoChatMessage> messages;
   final bool sending;
   final MimoMood mood;
+  final MimoTurnOutcome turnOutcome;
 
   /// Mimo's running summary of the older part of a long conversation.
   final String summary;
@@ -125,6 +130,7 @@ class MimoChatState {
     MimoMood? mood,
     String? summary,
     int? summarizedThroughId,
+    MimoTurnOutcome? turnOutcome,
   }) {
     return MimoChatState(
       messages: messages ?? this.messages,
@@ -132,6 +138,7 @@ class MimoChatState {
       mood: mood ?? this.mood,
       summary: summary ?? this.summary,
       summarizedThroughId: summarizedThroughId ?? this.summarizedThroughId,
+      turnOutcome: turnOutcome ?? this.turnOutcome,
     );
   }
 }
@@ -155,6 +162,12 @@ class MimoChatController extends StateNotifier<MimoChatState> {
 
   final Ref ref;
   int _nextId = 1;
+  String _conversationId = _newConversationId();
+
+  static String _newConversationId() {
+    final random = Random.secure().nextInt(0x7fffffff).toRadixString(36);
+    return 'app_${DateTime.now().microsecondsSinceEpoch}_$random';
+  }
 
   /// What the offline brain last listed (for "أعلى تقييم" follow-ups).
   MimoTopic? _topic;
@@ -204,7 +217,12 @@ class MimoChatController extends StateNotifier<MimoChatState> {
     return _brain().answer(text, topic: _topic);
   }
 
-  void _showOffline(int replyId, MimoOfflineReply reply) {
+  void _showOffline(
+    int replyId,
+    MimoOfflineReply reply, {
+    String? question,
+    int? turnId,
+  }) {
     if (reply.topic != null) _topic = reply.topic;
     _replaceMessage(
       replyId,
@@ -217,7 +235,25 @@ class MimoChatController extends StateNotifier<MimoChatState> {
         failed: false,
       ),
     );
-    state = state.copyWith(sending: false, mood: reply.mood);
+    state = state.copyWith(
+      sending: false,
+      mood: reply.mood,
+      turnOutcome: MimoTurnOutcome.completed,
+    );
+    if (question != null && turnId != null) {
+      final lang = ref.read(appSettingsControllerProvider).locale.languageCode;
+      unawaited(
+        ref
+            .read(mimoChatApiProvider)
+            .localTurn(
+              question: question,
+              answer: reply.text,
+              lang: lang == 'en' ? 'en' : 'ar',
+              context: _context(turnId: turnId),
+              ui: reply.blocks,
+            ),
+      );
+    }
   }
 
   CancelToken? _cancel;
@@ -293,7 +329,7 @@ class MimoChatController extends StateNotifier<MimoChatState> {
     return out.length > max ? out.sublist(out.length - max) : out;
   }
 
-  Map<String, dynamic> _context() {
+  Map<String, dynamic> _context({required int turnId}) {
     final cart = ref.read(cartControllerProvider);
     return {
       'cart': {
@@ -306,6 +342,8 @@ class MimoChatController extends StateNotifier<MimoChatState> {
         'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
         'appVersion': BuildInfo.compileTime.appVersion,
       },
+      'conversationId': _conversationId,
+      'turnId': '${_conversationId}_$turnId',
     };
   }
 
@@ -335,12 +373,13 @@ class MimoChatController extends StateNotifier<MimoChatState> {
       messages: [...state.messages, userMsg, reply],
       sending: true,
       mood: MimoMood.thinking,
+      turnOutcome: MimoTurnOutcome.inProgress,
     );
     _turnText = clean;
     if (photos.isEmpty) {
       final offline = await _offline(clean);
       if (offline != null) {
-        _showOffline(reply.id, offline);
+        _showOffline(reply.id, offline, question: clean, turnId: userMsg.id);
         return;
       }
     }
@@ -361,18 +400,33 @@ class MimoChatController extends StateNotifier<MimoChatState> {
           attachments.add(await ref.read(mimoChatApiProvider).uploadPhoto(p));
         }
       } catch (_) {
+        final failureText = lang == 'en'
+            ? "I couldn't upload the photo, try again"
+            : 'ما گدرت أرفع الصورة، جرب مرة ثانية';
         _replaceMessage(
           reply.id,
           (m) => m.copyWith(
-            text: lang == 'en'
-                ? "I couldn't upload the photo, try again"
-                : 'ما گدرت أرفع الصورة، جرب مرة ثانية',
+            text: failureText,
             streaming: false,
             clearStatus: true,
             failed: true,
           ),
         );
-        state = state.copyWith(sending: false, mood: MimoMood.sad);
+        unawaited(
+          ref
+              .read(mimoChatApiProvider)
+              .localTurn(
+                question: clean,
+                answer: failureText,
+                lang: lang == 'en' ? 'en' : 'ar',
+                context: _context(turnId: userMsg.id),
+              ),
+        );
+        state = state.copyWith(
+          sending: false,
+          mood: MimoMood.sad,
+          turnOutcome: MimoTurnOutcome.failed,
+        );
         return;
       }
     }
@@ -384,7 +438,7 @@ class MimoChatController extends StateNotifier<MimoChatState> {
         .chat(
           messages: history,
           lang: lang == 'en' ? 'en' : 'ar',
-          context: _context(),
+          context: _context(turnId: userMsg.id),
           summary: state.summary,
           attachments: attachments,
           cancelToken: _cancel,
@@ -392,20 +446,35 @@ class MimoChatController extends StateNotifier<MimoChatState> {
         .listen(
           (e) => _onEvent(reply.id, e),
           onError: (Object error) {
-            _replaceMessage(
-              reply.id,
-              (m) => m.copyWith(
-                text: m.text.isNotEmpty
-                    ? m.text
-                    : (lang == 'en'
-                          ? "I couldn't reach my brain, try again"
-                          : 'ما گدرت أوصل لدماغي، جرب مرة ثانية'),
+            var visibleAnswer = '';
+            _replaceMessage(reply.id, (m) {
+              visibleAnswer = m.text.isNotEmpty
+                  ? m.text
+                  : (lang == 'en'
+                        ? "I couldn't reach my brain, try again"
+                        : 'ما گدرت أوصل لدماغي، جرب مرة ثانية');
+              return m.copyWith(
+                text: visibleAnswer,
                 streaming: false,
                 clearStatus: true,
                 failed: m.text.isEmpty,
-              ),
+              );
+            });
+            unawaited(
+              ref
+                  .read(mimoChatApiProvider)
+                  .localTurn(
+                    question: clean,
+                    answer: visibleAnswer,
+                    lang: lang == 'en' ? 'en' : 'ar',
+                    context: _context(turnId: userMsg.id),
+                  ),
             );
-            state = state.copyWith(sending: false, mood: MimoMood.sad);
+            state = state.copyWith(
+              sending: false,
+              mood: MimoMood.sad,
+              turnOutcome: MimoTurnOutcome.failed,
+            );
             if (!done.isCompleted) done.complete();
           },
           onDone: () {
@@ -413,7 +482,12 @@ class MimoChatController extends StateNotifier<MimoChatState> {
               reply.id,
               (m) => m.copyWith(streaming: false, clearStatus: true),
             );
-            if (state.sending) state = state.copyWith(sending: false);
+            if (state.sending) {
+              state = state.copyWith(
+                sending: false,
+                turnOutcome: MimoTurnOutcome.failed,
+              );
+            }
             if (!done.isCompleted) done.complete();
           },
           cancelOnError: true,
@@ -450,7 +524,7 @@ class MimoChatController extends StateNotifier<MimoChatState> {
               _brain().answer(_turnText, topic: _topic) ??
               _brain().search(_turnText);
           if (rescue != null) {
-            _showOffline(id, rescue);
+            _showOffline(id, rescue, question: _turnText, turnId: id - 1);
             return;
           }
         }
@@ -466,7 +540,10 @@ class MimoChatController extends StateNotifier<MimoChatState> {
           id,
           (m) => m.copyWith(streaming: false, clearStatus: true, refs: refs),
         );
-        state = state.copyWith(sending: false);
+        state = state.copyWith(
+          sending: false,
+          turnOutcome: MimoTurnOutcome.completed,
+        );
     }
   }
 
@@ -476,6 +553,7 @@ class MimoChatController extends StateNotifier<MimoChatState> {
     _sub?.cancel();
     state = state.copyWith(
       sending: false,
+      turnOutcome: MimoTurnOutcome.cancelled,
       messages: [
         for (final m in state.messages)
           m.streaming ? m.copyWith(streaming: false, clearStatus: true) : m,
@@ -485,6 +563,7 @@ class MimoChatController extends StateNotifier<MimoChatState> {
 
   void reset() {
     stop();
+    _conversationId = _newConversationId();
     state = const MimoChatState();
   }
 

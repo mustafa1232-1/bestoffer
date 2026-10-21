@@ -2,6 +2,7 @@ import { findGuide } from "./mimo.appguide.js";
 import { isTeachingMoment, recallKnowledge, teachFact } from "./mimo.knowledge.js";
 import { ESCALATION_DOMAINS, diagnose, escalate, ticketsStatus } from "./mimo.support.js";
 import { MEMORY_KEYS, allergenWords, forgetFact, rememberFact, statesPersonalFact } from "./mimo.memory.js";
+import { calculateMimoIqd } from "./mimo.math.js";
 
 /**
  * Mimo's tools. "Data" tools read real app data (stores, products, menus,
@@ -126,6 +127,24 @@ export const MIMO_TOOL_SCHEMAS = [
       },
     },
     ["expressions"]
+  ),
+  fn(
+    "calculate_iqd",
+    "Deterministic Iraqi-dinar calculations using user/tool-provided values: cart subtotal, grouped delivery from live store fees, coupon math after eligibility is known, exact whole-dinar split, or option comparison. For a real checkout total use quote_order instead.",
+    {
+      operation: { type: "string", enum: ["cart_subtotal", "grouped_delivery", "coupon", "split", "compare"] },
+      items: { type: "array", maxItems: 50, items: { type: "object", properties: { unit_price: { type: "number" }, quantity: { type: "integer" } }, required: ["unit_price", "quantity"], additionalProperties: false } },
+      store_delivery_fees: { type: "array", minItems: 1, maxItems: 3, items: { type: "number" } },
+      cap: { type: "number" },
+      subtotal: { type: "number" },
+      coupon_type: { type: "string", enum: ["percent", "fixed"] },
+      coupon_value: { type: "number" },
+      maximum: { type: "number" },
+      total: { type: "number" },
+      people: { type: "integer" },
+      options: { type: "array", minItems: 2, maxItems: 10, items: { type: "number" } },
+    },
+    ["operation"]
   ),
 
   fn(
@@ -897,14 +916,61 @@ export function createMimoToolbox({
     },
 
     async quote_order({ stores, coupon_code }) {
-      const storeOrders = (stores || []).slice(0, 3).map((s) => ({
-        merchantId: Number(s.store_id),
-        couponCode: coupon_code ? String(coupon_code).trim().toUpperCase() : null,
-        items: (s.items || []).slice(0, 20).map((i) => ({
-          productId: Number(i.product_id),
-          quantity: clampInt(i.quantity, 1, 50, 1),
-        })),
-      }));
+      const requestedStores = Array.isArray(stores) ? stores : [];
+      const invalid = (code, message, details) => {
+        lastQuote = { exact: false, total: null, error: code, message, ...(details ? { details } : {}) };
+        return lastQuote;
+      };
+      if (requestedStores.length < 1 || requestedStores.length > 3) {
+        return invalid(
+          "INVALID_STORE_COUNT",
+          "A Maslaki grouped checkout must contain between one and three stores; nothing was removed from the request.",
+          { requested: requestedStores.length, maximum: 3 }
+        );
+      }
+      const seenStoreIds = new Set();
+      const storeOrders = [];
+      for (const store of requestedStores) {
+        const merchantId = Number(store?.store_id);
+        const items = Array.isArray(store?.items) ? store.items : [];
+        if (!Number.isSafeInteger(merchantId) || merchantId <= 0 || seenStoreIds.has(merchantId)) {
+          return invalid("INVALID_STORE", "Each store must have one unique valid store ID.");
+        }
+        if (items.length < 1 || items.length > 20) {
+          return invalid("INVALID_ITEM_COUNT", "Each store must contain between one and twenty items; nothing was truncated.", {
+            storeId: merchantId,
+            requested: items.length,
+            maximum: 20,
+          });
+        }
+        const normalizedItems = [];
+        for (const item of items) {
+          const productId = Number(item?.product_id);
+          const quantity = Number(item?.quantity);
+          if (!Number.isSafeInteger(productId) || productId <= 0 || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 50) {
+            return invalid("INVALID_ITEM", "Every item needs a valid product ID and an integer quantity from 1 to 50; values were not clamped.", {
+              storeId: merchantId,
+              productId: Number.isFinite(productId) ? productId : null,
+              quantity: Number.isFinite(quantity) ? quantity : null,
+            });
+          }
+          const unsupported = Object.keys(item || {}).filter((key) => !["product_id", "quantity"].includes(key));
+          if (unsupported.length) {
+            return invalid(
+              "PRODUCT_CONFIGURATION_REQUIRED",
+              "This quote cannot safely represent product variants or modifiers. Open the product and select its options before checkout.",
+              { storeId: merchantId, productId, unsupported }
+            );
+          }
+          normalizedItems.push({ productId, quantity });
+        }
+        seenStoreIds.add(merchantId);
+        storeOrders.push({
+          merchantId,
+          couponCode: coupon_code ? String(coupon_code).trim().toUpperCase() : null,
+          items: normalizedItems,
+        });
+      }
       try {
         const out = await deps.previewOrder(userId, { storeOrders });
         const t = out?.totals || {};
@@ -943,12 +1009,16 @@ export function createMimoToolbox({
             else subtotal += price * i.quantity;
           }
         }
+        const completeKnownSubtotal = unknown.length === 0;
         lastQuote = {
           exact: false,
-          subtotal,
+          subtotal: completeKnownSubtotal ? subtotal : null,
+          knownItemsSubtotal: subtotal,
           total: null,
           reason: str(error?.message, 80),
-          note: "Items subtotal only; delivery & service fees are added at checkout (no saved address or preview failed).",
+          note: completeKnownSubtotal
+            ? "Known item subtotal only; delivery, service fees and discounts are unavailable because the live checkout preview failed."
+            : "Partial subtotal of known items only; one or more prices and all final checkout charges are unavailable.",
           unknownPrices: unknown.length ? unknown : undefined,
         };
         return lastQuote;
@@ -1205,6 +1275,14 @@ export function createMimoToolbox({
         result: results.at(-1)?.result ?? null,
         hint: results.some((r) => r.result == null) ? "Use only numbers and + - * / ( )" : undefined,
       };
+    },
+
+    async calculate_iqd(args) {
+      try {
+        return { ok: true, currency: "IQD", ...calculateMimoIqd(args) };
+      } catch (error) {
+        return { ok: false, currency: "IQD", error: error?.code || "INVALID_CALCULATION", message: str(error?.message, 180) };
+      }
     },
 
     async my_coupons() {

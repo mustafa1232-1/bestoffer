@@ -6,8 +6,12 @@
  *
  * Uses MIMO_MODEL / OPENAI_API_KEY like production. No database is touched.
  */
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { runMimoTurn } from "../modules/mimo/mimo.agent.js";
-import { createMimoLlm } from "../modules/mimo/mimo.llm.js";
+import { createMimoGateway } from "../modules/mimo/mimo.llm.js";
 import { loadMimoMemory } from "../modules/mimo/mimo.memory.js";
 import { normalizeText, questionKey } from "../modules/mimo/mimo.knowledge.js";
 import { createMimoToolbox } from "../modules/mimo/mimo.tools.js";
@@ -475,16 +479,43 @@ function summarizeUi(ui) {
   }).join("\n      ");
 }
 
-const llm = createMimoLlm();
+const llm = createMimoGateway();
 if (!llm.enabled) {
-  console.error("No OPENAI_API_KEY / MIMO_API_KEY — cannot evaluate.");
+  console.error("No Mimo AI provider key is configured — cannot run the live evaluation.");
   process.exit(1);
 }
 const filter = process.argv[2];
 const cases = CASES.filter((c) => !filter || c.id.includes(filter));
-console.log(`Models: ${llm.models.join(" → ")}  •  cases: ${cases.length}\n`);
+console.log(`Providers: ${llm.providers.join(" → ")}  •  cases: ${cases.length}\n`);
 let passed = 0;
-const CONCURRENCY = Number(process.env.MIMO_EVAL_CONCURRENCY) || 8;
+// Free provider tiers throttle bursts aggressively. A single worker gives the
+// gateway useful quality evidence instead of turning quota cooldowns into 70+
+// false answer failures. CI/operators may raise this deliberately.
+const CONCURRENCY = Math.max(1, Math.min(4, Number(process.env.MIMO_EVAL_CONCURRENCY) || 1));
+const COOLDOWN_RETRIES = Math.max(0, Math.min(10, Number(process.env.MIMO_EVAL_COOLDOWN_RETRIES) || 4));
+const MAX_COOLDOWN_WAIT_MS = Math.max(1_000, Math.min(120_000, Number(process.env.MIMO_EVAL_MAX_COOLDOWN_WAIT_MS) || 65_000));
+const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+async function runCaseQuotaAware(c) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await runCase(llm, c);
+    } catch (error) {
+      const now = Date.now();
+      const status = llm.status();
+      const future = status
+        .map((item) => Date.parse(item.cooldownUntil || ""))
+        .filter((value) => Number.isFinite(value) && value > now)
+        .sort((a, b) => a - b);
+      const noneAvailable = status.length > 0 && status.every((item) => !item.available);
+      const waitMs = future.length ? Math.max(100, future[0] - now + 150) : 0;
+      if (!noneAvailable || attempt >= COOLDOWN_RETRIES || !waitMs || waitMs > MAX_COOLDOWN_WAIT_MS) throw error;
+      console.error(`[mimo-eval] all providers cooling down; retrying ${c.id} in ${waitMs}ms (${attempt + 1}/${COOLDOWN_RETRIES})`);
+      await sleep(waitMs);
+    }
+  }
+}
+
 const results = new Array(cases.length);
 let next = 0;
 await Promise.all(
@@ -493,7 +524,7 @@ await Promise.all(
       const i = next++;
       const c = cases[i];
       try {
-        const run = await runCase(llm, c);
+        const run = await runCaseQuotaAware(c);
         results[i] = { c, run, fails: check(c, run) };
       } catch (error) {
         results[i] = { c, run: null, fails: [`CRASH ${error.message}`] };
@@ -517,3 +548,40 @@ for (const { c, run, fails } of results) {
   console.log("");
 }
 console.log(`PASSED ${passed}/${cases.length}`);
+
+const timestamp = new Date().toISOString();
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const historyDir = path.join(root, "docs", "mimo", "eval_history");
+await fs.mkdir(historyDir, { recursive: true });
+const historyName = `live-${timestamp.replace(/[:.]/g, "-")}.json`;
+const report = {
+  schemaVersion: 1,
+  kind: "live_model",
+  timestamp,
+  filter: filter || null,
+  providers: llm.providers,
+  metrics: {
+    cases: cases.length,
+    passed,
+    answerAssertionPassRate: cases.length ? passed / cases.length : null,
+    hallucinationRate: {
+      status: "unmeasured",
+      reason: "case assertions catch known violations but do not yet prove every visible fact is grounded",
+    },
+  },
+  cases: results.map(({ c, run, fails }) => ({
+    id: c.id,
+    question: c.turns.at(-1),
+    passed: fails.length === 0,
+    failures: fails,
+    provider: run?.provider || null,
+    model: run?.model || null,
+    tools: run?.tools || [],
+    milliseconds: run?.ms ?? null,
+    answer: run?.text || null,
+  })),
+  providerStatus: llm.status(),
+};
+await fs.writeFile(path.join(historyDir, historyName), `${JSON.stringify(report, null, 2)}\n`, "utf8");
+console.log(`History: docs/mimo/eval_history/${historyName}`);
+if (passed !== cases.length) process.exitCode = 1;

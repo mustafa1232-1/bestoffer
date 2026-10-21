@@ -14,7 +14,9 @@ import 'package:maslaki/core/storage/secure_storage.dart';
 import 'package:maslaki/core/theme/theme_preset.dart';
 import 'package:maslaki/features/auth/models/user_model.dart';
 import 'package:maslaki/features/auth/state/auth_controller.dart';
+import 'package:maslaki/features/mimo/brain/mimo_directory.dart';
 import 'package:maslaki/features/mimo/chat/mimo_chat_api.dart';
+import 'package:maslaki/features/mimo/chat/mimo_chat_controller.dart';
 import 'package:maslaki/features/mimo/chat/mimo_chat_sheet.dart';
 import 'package:maslaki/features/mimo/chat/mimo_speech.dart';
 import 'package:maslaki/l10n/app_localizations.dart';
@@ -64,6 +66,8 @@ class _Api extends MimoChatApi {
 
   final uploads = <String>[];
   final sentAttachments = <List<Map<String, dynamic>>>[];
+  bool waitBeforeDone = false;
+  final doneGate = Completer<void>();
   final sentText = <String>[];
 
   @override
@@ -88,6 +92,7 @@ class _Api extends MimoChatApi {
     sentText.add('${messages.last['content']}');
     sentAttachments.add(attachments);
     yield const MimoStreamEvent('delta', {'text': 'وصلتني، شكد حلوة!'});
+    if (waitBeforeDone) await doneGate.future;
     yield const MimoStreamEvent('done', {});
   }
 }
@@ -101,6 +106,8 @@ class _Speech implements MimoSpeech {
   Future<bool> listen({
     required String lang,
     required void Function(String text, bool isFinal) onText,
+    void Function(String message)? onError,
+    VoidCallback? onDone,
   }) async {
     this.onText = onText;
     return available;
@@ -110,8 +117,13 @@ class _Speech implements MimoSpeech {
   Future<void> stopListening() async {}
 
   @override
-  Future<void> speak(String text, {required String lang}) async {
+  Future<void> speak(
+    String text, {
+    required String lang,
+    VoidCallback? onStart,
+  }) async {
     spoken.add(text);
+    onStart?.call();
   }
 
   @override
@@ -128,7 +140,7 @@ final _png = Uint8List.fromList(const [
   0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
 ]);
 
-Future<(_Api, _Speech)> _pump(WidgetTester tester) async {
+Future<(_Api, _Speech, ProviderContainer)> _pump(WidgetTester tester) async {
   tester.view.physicalSize = const Size(430, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -145,6 +157,11 @@ Future<(_Api, _Speech)> _pump(WidgetTester tester) async {
       ),
       appSettingsControllerProvider.overrideWith((ref) => _Settings()),
       authControllerProvider.overrideWith((ref) => _Auth(ref)),
+      mimoDirectoryProvider.overrideWith(
+        (ref) => MimoDirectoryController(
+          () async => const {'stores': [], 'services': []},
+        ),
+      ),
     ],
   );
   addTearDown(container.dispose);
@@ -170,7 +187,7 @@ Future<(_Api, _Speech)> _pump(WidgetTester tester) async {
   );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle(const Duration(milliseconds: 100));
-  return (api, speech);
+  return (api, speech, container);
 }
 
 void main() {
@@ -182,7 +199,7 @@ void main() {
   testWidgets('a photo is uploaded to our server and sent with the message', (
     tester,
   ) async {
-    final (api, _) = await _pump(tester);
+    final (api, _, _) = await _pump(tester);
 
     await tester.tap(find.byKey(const ValueKey('mimo-attach')));
     await tester.pumpAndSettle();
@@ -208,7 +225,7 @@ void main() {
   testWidgets('talk with the mic: live transcript then auto-send', (
     tester,
   ) async {
-    final (api, speech) = await _pump(tester);
+    final (api, speech, _) = await _pump(tester);
 
     await tester.tap(find.byKey(const ValueKey('mic')));
     await tester.pumpAndSettle();
@@ -225,10 +242,8 @@ void main() {
     expect(find.byKey(const ValueKey('mic-on')), findsNothing);
   });
 
-  testWidgets('speaker on: Mimo reads his reply aloud (with his lisp)', (
-    tester,
-  ) async {
-    final (_, speech) = await _pump(tester);
+  testWidgets('speaker on: Mimo reads the correct reply aloud', (tester) async {
+    final (_, speech, _) = await _pump(tester);
 
     await tester.tap(find.byKey(const ValueKey('mimo-speaker')));
     await tester.pump();
@@ -241,8 +256,46 @@ void main() {
     expect(speech.spoken, ['وصلتني، شكد حلوة!']);
   });
 
+  testWidgets(
+    'voice callback latency is recorded without audio or transcript',
+    (tester) async {
+      final (_, speech, container) = await _pump(tester);
+      await tester.tap(find.byKey(const ValueKey('mimo-speaker')));
+      await tester.tap(find.byKey(const ValueKey('mic')));
+      await tester.pump();
+      speech.onText!('ابي كباب للعشا', true);
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+      final samples = container.read(mimoVoiceMetricsProvider).samples;
+      expect(samples, hasLength(1));
+      expect(samples.single.lang, 'ar');
+      expect(samples.single.finalToTtsStartMs, greaterThanOrEqualTo(0));
+    },
+  );
+
+  testWidgets('stopping a partial reply never speaks the cancelled text', (
+    tester,
+  ) async {
+    final (api, speech, container) = await _pump(tester);
+    api.waitBeforeDone = true;
+    await tester.tap(find.byKey(const ValueKey('mimo-speaker')));
+    await tester.enterText(find.byType(TextField), 'جاوبني');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('stop')), findsOneWidget);
+    expect(container.read(mimoChatControllerProvider).sending, isTrue);
+    container.read(mimoChatControllerProvider.notifier).stop();
+    await tester.pump();
+    expect(
+      container.read(mimoChatControllerProvider).turnOutcome,
+      MimoTurnOutcome.cancelled,
+    );
+    expect(speech.spoken, isEmpty);
+  });
+
   testWidgets('mic unavailable shows a friendly hint', (tester) async {
-    final (_, speech) = await _pump(tester);
+    final (_, speech, _) = await _pump(tester);
     speech.available = false;
     await tester.tap(find.byKey(const ValueKey('mic')));
     await tester.pump();

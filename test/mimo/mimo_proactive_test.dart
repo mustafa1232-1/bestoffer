@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:maslaki/core/settings/app_settings_controller.dart';
 import 'package:maslaki/core/storage/secure_storage.dart';
 import 'package:maslaki/core/theme/theme_preset.dart';
+import 'package:maslaki/features/auth/models/user_model.dart';
+import 'package:maslaki/features/auth/state/auth_controller.dart';
 import 'package:maslaki/features/mimo/chat/mimo_chat_api.dart';
 import 'package:maslaki/features/mimo/mimo_character.dart';
 import 'package:maslaki/features/mimo/mimo_navigation.dart';
@@ -42,6 +44,31 @@ class _Orders extends OrdersController {
   void setOrders(List<OrderModel> orders) {
     state = state.copyWith(orders: orders);
   }
+}
+
+class _Auth extends AuthController {
+  _Auth(super.ref) {
+    state = AuthState(
+      user: UserModel(
+        id: 7,
+        fullName: 'مستخدم اختبار ميمو',
+        phone: '07700000000',
+        role: 'user',
+        block: 'A1',
+        buildingNumber: '1',
+        apartment: '1',
+        imageUrl: null,
+        workTitle: null,
+        workCompany: null,
+        preferredLocale: 'ar',
+        isSuperAdmin: false,
+      ),
+      token: 'mimo-test-token',
+    );
+  }
+
+  @override
+  Future<void> bootstrap() async {}
 }
 
 class _NudgeApi extends MimoChatApi {
@@ -124,6 +151,7 @@ Future<ProviderContainer> _pump(
         (ref) => _Settings(proactive: proactive),
       ),
       ordersControllerProvider.overrideWith((ref) => _Orders(ref)),
+      authControllerProvider.overrideWith((ref) => _Auth(ref)),
       mimoChatApiProvider.overrideWithValue(api ?? _NudgeApi(null)),
     ],
   );

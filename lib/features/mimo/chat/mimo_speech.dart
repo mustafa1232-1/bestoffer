@@ -3,20 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
-/// Mimo's ears and mouth, using the phone's own (free, on-device) speech
-/// recognition and text-to-speech. No paid cloud voice service.
+/// Mimo's ears and mouth, using the speech services exposed by the device or
+/// browser. Depending on the operating system, recognition may use a network.
 abstract class MimoSpeech {
   /// Starts listening; [onText] gets the live transcript, `isFinal` once the
   /// user stops talking. Returns false if the mic/recognizer is unavailable.
   Future<bool> listen({
     required String lang,
     required void Function(String text, bool isFinal) onText,
+    void Function(String message)? onError,
+    VoidCallback? onDone,
   });
 
   Future<void> stopListening();
 
   /// Reads [text] aloud (stops anything already being read).
-  Future<void> speak(String text, {required String lang});
+  Future<void> speak(
+    String text, {
+    required String lang,
+    VoidCallback? onStart,
+  });
 
   Future<void> stopSpeaking();
 }
@@ -30,10 +36,92 @@ final mimoSpeechProvider = Provider<MimoSpeech>((ref) {
 /// Whether Mimo reads his replies aloud (toggled from the chat header).
 final mimoSpeakRepliesProvider = StateProvider<bool>((ref) => false);
 
+class MimoVoiceTimingSample {
+  const MimoVoiceTimingSample({
+    required this.lang,
+    required this.finalToRequestMs,
+    required this.requestToReplyMs,
+    required this.replyToSubmitMs,
+    required this.submitToTtsStartMs,
+    required this.finalToTtsStartMs,
+  });
+
+  final String lang;
+  final int finalToRequestMs;
+  final int requestToReplyMs;
+  final int replyToSubmitMs;
+  final int submitToTtsStartMs;
+  final int finalToTtsStartMs;
+}
+
+/// Callback timing only: it deliberately stores no audio and no transcript.
+class MimoVoiceMetrics {
+  Stopwatch? _clock;
+  String _lang = 'ar';
+  int? _sttFinalMs;
+  int? _requestMs;
+  int? _replyMs;
+  int? _submitMs;
+  final List<MimoVoiceTimingSample> _samples = [];
+
+  List<MimoVoiceTimingSample> get samples => List.unmodifiable(_samples);
+
+  void markSttFinal(String lang) {
+    _clock = Stopwatch()..start();
+    _lang = lang;
+    _sttFinalMs = 0;
+    _requestMs = null;
+    _replyMs = null;
+    _submitMs = null;
+  }
+
+  void markRequestStarted() => _requestMs ??= _clock?.elapsedMilliseconds;
+  void markReplyCompleted() => _replyMs ??= _clock?.elapsedMilliseconds;
+  void markTtsSubmitted() => _submitMs ??= _clock?.elapsedMilliseconds;
+
+  void markTtsStarted() {
+    final clock = _clock;
+    final finalMs = _sttFinalMs;
+    final requestMs = _requestMs;
+    final replyMs = _replyMs;
+    final submitMs = _submitMs;
+    if (clock == null ||
+        finalMs == null ||
+        requestMs == null ||
+        replyMs == null ||
+        submitMs == null) {
+      return;
+    }
+    final started = clock.elapsedMilliseconds;
+    final sample = MimoVoiceTimingSample(
+      lang: _lang,
+      finalToRequestMs: requestMs - finalMs,
+      requestToReplyMs: replyMs - requestMs,
+      replyToSubmitMs: submitMs - replyMs,
+      submitToTtsStartMs: started - submitMs,
+      finalToTtsStartMs: started - finalMs,
+    );
+    _samples.add(sample);
+    if (_samples.length > 100) _samples.removeAt(0);
+    debugPrint(
+      '[mimo-voice] callback-latency final_to_tts_start_ms=${sample.finalToTtsStartMs} lang=${sample.lang}',
+    );
+    _clock = null;
+  }
+
+  void cancel() => _clock = null;
+}
+
+final mimoVoiceMetricsProvider = Provider<MimoVoiceMetrics>(
+  (ref) => MimoVoiceMetrics(),
+);
+
 class DeviceMimoSpeech implements MimoSpeech {
   final SpeechToText _stt = SpeechToText();
   FlutterTts? _tts;
   bool _sttReady = false;
+  void Function(String message)? _activeError;
+  VoidCallback? _activeDone;
 
   Future<FlutterTts> _ensureTts() async {
     final existing = _tts;
@@ -48,10 +136,26 @@ class DeviceMimoSpeech implements MimoSpeech {
   Future<bool> listen({
     required String lang,
     required void Function(String text, bool isFinal) onText,
+    void Function(String message)? onError,
+    VoidCallback? onDone,
   }) async {
     try {
+      _activeError = onError;
+      _activeDone = onDone;
       if (!_sttReady) {
-        _sttReady = await _stt.initialize(onError: (_) {});
+        _sttReady = await _stt.initialize(
+          onError: (error) {
+            final message = error.permanent
+                ? 'تعذر تشغيل التعرف الصوتي. تحقق من إذن الميكروفون وخدمة الكلام.'
+                : 'توقف التعرف الصوتي. جرّب مرة ثانية أو اكتب رسالتك.';
+            _activeError?.call(message);
+          },
+          onStatus: (status) {
+            if (status == 'done' || status == 'notListening') {
+              _activeDone?.call();
+            }
+          },
+        );
       }
       if (!_sttReady) return false;
       final localeId = await _pickLocale(lang);
@@ -59,7 +163,7 @@ class DeviceMimoSpeech implements MimoSpeech {
         listenOptions: SpeechListenOptions(
           localeId: localeId,
           listenFor: const Duration(seconds: 30),
-          pauseFor: const Duration(seconds: 3),
+          pauseFor: const Duration(milliseconds: 1500),
           partialResults: true,
           cancelOnError: true,
           listenMode: ListenMode.dictation,
@@ -94,10 +198,16 @@ class DeviceMimoSpeech implements MimoSpeech {
     try {
       await _stt.stop();
     } catch (_) {}
+    _activeDone = null;
+    _activeError = null;
   }
 
   @override
-  Future<void> speak(String text, {required String lang}) async {
+  Future<void> speak(
+    String text, {
+    required String lang,
+    VoidCallback? onStart,
+  }) async {
     final clean = mimoSpeakableText(text);
     if (clean.isEmpty) return;
     try {
@@ -113,6 +223,7 @@ class DeviceMimoSpeech implements MimoSpeech {
         orElse: () => lang == 'en' ? 'en-US' : 'ar',
       );
       await tts.setLanguage(pick);
+      tts.setStartHandler(() => onStart?.call());
       // A bit higher and quicker: a small, cheerful character.
       await tts.setPitch(1.35);
       await tts.setSpeechRate(0.5);
