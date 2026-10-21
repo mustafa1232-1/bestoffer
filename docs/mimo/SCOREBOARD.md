@@ -8,7 +8,7 @@
 | Flutter full tests | Failed: 999 passed, 2 skipped, 4 failed | `qa_artifacts/mimo/phase0/flutter-test.log` and result JSON |
 | Backend full tests | Inconclusive: process ended without final result | `qa_artifacts/mimo/phase0/backend-test.log` |
 | User web release build | Passed | `flutter build web --release` completed on 2026-10-21; Wasm dry-run reported third-party compatibility warnings, while the JavaScript web release built successfully |
-| Flutter Mimo tests after baseline repair | Passed: 36/36 | `flutter test test/mimo` on 2026-10-21, including callback latency capture |
+| Flutter Mimo tests after baseline repair | Passed: 37/37 | `flutter test test/mimo` on 2026-10-21, including callback latency and IQD speech preparation |
 | Flutter Mimo static analysis | Passed | `flutter analyze lib/features/mimo test/mimo` |
 | Backend Mimo unit tests | Passed: 80/80 | All `mimo*.test.js` files on 2026-10-21; dependency seams used because local QA PostgreSQL was unavailable |
 | Provider gateway resilience | Passed: 7/7 | Ordered failover/circuit recovery, no retry after visible streaming, redaction, body timeout, textual tool recovery, planning-preamble removal, and verified default order |

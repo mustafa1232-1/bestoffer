@@ -224,9 +224,10 @@ class DeviceMimoSpeech implements MimoSpeech {
       );
       await tts.setLanguage(pick);
       tts.setStartHandler(() => onStart?.call());
-      // A bit higher and quicker: a small, cheerful character.
-      await tts.setPitch(1.35);
-      await tts.setSpeechRate(0.5);
+      // Keep Mimo warm without the sharp/cartoon pitch that made longer
+      // answers tiring to hear.
+      await tts.setPitch(1.05);
+      await tts.setSpeechRate(0.48);
       await tts.speak(clean);
     } catch (e) {
       debugPrint('[mimo-speech] speak failed: $e');
@@ -250,6 +251,14 @@ class DeviceMimoSpeech implements MimoSpeech {
 String mimoSpeakableText(String text) => text
     .replaceAll(RegExp(r'https?://\S+'), '')
     .replaceAll(RegExp(r'[*_`#>\[\]]'), '')
+    .replaceAllMapped(
+      RegExp(
+        r'(\d{1,3}(?:[٬,]\d{3})+|\d+)\s*(?:د\.?\s*ع|IQD)',
+        caseSensitive: false,
+      ),
+      (match) =>
+          '${match.group(1)!.replaceAll(RegExp(r'[٬,]'), '')} دينار عراقي',
+    )
     .replaceAll(
       RegExp(
         r'[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]',

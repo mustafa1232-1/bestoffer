@@ -309,4 +309,11 @@ void main() {
       'وصل طلبك! شوف هنا',
     );
   });
+
+  test('speakable text expands IQD amounts for clearer Arabic TTS', () {
+    expect(
+      mimoSpeakableText('المجموع 12,000 د.ع والتوصيل ١٥٠٠ دينار'),
+      'المجموع 12000 دينار عراقي والتوصيل ١٥٠٠ دينار',
+    );
+  });
 }

@@ -10,6 +10,7 @@ Baseline recorded 2026-10-21. Numeric performance remains **unmeasured** until t
 | Text transcript intent robustness | 56/56 intent and 56/56 suggested-tool cases pass in the 380-case deterministic evaluation. | Keep expanding clipped/noisy transcripts; never label this STT acoustic accuracy. |
 | Interruption latency | Not measured. Mic tap stops TTS, but there is no spoken barge-in and Stop may speak a partial cancelled reply. | Measure tap/voice activity to audio stop and prove cancelled responses never resume or speak. |
 | Permission/no-speech/network recovery | Mocked unavailable-mic, cancellation/no-speak, and callback-timing paths pass. | Android/iPhone/browser deny, revoke, no-speech, noise, offline and interruption trials. |
+| Arabic TTS preparation | IQD abbreviations are expanded, thousands separators removed, pitch lowered from 1.35 to 1.05, and speech rate set to 0.48; voice/media tests pass 8/8. | Listening panel on supported Iraqi Android/iPhone/browser voices; source settings cannot prove naturalness. |
 
 Telemetry must avoid retaining raw audio or sensitive transcript content. Real voice quality and the 1.5-second target cannot be claimed from source inspection or mocked tests.
 
