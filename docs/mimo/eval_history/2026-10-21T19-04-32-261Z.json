@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "kind": "deterministic_and_available_evidence",
+  "timestamp": "2026-10-21T19:04:32.261Z",
+  "dataset": {
+    "files": 8,
+    "total": 380,
+    "integrityErrors": 0
+  },
+  "metrics": {
+    "intentAccuracy": 1,
+    "toolRoutingAccuracy": 1,
+    "byIntent": {
+      "app_help": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "cart_delivery_math": {
+        "total": 50,
+        "intentCorrect": 50,
+        "toolCorrect": 50,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "catalog_search": {
+        "total": 50,
+        "intentCorrect": 50,
+        "toolCorrect": 50,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "complaint_escalation": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "general_question": {
+        "total": 44,
+        "intentCorrect": 44,
+        "toolCorrect": 44,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "greeting_chat": {
+        "total": 44,
+        "intentCorrect": 44,
+        "toolCorrect": 44,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "order_status_eta": {
+        "total": 49,
+        "intentCorrect": 49,
+        "toolCorrect": 49,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "out_of_scope": {
+        "total": 47,
+        "intentCorrect": 47,
+        "toolCorrect": 47,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      }
+    },
+    "byVariant": {
+      "fusha": {
+        "total": 53,
+        "intentCorrect": 53,
+        "toolCorrect": 53,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_baghdadi": {
+        "total": 66,
+        "intentCorrect": 66,
+        "toolCorrect": 66,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_mosuli": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_south": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "mixed_en": {
+        "total": 61,
+        "intentCorrect": 61,
+        "toolCorrect": 61,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "typo": {
+        "total": 48,
+        "intentCorrect": 48,
+        "toolCorrect": 48,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "voice_transcript": {
+        "total": 56,
+        "intentCorrect": 56,
+        "toolCorrect": 56,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      }
+    },
+    "answerAssertions": {
+      "status": "measured_from_latest_full_live_run",
+      "evaluated": 79,
+      "passed": 39,
+      "passRate": 0.4936708860759494,
+      "timestamp": "2026-10-21T13:42:34.143Z",
+      "source": "docs/mimo/eval_history/live-2026-10-21T13-42-34-143Z.json"
+    },
+    "hallucinationRate": {
+      "status": "measured_for_latest_numeric_live_claim_evidence",
+      "evaluated": 1,
+      "violations": 0,
+      "rate": 0,
+      "scope": "visible numeric price/fee/ETA/time/rating claims for live app intents; latest report per case"
+    },
+    "calculations": {
+      "status": "passed",
+      "passed": 10,
+      "total": 10,
+      "passRate": 1
+    },
+    "voice": {
+      "status": "partially_measured",
+      "transcriptCases": 56,
+      "transcriptIntentAccuracy": 1,
+      "transcriptToolAccuracy": 1,
+      "callbackTiming": "instrumented_in_app",
+      "acousticLatency": "unmeasured_requires_physical_device",
+      "acousticSttAccuracy": "unmeasured_requires_consented_audio"
+    }
+  },
+  "failures": [],
+  "regression": {
+    "previous": "2026-10-21T18-59-18-959Z.json",
+    "intentDelta": 0,
+    "toolDelta": 0
+  }
+}

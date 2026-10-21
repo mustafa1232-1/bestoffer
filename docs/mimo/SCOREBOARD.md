@@ -13,19 +13,19 @@
 | Backend Mimo unit tests | Passed: 80/80 | All `mimo*.test.js` files on 2026-10-21; dependency seams used because local QA PostgreSQL was unavailable |
 | Provider gateway resilience | Passed: 7/7 | Ordered failover/circuit recovery, no retry after visible streaming, redaction, body timeout, textual tool recovery, planning-preamble removal, and verified default order |
 | Railway provider credentials | Passed: 6/6 auth checks | Groq, Mistral, Cerebras, OpenRouter, Gemini, and OpenAI `/models` returned HTTP 200; no answer quality claim |
-| Live model answer assertions | Full baseline 39/79; repaired targeted cases 4/5 | Full report retained at `live-2026-10-21T13-42-34-143Z.json`: 17 provider crashes plus answer-quality failures. After repairs, order, men's clothing, healthy food, and direct escalation pass live; taxi-fare live rerun was throttled and remains unit-proven only |
-| Intent accuracy by intent/dialect | Not measured | Dataset/evaluator absent |
-| Correct-tool rate | Not measured | Evaluator absent |
-| Required/forbidden answer checks | Partially measured | Live evaluator saves per-case required/forbidden checks; full quota-safe run remains outstanding |
+| Live model answer assertions | Full baseline 39/79; later targeted repairs pass individually | Full report retained at `live-2026-10-21T13-42-34-143Z.json`: 17 provider crashes plus answer-quality failures. Targeted reports prove repaired cases only and do not replace the full baseline. |
+| Intent accuracy by intent/dialect | Passed: 380/380 | Eight intents and seven dialect/input variants in the latest unified evaluation history |
+| Correct-tool rate | Passed: 380/380 | Suggested-tool routing in the latest unified evaluation history |
+| Required/forbidden answer checks | Full live baseline: 39/79 | Live evaluator saves per-case checks; a new full quota-safe run remains outstanding |
 | Ungrounded numeric live claims | Runtime-blocked; scoped live check 0/1 visible violations | Validator covers price, fee, ETA, time, rating and similar numeric claims for live app intents. Taxi regression passed live; broader factual hallucination remains unmeasured |
-| Deterministic calculation pass rate | Not measured | Dedicated calculator tests absent |
+| Deterministic calculation pass rate | Passed: 10/10 | Empty cart, quantities, grouped delivery, discounts, splitting, comparison and Arabic/Persian digits |
 | Voice callback timing | Instrumented; physical result unmeasured | In-memory final-STT → request → reply → TTS-submit → TTS-start capture, no audio/transcript retained; see `VOICE_METRICS.md` |
 | Acoustic STT accuracy | Not measured | Requires consented physical audio/device evidence; see `VOICE_METRICS.md` |
 
 This scoreboard reports missing evidence explicitly. A green source review is not a runtime quality claim.
 
 <!-- MIMO_EVAL_START -->
-## Latest deterministic evaluation — 2026-10-21T18:59:18.959Z
+## Latest deterministic evaluation — 2026-10-21T19:05:01.415Z
 
 Dataset: 8 files / 380 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
 
@@ -40,8 +40,10 @@ Dataset: 8 files / 380 questions. Intent accuracy: **100.00%**. Suggested-tool a
 | order_status_eta | 49 | 100.00% | 100.00% |
 | out_of_scope | 47 | 100.00% | 100.00% |
 
-Deterministic IQD calculations: **10/10**. Answer assertions, hallucination rate and acoustic voice metrics remain explicitly unmeasured; this run must not be used as evidence for them.
+Deterministic IQD calculations: **10/10**. Latest full live answer assertions: **39/79 (49.37%)** from 2026-10-21T13:42:34.143Z.
 
-History: `docs/mimo/eval_history/2026-10-21T18-59-18-959Z.json`
+Latest-per-case numeric grounding evidence: **0/1 violations (0.00%)** in its stated limited scope. Voice transcripts: **56/56 intent** and **56/56 tool**; physical acoustic latency and STT accuracy remain unmeasured.
+
+History: `docs/mimo/eval_history/2026-10-21T19-05-01-415Z.json`
 <!-- MIMO_EVAL_END -->
 

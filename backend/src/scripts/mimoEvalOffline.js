@@ -21,6 +21,9 @@ const variants = new Set([
 
 const ratio = (a, b) => (b ? a / b : null);
 const percent = (value) => (value == null ? "unmeasured" : `${(value * 100).toFixed(2)}%`);
+const readJson = async (filePath) => {
+  try { return JSON.parse(await fs.readFile(filePath, "utf8")); } catch { return null; }
+};
 const buckets = () => ({ total: 0, intentCorrect: 0, toolCorrect: 0 });
 const add = (map, key, intentCorrect, toolCorrect) => {
   map[key] ??= buckets();
@@ -51,6 +54,45 @@ const calculationChecks = [
 const calculationPassed = calculationChecks.filter((check) => {
   try { return check(); } catch { return false; }
 }).length;
+
+async function collectLiveEvidence() {
+  const names = (await fs.readdir(historyDir)).filter((name) => /^live-.*\.json$/u.test(name)).sort();
+  const reports = (await Promise.all(names.map(async (name) => ({
+    name,
+    report: await readJson(path.join(historyDir, name)),
+  })))).filter(({ report }) => report?.kind === "live_model");
+  const full = reports.filter(({ report }) => report.filter == null).at(-1) || null;
+
+  // Targeted reruns supersede older evidence for the same case. This measures
+  // only the numeric live-claim scope implemented by mimo.grounding.js.
+  const latestGroundingByCase = new Map();
+  for (const { name, report } of reports) {
+    for (const item of report.cases || []) {
+      if (item?.id && item?.grounding && Array.isArray(item.grounding.violations)) {
+        latestGroundingByCase.set(item.id, { name, item });
+      }
+    }
+  }
+  const groundingCases = [...latestGroundingByCase.values()];
+  const groundingViolations = groundingCases.filter(({ item }) => item.grounding.violations.length > 0).length;
+  return {
+    answerAssertions: full ? {
+      status: "measured_from_latest_full_live_run",
+      evaluated: Number(full.report.metrics?.cases || 0),
+      passed: Number(full.report.metrics?.passed || 0),
+      passRate: full.report.metrics?.answerAssertionPassRate ?? null,
+      timestamp: full.report.timestamp,
+      source: `docs/mimo/eval_history/${full.name}`,
+    } : { status: "unmeasured", evaluated: 0, reason: "no full live-model report exists" },
+    hallucinationRate: groundingCases.length ? {
+      status: "measured_for_latest_numeric_live_claim_evidence",
+      evaluated: groundingCases.length,
+      violations: groundingViolations,
+      rate: ratio(groundingViolations, groundingCases.length),
+      scope: "visible numeric price/fee/ETA/time/rating claims for live app intents; latest report per case",
+    } : { status: "unmeasured", evaluated: 0, reason: "no live grounding evidence exists" },
+  };
+}
 
 await fs.mkdir(historyDir, { recursive: true });
 const files = (await fs.readdir(datasetDir)).filter((name) => name.endsWith(".jsonl")).sort();
@@ -91,9 +133,13 @@ for (const file of files) {
   }
 }
 
+const liveEvidence = await collectLiveEvidence();
+const voiceBucket = byVariant.voice_transcript || buckets();
+
 const timestamp = new Date().toISOString();
 const result = {
   schemaVersion: 1,
+  kind: "deterministic_and_available_evidence",
   timestamp,
   dataset: { files: files.length, total, integrityErrors: errors.filter((e) => /only|invalid|duplicate/.test(e)).length },
   metrics: {
@@ -101,21 +147,31 @@ const result = {
     toolRoutingAccuracy: ratio(toolCorrect, total),
     byIntent: finish(byIntent),
     byVariant: finish(byVariant),
-    answerAssertions: { status: "unmeasured", evaluated: 0, reason: "offline classifier evaluation does not generate model answers" },
-    hallucinationRate: { status: "unmeasured", reason: "grounded visible-answer validator is not implemented yet" },
+    answerAssertions: liveEvidence.answerAssertions,
+    hallucinationRate: liveEvidence.hallucinationRate,
     calculations: { status: calculationPassed === calculationChecks.length ? "passed" : "failed", passed: calculationPassed, total: calculationChecks.length, passRate: ratio(calculationPassed, calculationChecks.length) },
-    voice: { status: "unmeasured", reason: "requires callback instrumentation and physical acoustic evidence" },
+    voice: {
+      status: "partially_measured",
+      transcriptCases: voiceBucket.total,
+      transcriptIntentAccuracy: ratio(voiceBucket.intentCorrect, voiceBucket.total),
+      transcriptToolAccuracy: ratio(voiceBucket.toolCorrect, voiceBucket.total),
+      callbackTiming: "instrumented_in_app",
+      acousticLatency: "unmeasured_requires_physical_device",
+      acousticSttAccuracy: "unmeasured_requires_consented_audio",
+    },
   },
   failures: errors,
 };
 
-const priorFiles = (await fs.readdir(historyDir)).filter((name) => name.endsWith(".json")).sort();
-if (priorFiles.length) {
-  const previous = JSON.parse(await fs.readFile(path.join(historyDir, priorFiles.at(-1)), "utf8"));
+const priorCandidates = (await fs.readdir(historyDir)).filter((name) => !name.startsWith("live-") && name.endsWith(".json")).sort();
+const priorReports = (await Promise.all(priorCandidates.map(async (name) => ({ name, report: await readJson(path.join(historyDir, name)) }))))
+  .filter(({ report }) => Number.isFinite(report?.metrics?.intentAccuracy) && Number.isFinite(report?.metrics?.toolRoutingAccuracy));
+if (priorReports.length) {
+  const { name: previousName, report: previous } = priorReports.at(-1);
   result.regression = {
-    previous: priorFiles.at(-1),
-    intentDelta: result.metrics.intentAccuracy - Number(previous?.metrics?.intentAccuracy || 0),
-    toolDelta: result.metrics.toolRoutingAccuracy - Number(previous?.metrics?.toolRoutingAccuracy || 0),
+    previous: previousName,
+    intentDelta: result.metrics.intentAccuracy - previous.metrics.intentAccuracy,
+    toolDelta: result.metrics.toolRoutingAccuracy - previous.metrics.toolRoutingAccuracy,
   };
 }
 
@@ -136,7 +192,9 @@ const block = [
   "| --- | ---: | ---: | ---: |",
   tableRows,
   "",
-  `Deterministic IQD calculations: **${calculationPassed}/${calculationChecks.length}**. Answer assertions, hallucination rate and acoustic voice metrics remain explicitly unmeasured; this run must not be used as evidence for them.`,
+  `Deterministic IQD calculations: **${calculationPassed}/${calculationChecks.length}**. Latest full live answer assertions: **${liveEvidence.answerAssertions.passed ?? 0}/${liveEvidence.answerAssertions.evaluated} (${percent(liveEvidence.answerAssertions.passRate)})**${liveEvidence.answerAssertions.timestamp ? ` from ${liveEvidence.answerAssertions.timestamp}` : ""}.`,
+  "",
+  `Latest-per-case numeric grounding evidence: **${liveEvidence.hallucinationRate.violations ?? 0}/${liveEvidence.hallucinationRate.evaluated} violations (${percent(liveEvidence.hallucinationRate.rate)})** in its stated limited scope. Voice transcripts: **${voiceBucket.intentCorrect}/${voiceBucket.total} intent** and **${voiceBucket.toolCorrect}/${voiceBucket.total} tool**; physical acoustic latency and STT accuracy remain unmeasured.`,
   "",
   `History: \`docs/mimo/eval_history/${historyName}\``,
   "<!-- MIMO_EVAL_END -->",
@@ -150,6 +208,11 @@ console.log(JSON.stringify({
   total,
   intentAccuracy: result.metrics.intentAccuracy,
   toolRoutingAccuracy: result.metrics.toolRoutingAccuracy,
+  answerAssertions: result.metrics.answerAssertions,
+  hallucinationRate: result.metrics.hallucinationRate,
+  calculations: result.metrics.calculations,
+  voice: result.metrics.voice,
+  regression: result.regression || null,
   failures: errors.length,
   history: `docs/mimo/eval_history/${historyName}`,
 }, null, 2));
