@@ -1,5 +1,6 @@
 import { env } from "../../config/env.js";
 import { runMimoTurn } from "./mimo.agent.js";
+import { findGuide } from "./mimo.appguide.js";
 import { buildDashboard, createDefaultDashboardDeps, estimateCost } from "./mimo.dashboard.js";
 import { loadDirectory } from "./mimo.directory.js";
 import { createMimoGateway, meterLlm } from "./mimo.llm.js";
@@ -8,6 +9,7 @@ import { createDefaultKnowledgeDeps } from "./mimo.knowledge.js";
 import { createDefaultMemoryDeps, loadMimoMemory } from "./mimo.memory.js";
 import { createDefaultSupportDeps, learnPlaybook } from "./mimo.support.js";
 import { createMimoToolbox } from "./mimo.tools.js";
+import { classifyMimoIntent, MIMO_INTENTS } from "./mimo.intent.js";
 import { mimoEmbedder } from "./mimo.embedding.js";
 import {
   beginMimoTurn,
@@ -425,6 +427,55 @@ export function fallbackReply(lang = "ar") {
 }
 
 /**
+ * Useful zero-provider fallback for app questions. It only uses the static,
+ * code-derived guide and section navigation; it never invents live state.
+ */
+export function contextualFallbackReply(question, lang = "ar") {
+  if (lang === "en") return fallbackReply(lang);
+  const classification = classifyMimoIntent(question);
+  let guide = findGuide(question, { limit: 2 });
+  if (classification.intent === MIMO_INTENTS.ORDER_STATUS_ETA) {
+    const isRepeat = /(?:نفس|كرر|عيد|رجع|اعد|اعيد|reorder|last order)/iu.test(question);
+    guide = isRepeat ? [] : findGuide("تتبع وين طلبي حالة الطلب", { limit: 1 });
+  }
+  const topic = guide[0]?.topic;
+  const sectionByTopic = {
+    orders: "orders",
+    taxi: "taxi",
+    account: null,
+    troubleshooting: null,
+    support: null,
+    offers: "offers",
+    community: "community",
+    services: "services",
+    pharmacy: "pharmacy",
+  };
+  let section = sectionByTopic[topic] || null;
+  if (classification.intent === MIMO_INTENTS.ORDER_STATUS_ETA) section = "orders";
+  else if (classification.intent === MIMO_INTENTS.CATALOG_SEARCH) section = "shopping";
+  else if (classification.intent === MIMO_INTENTS.CART_DELIVERY_MATH) section = "cart";
+
+  if (guide.length) {
+    return {
+      text: guide.map((item) => item.how).join("\n"),
+      ui: [
+        ...(section ? [{ type: "open_section", section }] : []),
+        { type: "mood", mood: "thinking" },
+      ],
+    };
+  }
+  if (section) {
+    const text = section === "orders"
+      ? "افتح «طلباتي» حتى تشوف الحالة الحالية من السيرفر بدون تخمين."
+      : section === "cart"
+        ? "افتح السلة والمراجعة النهائية حتى تشوف المبلغ والأجور الحقيقية من السيرفر."
+        : "أفتح لك القسم المطلوب هسه حتى تكمل مباشرة.";
+    return { text, ui: [{ type: "open_section", section }, { type: "mood", mood: "thinking" }] };
+  }
+  return fallbackReply(lang);
+}
+
+/**
  * POST /api/mimo/chat — body {messages:[{role,content}], lang, context}.
  * Streams Server-Sent Events: status, delta, ui, done (and error).
  */
@@ -660,7 +711,7 @@ export async function chat(req, res, next) {
       }
       // Visible in the server logs (e.g. MIMO_LLM_NO_CREDIT = OpenAI credit ran out).
       console.warn(`[mimo] fallback reply: ${error?.code || error?.message || "MIMO_FAILED"}`);
-      const fb = fallbackReply(lang);
+      const fb = contextualFallbackReply(question, lang);
       emit("delta", { text: fb.text });
       for (const event of fb.ui) emit("ui", event);
       emit("done", { text: fb.text, fallback: true, reason: error?.code || "MIMO_FAILED" });

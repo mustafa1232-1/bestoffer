@@ -14,6 +14,7 @@ import {
   __setMimoLlmForTests,
   __setMimoMemoryDepsForTests,
   chat,
+  contextualFallbackReply,
   validateMimoChatBody,
 } from "../modules/mimo/mimo.controller.js";
 import { createMimoLlm } from "../modules/mimo/mimo.llm.js";
@@ -147,6 +148,21 @@ test("cart_add works across turns using the remembered store id", async () => {
   });
   assert.equal(events[0].type, "cart_proposal");
   assert.equal(events[0].product.id, 12);
+});
+
+test("provider outage fallback still answers code-derived app guidance", () => {
+  const cancel = contextualFallbackReply("شلون الغي طلب؟", "ar");
+  assert.match(cancel.text, /يحضّر/);
+  assert.match(cancel.text, /المندوب/);
+  assert.equal(cancel.ui[0].section, "orders");
+
+  const taxi = contextualFallbackReply("طلبت تكسي ومحد قبل الطلب", "ar");
+  assert.match(taxi.text, /ترفع الأجرة/);
+  assert.equal(taxi.ui[0].section, "taxi");
+
+  const status = contextualFallbackReply("وين صار طلبي؟", "ar");
+  assert.match(status.text, /الطلبات|صفحة الطلب/);
+  assert.equal(status.ui[0].section, "orders");
 });
 
 function scriptedLlm(steps) {
