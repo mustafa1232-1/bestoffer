@@ -14,5 +14,5 @@ Updated 2026-10-21. Work should continue around these questions without inventin
 10. Should cached answers be invalidated by an application-policy/version identifier, and which answers may be global versus user-specific? Current similarity cache has no fact provenance ledger.
 11. Should Mimo answer with a short explanation when quote input exceeds three stores or contains unsupported variants/modifiers? It must not silently truncate and call the result exact.
 12. The full backend baseline terminated without a final exit code and the full Flutter baseline has four failures. Isolated evidence is required before changing unrelated commerce/game code; this project phase is limited to Mimo.
-13. The first full 79-case live evaluation hit 17 provider quota/timeout failures. Groq and Cerebras produced successful tool calls; Gemini repeatedly returned 503, OpenRouter/Mistral throttled, and OpenAI reported no credit. A production quota/cost decision is required before claiming sustained AI availability under load.
+13. The latest full 79-case live evaluation completed only 47 cases (59.49% availability): 30 failed with HTTP 429, one timed out and one returned empty across the configured provider pool. Of completed cases, 42/47 passed quality checks (89.36%). A paid production quota/cost decision is required before claiming sustained AI availability under load.
 

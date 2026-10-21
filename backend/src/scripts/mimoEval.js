@@ -563,6 +563,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const historyDir = path.join(root, "docs", "mimo", "eval_history");
 await fs.mkdir(historyDir, { recursive: true });
 const historyName = `live-${timestamp.replace(/[:.]/g, "-")}.json`;
+const completedResults = results.filter((item) => item.run);
+const crashedResults = results.filter((item) => !item.run);
+const qualityPassed = completedResults.filter((item) => item.fails.length === 0).length;
+const crashReasons = Object.fromEntries(
+  Object.entries(crashedResults.reduce((counts, item) => {
+    const reason = item.fails[0] || "CRASH unknown";
+    counts[reason] = (counts[reason] || 0) + 1;
+    return counts;
+  }, {})).sort(([a], [b]) => a.localeCompare(b))
+);
 const report = {
   schemaVersion: 1,
   kind: "live_model",
@@ -573,6 +583,17 @@ const report = {
     cases: cases.length,
     passed,
     answerAssertionPassRate: cases.length ? passed / cases.length : null,
+    availability: {
+      completed: completedResults.length,
+      crashed: crashedResults.length,
+      rate: cases.length ? completedResults.length / cases.length : null,
+      crashReasons,
+    },
+    qualityWhenAvailable: {
+      evaluated: completedResults.length,
+      passed: qualityPassed,
+      passRate: completedResults.length ? qualityPassed / completedResults.length : null,
+    },
     hallucinationRate: {
       status: "measured_for_numeric_live_claims",
       evaluated: results.filter((item) => item.run?.grounding).length,

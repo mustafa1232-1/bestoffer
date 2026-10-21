@@ -75,6 +75,25 @@ async function collectLiveEvidence() {
   }
   const groundingCases = [...latestGroundingByCase.values()];
   const groundingViolations = groundingCases.filter(({ item }) => item.grounding.violations.length > 0).length;
+  const fullCases = full?.report?.cases || [];
+  const completedCases = fullCases.filter((item) => item.answer != null);
+  const crashedCases = fullCases.filter((item) => item.answer == null);
+  const qualityPassed = completedCases.filter((item) => item.passed).length;
+  const derivedAvailability = full ? {
+    completed: completedCases.length,
+    crashed: crashedCases.length,
+    rate: ratio(completedCases.length, fullCases.length),
+    crashReasons: Object.fromEntries(Object.entries(crashedCases.reduce((counts, item) => {
+      const reason = item.failures?.[0] || "CRASH unknown";
+      counts[reason] = (counts[reason] || 0) + 1;
+      return counts;
+    }, {})).sort(([a], [b]) => a.localeCompare(b))),
+  } : null;
+  const derivedQuality = full ? {
+    evaluated: completedCases.length,
+    passed: qualityPassed,
+    passRate: ratio(qualityPassed, completedCases.length),
+  } : null;
   return {
     answerAssertions: full ? {
       status: "measured_from_latest_full_live_run",
@@ -83,6 +102,8 @@ async function collectLiveEvidence() {
       passRate: full.report.metrics?.answerAssertionPassRate ?? null,
       timestamp: full.report.timestamp,
       source: `docs/mimo/eval_history/${full.name}`,
+      availability: full.report.metrics?.availability || derivedAvailability,
+      qualityWhenAvailable: full.report.metrics?.qualityWhenAvailable || derivedQuality,
     } : { status: "unmeasured", evaluated: 0, reason: "no full live-model report exists" },
     hallucinationRate: groundingCases.length ? {
       status: "measured_for_latest_numeric_live_claim_evidence",
@@ -193,6 +214,7 @@ const block = [
   tableRows,
   "",
   `Deterministic IQD calculations: **${calculationPassed}/${calculationChecks.length}**. Latest full live answer assertions: **${liveEvidence.answerAssertions.passed ?? 0}/${liveEvidence.answerAssertions.evaluated} (${percent(liveEvidence.answerAssertions.passRate)})**${liveEvidence.answerAssertions.timestamp ? ` from ${liveEvidence.answerAssertions.timestamp}` : ""}.`,
+  `Live availability: **${liveEvidence.answerAssertions.availability?.completed ?? 0}/${liveEvidence.answerAssertions.evaluated} (${percent(liveEvidence.answerAssertions.availability?.rate)})**. Answer quality when a response completed: **${liveEvidence.answerAssertions.qualityWhenAvailable?.passed ?? 0}/${liveEvidence.answerAssertions.qualityWhenAvailable?.evaluated ?? 0} (${percent(liveEvidence.answerAssertions.qualityWhenAvailable?.passRate)})**.`,
   "",
   `Latest-per-case numeric grounding evidence: **${liveEvidence.hallucinationRate.violations ?? 0}/${liveEvidence.hallucinationRate.evaluated} violations (${percent(liveEvidence.hallucinationRate.rate)})** in its stated limited scope. Voice transcripts: **${voiceBucket.intentCorrect}/${voiceBucket.total} intent** and **${voiceBucket.toolCorrect}/${voiceBucket.total} tool**; physical acoustic latency and STT accuracy remain unmeasured.`,
   "",
