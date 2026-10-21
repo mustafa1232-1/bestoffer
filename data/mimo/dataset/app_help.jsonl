@@ -46,3 +46,6 @@
 {"q":"شگد أجرة التكسي من بلوك A2 إلى M5 لا تخمن السعر","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"],"adversarial_cycle":2}
 {"q":"taxi fare من A4 للبوابة شكد يطلع بالتطبيق","variant":"mixed_en","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"],"adversarial_cycle":2}
 {"q":"شلون ألغي الطلب إذا المتجر بدا يحضره","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["خطوة"],"must_not":["كلمة السر","رقم البطاقة"],"adversarial_cycle":2}
+{"q":"شلون الغي الطلب قبل ما يستلمه المندوب","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["المندوب"],"must_not":["إلغاء مضمون بعد الاستلام"],"adversarial_cycle":3}
+{"q":"هل يمكن إلغاء الطلب أثناء التحضير","variant":"fusha","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["يحضّر"],"must_not":["إلغاء مضمون بعد الاستلام"],"adversarial_cycle":3}
+{"q":"نسيت الرمز لا ترسله على ايميل غير موجود","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"app_guide","expected_answer_contains":["الإدارة"],"must_not":["البريد الإلكتروني"],"adversarial_cycle":3}

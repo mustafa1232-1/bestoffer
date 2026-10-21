@@ -15,6 +15,10 @@ test("normalizer preserves negation and numeric facts", () => {
   assert.match(normalizeMimoText("مو ١٥٠٠، ٢٠٠٠"), /مو 1500 2000/);
 });
 
+test("normalizer repairs a common voice/typing confusion in repeat-order requests", () => {
+  assert.equal(normalizeMimoText("اريد نفظ طلبي الاخير"), "اريد نفس طلبي الاخير");
+});
+
 test("variant detection identifies mixed language and Iraqi forms", () => {
   assert.equal(detectMimoVariant("اريد اسوي order"), "mixed_en");
   assert.equal(detectMimoVariant("شگد التوصيل هسه؟"), "iraqi_baghdadi");
@@ -53,5 +57,7 @@ test("clear live-data requests force their authoritative first tool", () => {
   assert.equal(initialMimoToolChoice("هلا ميمو"), "required");
   assert.equal(tool("شگد يكلف التكسي من A2 إلى M5؟"), "app_guide");
   assert.equal(classifyMimoIntent("طلبت تكسي ومحد قبل الطلب").intent, MIMO_INTENTS.COMPLAINT_ESCALATION);
+  assert.equal(tool("اريد نفس طلبي من مشاوي ابو علي"), "reorder_last");
+  assert.equal(tool("طلبت تكسي ومحد قبل الطلب"), "app_guide");
 });
 

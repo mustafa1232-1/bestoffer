@@ -9,6 +9,7 @@ const MAX_HISTORY = 40;
 const KEEP_RECENT = 12;
 const SUMMARIZE_ABOVE = 16;
 const MAX_MESSAGE_CHARS = 1200;
+const MAX_VISIBLE_REPLY_CHARS = 900;
 const MAX_TOOL_RESULT_CHARS = 9000;
 
 export function enforceGroundedLocalFare(question, answer) {
@@ -253,9 +254,12 @@ export async function runMimoTurn({
   let steps = 0;
   const ui = [];
   const say = (t) => {
-    if (!t) return;
-    fullText += t;
-    emit("delta", { text: t });
+    if (!t || fullText.length >= MAX_VISIBLE_REPLY_CHARS) return;
+    const remaining = MAX_VISIBLE_REPLY_CHARS - fullText.length;
+    const visible = String(t).slice(0, remaining);
+    if (!visible) return;
+    fullText += visible;
+    emit("delta", { text: visible });
   };
 
   try {

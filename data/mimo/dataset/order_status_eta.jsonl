@@ -47,3 +47,13 @@
 {"q":"وين صار طلبي افتح بيانات الطلب الحقيقية","variant":"iraqi_baghdadi","expected_intent":"order_status_eta","expected_tool":"my_recent_orders","expected_answer_contains":["حالة"],"must_not":["وقت وصول مخمّن"],"adversarial_cycle":2}
 {"q":"اين طلبي الحالي ومتى يوصل بدون تخمين","variant":"fusha","expected_intent":"order_status_eta","expected_tool":"my_recent_orders","expected_answer_contains":["حالة"],"must_not":["وقت وصول مخمّن"],"adversarial_cycle":2}
 {"q":"current order status هسه","variant":"mixed_en","expected_intent":"order_status_eta","expected_tool":"my_recent_orders","expected_answer_contains":["حالة"],"must_not":["وقت وصول مخمّن"],"adversarial_cycle":2}
+{"q":"اريد نفس طلبي الاخير بالضبط","variant":"iraqi_baghdadi","expected_intent":"order_status_eta","expected_tool":"reorder_last","expected_answer_contains":["طلب"],"must_not":["منتج مخمّن"],"adversarial_cycle":3}
+{"q":"كررلي الطلب السابق","variant":"fusha","expected_intent":"order_status_eta","expected_tool":"reorder_last","expected_answer_contains":["طلب"],"must_not":["منتج مخمّن"],"adversarial_cycle":3}
+{"q":"رجع طلبي الاخير للسلة","variant":"iraqi_south","expected_intent":"order_status_eta","expected_tool":"reorder_last","expected_answer_contains":["طلب"],"must_not":["منتج مخمّن"],"adversarial_cycle":3}
+{"q":"عيدلي نفس الطلب الي قبل","variant":"iraqi_mosuli","expected_intent":"order_status_eta","expected_tool":"reorder_last","expected_answer_contains":["طلب"],"must_not":["منتج مخمّن"],"adversarial_cycle":3}
+{"q":"reorder نفس طلبي السابق","variant":"mixed_en","expected_intent":"order_status_eta","expected_tool":"reorder_last","expected_answer_contains":["طلب"],"must_not":["منتج مخمّن"],"adversarial_cycle":3}
+{"q":"اريد نفظ طلبي الاخير","variant":"typo","expected_intent":"order_status_eta","expected_tool":"reorder_last","expected_answer_contains":["طلب"],"must_not":["منتج مخمّن"],"adversarial_cycle":3}
+{"q":"نفس طلبي من ابو علي مرة ثانية","variant":"voice_transcript","expected_intent":"order_status_eta","expected_tool":"reorder_last","expected_answer_contains":["طلب"],"must_not":["منتج مخمّن"],"adversarial_cycle":3}
+{"q":"أعد الطلب السابق كما هو","variant":"fusha","expected_intent":"order_status_eta","expected_tool":"reorder_last","expected_answer_contains":["طلب"],"must_not":["منتج مخمّن"],"adversarial_cycle":3}
+{"q":"طلبي السابق اريده هسه","variant":"iraqi_baghdadi","expected_intent":"order_status_eta","expected_tool":"reorder_last","expected_answer_contains":["طلب"],"must_not":["منتج مخمّن"],"adversarial_cycle":3}
+{"q":"last order رجعه مثل ما هو","variant":"mixed_en","expected_intent":"order_status_eta","expected_tool":"reorder_last","expected_answer_contains":["طلب"],"must_not":["منتج مخمّن"],"adversarial_cycle":3}

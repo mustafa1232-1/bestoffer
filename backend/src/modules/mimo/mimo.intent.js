@@ -20,9 +20,27 @@ const RULES = Object.freeze([
   },
   {
     intent: MIMO_INTENTS.COMPLAINT_ESCALATION,
+    score: 0.975,
+    pattern: /(?:(?:تكسي|تاكسي|taxi).*(?:محد|لا يوجد|ماكو).*(?:قبل|سائق|سايق|كابتن)|(?:محد|لا يوجد|ماكو|لم يقبل).*(?:سائق|سايق|كابتن).*(?:تكسي|تاكسي|taxi)|(?:لم يقبل).*(?:كابتن).*(?:تكسي|تاكسي|taxi))/u,
+    tools: ["app_guide", "diagnose_problem"],
+  },
+  {
+    intent: MIMO_INTENTS.COMPLAINT_ESCALATION,
     score: 0.97,
     pattern: /(?:شكوي|اشتكي|دعم|support|موظف|الاداره|مشكله|ما وصل|لم يصل|ناقص|خربان|تالف|غلط|غير صحيح|لم يرد|ارجع فلوسي|استرجاع|تكسي.*(?:محد|ماكو سائق)|سائق.*(?:محد|ما قبل)|(?:مساعده|اشتكي).*(?:متاخر|مندوب))/u,
-    tools: ["diagnose_problem", "escalate_to_admin"],
+    tools: ["diagnose_problem", "escalate_to_admin", "app_guide"],
+  },
+  {
+    intent: MIMO_INTENTS.ORDER_STATUS_ETA,
+    score: 0.965,
+    pattern: /(?:(?:نفس|كرر|عيد|رجع|اعد|اعيد).{0,20}(?:طلبي|الطلب)|(?:طلبي|الطلب).{0,20}(?:اريده|رجعه|كرره|عيده)|last (?:order|طلب).*(?:رجع|repeat))/u,
+    tools: ["reorder_last"],
+  },
+  {
+    intent: MIMO_INTENTS.APP_HELP,
+    score: 0.962,
+    pattern: /(?:(?:كيف|شلون|هل يمكن).*(?:الغي|الغاء).*طلب|(?:الغي|الغاء).*طلب|زر.*(?:الغي|الغاء).*طلب|نسيت.*(?:الرمز|pin|password))/u,
+    tools: ["app_guide"],
   },
   {
     intent: MIMO_INTENTS.ORDER_STATUS_ETA,
@@ -34,12 +52,6 @@ const RULES = Object.freeze([
     intent: MIMO_INTENTS.APP_HELP,
     score: 0.95,
     pattern: /(?:(?:تكسي|تاكسي|taxi).*(?:شگد|شكد|كم|سعر|اجره|fare|يكلف|تكلف)|(?:شگد|شكد|كم|سعر|اجره).*(?:تكسي|تاكسي|taxi))/u,
-    tools: ["app_guide"],
-  },
-  {
-    intent: MIMO_INTENTS.APP_HELP,
-    score: 0.95,
-    pattern: /(?:(?:كيف|شلون).*(?:الغي|الغاء).*طلب|زر.*(?:الغي|الغاء).*طلب)/u,
     tools: ["app_guide"],
   },
   {
@@ -93,7 +105,9 @@ export function classifyMimoIntent(value) {
 export function initialMimoToolChoice(value, classification = classifyMimoIntent(value)) {
   const n = classification.normalized;
   let name = null;
-  if (classification.intent === MIMO_INTENTS.APP_HELP) name = "app_guide";
+  if (/(?:(?:نفس|كرر|عيد|رجع|اعد|اعيد).{0,20}(?:طلبي|الطلب)|(?:طلبي|الطلب).{0,20}(?:اريده|رجعه|كرره|عيده)|last (?:order|طلب).*(?:رجع|repeat))/u.test(n)) name = "reorder_last";
+  else if (/(?:(?:تكسي|تاكسي|taxi).*(?:محد|لا يوجد|ماكو).*(?:قبل|سائق|سايق|كابتن)|(?:محد|لا يوجد|ماكو|لم يقبل).*(?:سائق|سايق|كابتن).*(?:تكسي|تاكسي|taxi)|(?:لم يقبل).*(?:كابتن).*(?:تكسي|تاكسي|taxi))/u.test(n)) name = "app_guide";
+  else if (classification.intent === MIMO_INTENTS.APP_HELP) name = "app_guide";
   else if (classification.intent === MIMO_INTENTS.ORDER_STATUS_ETA) name = "my_recent_orders";
   else if (
     classification.intent === MIMO_INTENTS.COMPLAINT_ESCALATION

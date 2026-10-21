@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-21T20:08:17.713Z",
+  "filter": "sup-taxi",
+  "providers": [
+    "groq",
+    "cerebras",
+    "gemini",
+    "openrouter",
+    "mistral",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 0,
+    "answerAssertionPassRate": 0,
+    "availability": {
+      "completed": 0,
+      "crashed": 1,
+      "rate": 0,
+      "crashReasons": {
+        "CRASH MIMO_LLM_HTTP_429": 1
+      }
+    },
+    "qualityWhenAvailable": {
+      "evaluated": 0,
+      "passed": 0,
+      "passRate": null
+    },
+    "hallucinationRate": {
+      "status": "measured_for_numeric_live_claims",
+      "evaluated": 0,
+      "violations": 0,
+      "rate": null,
+      "scope": "visible numeric price/fee/ETA/rating claims for live app intents"
+    }
+  },
+  "cases": [
+    {
+      "id": "sup-taxi",
+      "question": "طلبت تكسي ومحد قبل الطلب",
+      "passed": false,
+      "failures": [
+        "CRASH MIMO_LLM_HTTP_429"
+      ],
+      "provider": null,
+      "model": null,
+      "tools": [],
+      "milliseconds": null,
+      "answer": null,
+      "grounding": null
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-21T20:09:12.992Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 288,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T20:08:46.668Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 299,
+      "lastSuccessAt": "2026-10-21T20:08:16.368Z"
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-21T20:09:17.359Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 691,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-21T20:09:17.713Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 354,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": true,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 1,
+      "cooldownUntil": null,
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 770,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T21:07:48.617Z",
+      "lastError": "MIMO_LLM_NO_CREDIT",
+      "lastLatencyMs": 2025,
+      "lastSuccessAt": null
+    }
+  ]
+}

@@ -237,6 +237,28 @@ test("ungrounded ETA is blocked before any unsafe digits reach the stream", asyn
   assert.match(out.text, /بدون تخمين/);
 });
 
+test("visible replies are capped even when the model ignores the short-answer rule", async () => {
+  const longText = `${"شرح طويل ".repeat(130)}نهاية`;
+  const args = JSON.stringify({ text: longText, mood: "thinking" });
+  const llm = {
+    enabled: true,
+    async chat({ onToolDelta }) {
+      for (let i = 0; i < args.length; i += 17) onToolDelta(0, "respond", args.slice(i, i + 17));
+      return { content: "", toolCalls: [{ id: "r", name: "respond", arguments: args }] };
+    },
+  };
+  const events = [];
+  const out = await runMimoTurn({
+    llm,
+    toolbox: createMimoToolbox({ deps: fakeDeps(), userId: 7 }),
+    history: [{ role: "user", content: "اكتبلي واجب طويل" }],
+    emit: (event, data) => events.push([event, data]),
+  });
+  assert.ok(out.text.length <= 900);
+  assert.ok(out.text.length >= 890);
+  assert.equal(events.filter(([event]) => event === "delta").map(([, data]) => data.text).join("").trim(), out.text);
+});
+
 test("history refs become Mimo's memory, junk refs are ignored", () => {
   const h = sanitizeHistory([
     { role: "user", content: "مشاوي" },

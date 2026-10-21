@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-21T20:07:32.441Z",
+  "filter": "s-reorder",
+  "providers": [
+    "groq",
+    "cerebras",
+    "gemini",
+    "openrouter",
+    "mistral",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 2,
+    "passed": 1,
+    "answerAssertionPassRate": 0.5,
+    "availability": {
+      "completed": 1,
+      "crashed": 1,
+      "rate": 0.5,
+      "crashReasons": {
+        "CRASH MIMO_LLM_HTTP_429": 1
+      }
+    },
+    "qualityWhenAvailable": {
+      "evaluated": 1,
+      "passed": 1,
+      "passRate": 1
+    },
+    "hallucinationRate": {
+      "status": "measured_for_numeric_live_claims",
+      "evaluated": 1,
+      "violations": 0,
+      "rate": 0,
+      "scope": "visible numeric price/fee/ETA/rating claims for live app intents"
+    }
+  },
+  "cases": [
+    {
+      "id": "s-reorder",
+      "question": "اريد نفس طلبي من مشاوي ابو علي",
+      "passed": true,
+      "failures": [],
+      "provider": null,
+      "model": null,
+      "tools": [
+        "reorder_last",
+        "find_stores",
+        "find_stores",
+        "search_products"
+      ],
+      "milliseconds": 4459,
+      "answer": "مشاوي أبو علي لا يقدّم بركر TNT، لكن يمكن أقدّم لك نص كيلو كباب أو تكة لحم. أيهما تفضّل؟",
+      "grounding": {
+        "intent": "catalog_search",
+        "violations": []
+      }
+    },
+    {
+      "id": "s-reorder-confirm",
+      "question": "اي ضيفهم",
+      "passed": false,
+      "failures": [
+        "CRASH MIMO_LLM_HTTP_429"
+      ],
+      "provider": null,
+      "model": null,
+      "tools": [],
+      "milliseconds": null,
+      "answer": null,
+      "grounding": null
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 3,
+      "cooldownUntil": "2026-10-21T20:09:02.440Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 351,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T20:07:40.893Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 274,
+      "lastSuccessAt": "2026-10-21T20:07:10.619Z"
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-21T20:07:39.281Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 477,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-21T20:07:39.596Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 315,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": false,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-21T20:07:39.870Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 274,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-21T21:06:09.182Z",
+      "lastError": "MIMO_LLM_NO_CREDIT",
+      "lastLatencyMs": 1624,
+      "lastSuccessAt": null
+    }
+  ]
+}
