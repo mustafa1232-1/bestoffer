@@ -5,12 +5,12 @@
 | Gate | Result | Evidence |
 | --- | --- | --- |
 | Architecture/source inventory | Complete for initial discovery | `ARCHITECTURE.md` and detailed discovery appendices |
-| Flutter full tests | Failed: 999 passed, 2 skipped, 4 failed | `qa_artifacts/mimo/phase0/flutter-test.log` and result JSON |
-| Backend full tests | Inconclusive: process ended without final result | `qa_artifacts/mimo/phase0/backend-test.log` |
+| Flutter full tests | Failed: 1005 passed, 2 skipped, 1 failed | Re-run on 2026-10-21. The sole failure is an unrelated Knowledge Arena golden image difference (0.31%, 1024 px), reproduced in isolation. |
+| Backend full tests | Blocked before tests by local QA PostgreSQL | `npm test` could not connect to `127.0.0.1:55433`; isolated Mimo tests remain green. |
 | User web release build | Passed | `flutter build web --release` completed on 2026-10-21; Wasm dry-run reported third-party compatibility warnings, while the JavaScript web release built successfully |
 | Flutter Mimo tests after baseline repair | Passed: 37/37 | `flutter test test/mimo` on 2026-10-21, including callback latency and IQD speech preparation |
 | Flutter Mimo static analysis | Passed | `flutter analyze lib/features/mimo test/mimo` |
-| Backend Mimo unit tests | Passed: 80/80 | All `mimo*.test.js` files on 2026-10-21; dependency seams used because local QA PostgreSQL was unavailable |
+| Backend Mimo unit tests | Passed: 83/83 | All `mimo*.test.js` files on 2026-10-21; dependency seams used because local QA PostgreSQL was unavailable |
 | Provider gateway resilience | Passed: 7/7 | Ordered failover/circuit recovery, no retry after visible streaming, redaction, body timeout, textual tool recovery, planning-preamble removal, and verified default order |
 | Railway provider credentials | Passed: 6/6 auth checks | Groq, Mistral, Cerebras, OpenRouter, Gemini, and OpenAI `/models` returned HTTP 200; no answer quality claim |
 | Live model answer assertions | Latest full run 42/79; availability 47/79; quality when available 42/47 | `live-2026-10-21T20-03-22-948Z.json`: 30 HTTP 429 crashes, one timeout, one empty response, and five completed-answer quality failures. |
