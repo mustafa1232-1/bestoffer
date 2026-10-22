@@ -93,12 +93,32 @@ export function mimoActorRef(userId) {
   return crypto.createHmac("sha256", secret).update(String(userId || "anonymous")).digest("hex");
 }
 
-export function mimoDatabaseStatus() {
+export function mimoDatabaseStatusFor({ mimoUrl = "", appUrl = "" } = {}) {
+  mimoUrl = String(mimoUrl).trim();
+  appUrl = String(appUrl).trim();
+  const databaseIdentity = (value) => {
+    try {
+      const parsed = new URL(value);
+      return `${parsed.hostname.toLowerCase()}:${parsed.port || "5432"}${parsed.pathname}`;
+    } catch {
+      return "";
+    }
+  };
+  const mimoIdentity = databaseIdentity(mimoUrl);
+  const appIdentity = databaseIdentity(appUrl);
   return {
-    configured: Boolean(databaseUrl),
-    physicallySeparate: Boolean(String(process.env.MIMO_DATABASE_URL || "").trim()),
+    configured: Boolean(mimoUrl || appUrl),
+    dedicatedUrlConfigured: Boolean(mimoUrl),
+    physicallySeparate: Boolean(mimoIdentity && appIdentity && mimoIdentity !== appIdentity),
     schema: "mimo_ai",
   };
+}
+
+export function mimoDatabaseStatus() {
+  return mimoDatabaseStatusFor({
+    mimoUrl: process.env.MIMO_DATABASE_URL,
+    appUrl: env.databaseUrl,
+  });
 }
 
 export async function closeMimoStore() {

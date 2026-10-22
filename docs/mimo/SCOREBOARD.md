@@ -10,7 +10,8 @@
 | User web release build | Passed | `flutter build web --release` completed on 2026-10-21; Wasm dry-run reported third-party compatibility warnings, while the JavaScript web release built successfully |
 | Flutter Mimo tests after baseline repair | Passed: 37/37 | `flutter test test/mimo` on 2026-10-21, including callback latency and IQD speech preparation |
 | Flutter Mimo static analysis | Passed | `flutter analyze lib/features/mimo test/mimo` |
-| Backend Mimo unit tests | Passed: 83/83 | All `mimo*.test.js` files on 2026-10-21; dependency seams used because local QA PostgreSQL was unavailable |
+| Backend Mimo unit tests | Passed: 86/86 | All `mimo*.test.js` files on 2026-10-22; includes actual Mimo database separation checks; dependency seams used because local QA PostgreSQL was unavailable |
+| Railway runtime configuration audit | Implemented; production run awaiting Railway CLI login | `npm run mimo:audit:runtime` checks required variables, real database separation/connectivity/schema and provider authentication without printing secrets |
 | Provider gateway resilience | Passed: 7/7 | Ordered failover/circuit recovery, no retry after visible streaming, redaction, body timeout, textual tool recovery, planning-preamble removal, and verified default order |
 | Railway provider credentials | Passed: 6/6 auth checks | Groq, Mistral, Cerebras, OpenRouter, Gemini, and OpenAI `/models` returned HTTP 200; no answer quality claim |
 | Live model answer assertions | Latest full run 42/79; availability 47/79; quality when available 42/47 | `live-2026-10-21T20-03-22-948Z.json`: 30 HTTP 429 crashes, one timeout, one empty response, and five completed-answer quality failures. |
@@ -26,7 +27,7 @@
 This scoreboard reports missing evidence explicitly. A green source review is not a runtime quality claim.
 
 <!-- MIMO_EVAL_START -->
-## Latest deterministic evaluation — 2026-10-21T20:33:24.487Z
+## Latest deterministic evaluation — 2026-10-22T06:39:12.761Z
 
 Dataset: 8 files / 400 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
 
@@ -47,6 +48,6 @@ Live availability: **47/79 (59.49%)**. Answer quality when a response completed:
 Latest-per-case numeric grounding evidence: **0/47 violations (0.00%)** in its stated limited scope. Voice transcripts: **59/59 intent** and **59/59 tool**; physical acoustic latency and STT accuracy remain unmeasured.
 Injected provider-failure fallback recovery: **1/1 (100.00%)** in its stated limited scope.
 
-History: `docs/mimo/eval_history/2026-10-21T20-33-24-487Z.json`
+History: `docs/mimo/eval_history/2026-10-22T06-39-12-761Z.json`
 <!-- MIMO_EVAL_END -->
 

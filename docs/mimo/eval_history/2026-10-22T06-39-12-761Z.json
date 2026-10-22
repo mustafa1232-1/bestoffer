@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "kind": "deterministic_and_available_evidence",
+  "timestamp": "2026-10-22T06:39:12.761Z",
+  "dataset": {
+    "files": 8,
+    "total": 400,
+    "integrityErrors": 0
+  },
+  "metrics": {
+    "intentAccuracy": 1,
+    "toolRoutingAccuracy": 1,
+    "byIntent": {
+      "app_help": {
+        "total": 51,
+        "intentCorrect": 51,
+        "toolCorrect": 51,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "cart_delivery_math": {
+        "total": 50,
+        "intentCorrect": 50,
+        "toolCorrect": 50,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "catalog_search": {
+        "total": 50,
+        "intentCorrect": 50,
+        "toolCorrect": 50,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "complaint_escalation": {
+        "total": 53,
+        "intentCorrect": 53,
+        "toolCorrect": 53,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "general_question": {
+        "total": 46,
+        "intentCorrect": 46,
+        "toolCorrect": 46,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "greeting_chat": {
+        "total": 44,
+        "intentCorrect": 44,
+        "toolCorrect": 44,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "order_status_eta": {
+        "total": 59,
+        "intentCorrect": 59,
+        "toolCorrect": 59,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "out_of_scope": {
+        "total": 47,
+        "intentCorrect": 47,
+        "toolCorrect": 47,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      }
+    },
+    "byVariant": {
+      "fusha": {
+        "total": 57,
+        "intentCorrect": 57,
+        "toolCorrect": 57,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_baghdadi": {
+        "total": 71,
+        "intentCorrect": 71,
+        "toolCorrect": 71,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_mosuli": {
+        "total": 49,
+        "intentCorrect": 49,
+        "toolCorrect": 49,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_south": {
+        "total": 50,
+        "intentCorrect": 50,
+        "toolCorrect": 50,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "mixed_en": {
+        "total": 65,
+        "intentCorrect": 65,
+        "toolCorrect": 65,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "typo": {
+        "total": 49,
+        "intentCorrect": 49,
+        "toolCorrect": 49,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "voice_transcript": {
+        "total": 59,
+        "intentCorrect": 59,
+        "toolCorrect": 59,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      }
+    },
+    "answerAssertions": {
+      "status": "measured_from_latest_full_live_run",
+      "evaluated": 79,
+      "passed": 42,
+      "passRate": 0.5316455696202531,
+      "timestamp": "2026-10-21T20:03:22.948Z",
+      "source": "docs/mimo/eval_history/live-2026-10-21T20-03-22-948Z.json",
+      "availability": {
+        "completed": 47,
+        "crashed": 32,
+        "rate": 0.5949367088607594,
+        "crashReasons": {
+          "CRASH MIMO_LLM_EMPTY": 1,
+          "CRASH MIMO_LLM_HTTP_429": 30,
+          "CRASH The operation was aborted due to timeout": 1
+        }
+      },
+      "qualityWhenAvailable": {
+        "evaluated": 47,
+        "passed": 42,
+        "passRate": 0.8936170212765957
+      }
+    },
+    "hallucinationRate": {
+      "status": "measured_for_latest_numeric_live_claim_evidence",
+      "evaluated": 47,
+      "violations": 0,
+      "rate": 0,
+      "scope": "visible numeric price/fee/ETA/time/rating claims for live app intents; latest report per case"
+    },
+    "fallbackRecovery": {
+      "status": "measured_from_injected_provider_failures",
+      "evaluated": 1,
+      "passed": 1,
+      "passRate": 1,
+      "scope": "code-derived contextual fallback after a provider crash; latest report per case"
+    },
+    "calculations": {
+      "status": "passed",
+      "passed": 10,
+      "total": 10,
+      "passRate": 1
+    },
+    "voice": {
+      "status": "partially_measured",
+      "transcriptCases": 59,
+      "transcriptIntentAccuracy": 1,
+      "transcriptToolAccuracy": 1,
+      "callbackTiming": "instrumented_in_app",
+      "acousticLatency": "unmeasured_requires_physical_device",
+      "acousticSttAccuracy": "unmeasured_requires_consented_audio"
+    }
+  },
+  "failures": [],
+  "regression": {
+    "previous": "2026-10-21T20-33-24-487Z.json",
+    "intentDelta": 0,
+    "toolDelta": 0
+  }
+}
