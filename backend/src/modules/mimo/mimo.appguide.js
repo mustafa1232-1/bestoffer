@@ -1,3 +1,5 @@
+import { normalizeMimoText } from "./mimo.normalize.js";
+
 /**
  * How Maslaki works — the facts Mimo uses to guide users and troubleshoot.
  * Written from the real app/backend behaviour (routes, statuses, rules).
@@ -90,7 +92,7 @@ export const APP_GUIDE = [
   {
     id: "taxi_problems",
     topic: "taxi",
-    keys: ["ماكو كابتن", "محد قبل", "الكابتن تأخر", "no captain", "ما اجه"],
+    keys: ["ماكو كابتن", "ماكو سايق", "محد قبل", "الكابتن تأخر", "no captain", "ما اجه"],
     text: "إذا محد قبل: ارفع الأجرة شوية أو انتظر، وتأكد إن موقع الانطلاق صحيح. إذا الكابتن تأخر: تواصل وياه من الرحلة. أي مشكلة أمان: زر الطوارئ فوراً.",
   },
   {
@@ -114,13 +116,13 @@ export const APP_GUIDE = [
   {
     id: "notifications_fix",
     topic: "troubleshooting",
-    keys: ["ما توصل", "توصلني", "اشعارات", "الاشعارات", "اشعار", "notification", "push"],
+    keys: ["توصلني", "اشعارات", "الاشعارات", "اشعار", "notification", "push"],
     text: "إذا الإشعارات ما توصل: تأكد إن إشعارات مسلكي مفعّلة من إعدادات الموبايل، شيل التطبيق من «توفير البطارية»، وسجّل خروج ودخول حتى يتسجل جهازك من جديد.",
   },
   {
     id: "app_slow_crash",
     topic: "troubleshooting",
-    keys: ["يعلگ", "يعلق", "بطيء", "يطفي", "ما يفتح", "crash", "slow", "freeze", "خلل", "مشكلة بالتطبيق"],
+    keys: ["يعلگ", "يعلق", "بطيء", "يطفي", "ما يفتح", "الصفحات", "تحميل", "النت", "crash", "slow", "freeze", "خلل", "مشكلة بالتطبيق"],
     text: "إذا التطبيق يعلگ أو بطيء: تأكد من الإنترنت، سكّر التطبيق وافتحه، حدّثه لآخر نسخة من المتجر، وإذا بقت المشكلة فرّغ الكاش من إعدادات الموبايل. إذا تكررت أرفعها للدعم ويه وصف شنو صار بالضبط.",
   },
   {
@@ -139,16 +141,20 @@ export const APP_GUIDE = [
 
 /** Picks the guide entries most relevant to a question. */
 export function findGuide(query, { limit = 3 } = {}) {
-  const q = String(query || "").toLowerCase();
+  const q = normalizeMimoText(query);
   // Describing a problem? Prefer the troubleshooting entries.
   const isProblem = /(ما يشتغل|ما يفتح|ما توصل|ما يوصل|مشكلة|خلل|عطل|يعلگ|يعلق|ما اگدر|ما أگدر|not working|doesn't|can't|problem)/i.test(q);
-  const scored = APP_GUIDE.map((g) => ({
-    g,
-    score:
-      g.keys.reduce((s, k) => (q.includes(k.toLowerCase()) ? s + k.length : s), 0) +
-      (q.includes(g.topic) ? 2 : 0) +
-      (isProblem && g.topic === "troubleshooting" ? 6 : 0),
-  }))
+  const scored = APP_GUIDE.map((g) => {
+    const keyScore = [...new Set(g.keys.map((key) => normalizeMimoText(key)))].reduce((s, normalizedKey) => {
+      return q.includes(normalizedKey) ? s + normalizedKey.length : s;
+    }, 0);
+    return {
+      g,
+      score: keyScore +
+        (q.includes(g.topic) ? 2 : 0) +
+        (keyScore > 0 && isProblem && g.topic === "troubleshooting" ? 6 : 0),
+    };
+  })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);

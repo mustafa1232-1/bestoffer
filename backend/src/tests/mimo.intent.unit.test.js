@@ -61,3 +61,18 @@ test("clear live-data requests force their authoritative first tool", () => {
   assert.equal(tool("طلبت تكسي ومحد قبل الطلب"), "app_guide");
 });
 
+test("provider-outage phrasing still routes cancellation, taxi and tracking correctly", () => {
+  const cases = [
+    ["اريد ابطل الاوردر قبل لا يطلع للدلفري", MIMO_INTENTS.APP_HELP, "app_guide"],
+    ["ميمو مطفي ومحد قبل التاكسي شسوي هسه", MIMO_INTENTS.COMPLAINT_ESCALATION, "app_guide"],
+    ["no captain accepted taxi request شنو اسوي", MIMO_INTENTS.COMPLAINT_ESCALATION, "app_guide"],
+    ["ميمو ما يجاوب افتحلي طلباتي اشوف وين وصل الطلب", MIMO_INTENTS.ORDER_STATUS_ETA, "my_recent_orders"],
+    ["ماكو نت قوي والصفحات تبقى تحمل ساعدني", MIMO_INTENTS.APP_HELP, "app_guide"],
+  ];
+  for (const [question, intent, tool] of cases) {
+    const classified = classifyMimoIntent(question);
+    assert.equal(classified.intent, intent, question);
+    assert.ok(classified.suggestedTools.includes(tool), question);
+  }
+});
+

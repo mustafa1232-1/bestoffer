@@ -10,16 +10,16 @@
 | User web release build | Passed | `flutter build web --release` completed on 2026-10-21; Wasm dry-run reported third-party compatibility warnings, while the JavaScript web release built successfully |
 | Flutter Mimo tests after baseline repair | Passed: 37/37 | `flutter test test/mimo` on 2026-10-21, including callback latency and IQD speech preparation |
 | Flutter Mimo static analysis | Passed | `flutter analyze lib/features/mimo test/mimo` |
-| Backend Mimo unit tests | Passed: 86/86 | All `mimo*.test.js` files on 2026-10-22; includes actual Mimo database separation checks; dependency seams used because local QA PostgreSQL was unavailable |
+| Backend Mimo unit tests | Passed: 88/88 | All `mimo*.test.js` files on 2026-10-22; includes database separation and provider-outage guide ranking checks; dependency seams used because local QA PostgreSQL was unavailable |
 | Railway runtime configuration audit | Implemented; production run awaiting Railway CLI login | `npm run mimo:audit:runtime` checks required variables, real database separation/connectivity/schema and provider authentication without printing secrets |
 | Provider gateway resilience | Passed: 7/7 | Ordered failover/circuit recovery, no retry after visible streaming, redaction, body timeout, textual tool recovery, planning-preamble removal, and verified default order |
 | Railway provider credentials | Passed: 6/6 auth checks | Groq, Mistral, Cerebras, OpenRouter, Gemini, and OpenAI `/models` returned HTTP 200; no answer quality claim |
 | Live model answer assertions | Latest full run 42/79; availability 47/79; quality when available 42/47 | `live-2026-10-21T20-03-22-948Z.json`: 30 HTTP 429 crashes, one timeout, one empty response, and five completed-answer quality failures. |
-| Intent accuracy by intent/dialect | Passed: 400/400 | Eight intents and seven dialect/input variants in the latest unified evaluation history |
-| Correct-tool rate | Passed: 400/400 | Suggested-tool routing in the latest unified evaluation history |
+| Intent accuracy by intent/dialect | Passed: 420/420 | Eight intents and seven dialect/input variants in the latest unified evaluation history |
+| Correct-tool rate | Passed: 420/420 | Suggested-tool routing in the latest unified evaluation history |
 | Required/forbidden answer checks | Latest full live run: 42/79 overall; 42/47 when available | Live evaluator saves per-case checks and now separates provider availability from answer quality |
 | Ungrounded numeric live claims | Runtime-blocked; scoped live check 0/47 visible violations | Validator covers price, fee, ETA, time, rating and similar numeric claims for live app intents; broader factual hallucination remains unmeasured |
-| Contextual outage fallback | Passed: 1/1 injected provider failure | Invalid-provider integration proves taxi no-captain guidance and section navigation survive a provider crash; broader full-suite fallback coverage remains outstanding |
+| Contextual outage fallback | Passed: 20/20 deterministic scenarios plus 1/1 injected provider failure | Covers cancellation, PIN recovery, address, slow pages, taxi acceptance and order tracking with text, forbidden-claim and section-navigation assertions |
 | Deterministic calculation pass rate | Passed: 10/10 | Empty cart, quantities, grouped delivery, discounts, splitting, comparison and Arabic/Persian digits |
 | Voice callback timing | Instrumented; physical result unmeasured | In-memory final-STT → request → reply → TTS-submit → TTS-start capture, no audio/transcript retained; see `VOICE_METRICS.md` |
 | Acoustic STT accuracy | Not measured | Requires consented physical audio/device evidence; see `VOICE_METRICS.md` |
@@ -27,27 +27,28 @@
 This scoreboard reports missing evidence explicitly. A green source review is not a runtime quality claim.
 
 <!-- MIMO_EVAL_START -->
-## Latest deterministic evaluation — 2026-10-22T06:39:12.761Z
+## Latest deterministic evaluation — 2026-10-22T06:44:20.330Z
 
-Dataset: 8 files / 400 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
+Dataset: 8 files / 420 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
 
 | Intent | Cases | Intent | Tool |
 | --- | ---: | ---: | ---: |
-| app_help | 51 | 100.00% | 100.00% |
+| app_help | 63 | 100.00% | 100.00% |
 | cart_delivery_math | 50 | 100.00% | 100.00% |
 | catalog_search | 50 | 100.00% | 100.00% |
-| complaint_escalation | 53 | 100.00% | 100.00% |
+| complaint_escalation | 57 | 100.00% | 100.00% |
 | general_question | 46 | 100.00% | 100.00% |
 | greeting_chat | 44 | 100.00% | 100.00% |
-| order_status_eta | 59 | 100.00% | 100.00% |
+| order_status_eta | 63 | 100.00% | 100.00% |
 | out_of_scope | 47 | 100.00% | 100.00% |
 
 Deterministic IQD calculations: **10/10**. Latest full live answer assertions: **42/79 (53.16%)** from 2026-10-21T20:03:22.948Z.
 Live availability: **47/79 (59.49%)**. Answer quality when a response completed: **42/47 (89.36%)**.
 
-Latest-per-case numeric grounding evidence: **0/47 violations (0.00%)** in its stated limited scope. Voice transcripts: **59/59 intent** and **59/59 tool**; physical acoustic latency and STT accuracy remain unmeasured.
+Latest-per-case numeric grounding evidence: **0/47 violations (0.00%)** in its stated limited scope. Voice transcripts: **63/63 intent** and **63/63 tool**; physical acoustic latency and STT accuracy remain unmeasured.
 Injected provider-failure fallback recovery: **1/1 (100.00%)** in its stated limited scope.
+Deterministic provider-outage suite: **20/20 (100.00%)** for contextual text, forbidden claims and section navigation.
 
-History: `docs/mimo/eval_history/2026-10-22T06-39-12-761Z.json`
+History: `docs/mimo/eval_history/2026-10-22T06-44-20-330Z.json`
 <!-- MIMO_EVAL_END -->
 

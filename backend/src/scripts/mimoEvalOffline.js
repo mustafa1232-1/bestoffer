@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { classifyMimoIntent } from "../modules/mimo/mimo.intent.js";
+import { contextualFallbackReply } from "../modules/mimo/mimo.controller.js";
 import { applyCouponIqd, cartSubtotalIqd, compareIqd, groupedDeliveryIqd, parseMimoNumber, splitIqd } from "../modules/mimo/mimo.math.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -136,6 +137,7 @@ let toolCorrect = 0;
 const byIntent = {};
 const byVariant = {};
 const errors = [];
+const outageCases = [];
 for (const file of files) {
   const lines = (await fs.readFile(path.join(datasetDir, file), "utf8")).split(/\r?\n/).filter(Boolean);
   if (lines.length < 40) errors.push(`${file}: only ${lines.length} rows (minimum 40)`);
@@ -162,11 +164,39 @@ for (const file of files) {
     if ((!intentOk || !toolOk) && errors.length < 100) {
       errors.push(`${file}:${index + 1}: expected ${row.expected_intent}/${expectedTool ?? "none"}, got ${actual.intent}/${actual.suggestedTools.join(",") || "none"}`);
     }
+    if (Array.isArray(row.outage_expected_contains)) {
+      const fallback = contextualFallbackReply(row.q, "ar");
+      const text = String(fallback.text || "");
+      const sections = (fallback.ui || []).filter((item) => item.type === "open_section").map((item) => item.section);
+      const failures = [];
+      if (!fallback.contextual) failures.push("not contextual");
+      for (const expected of row.outage_expected_contains) {
+        if (!text.includes(String(expected))) failures.push(`missing ${expected}`);
+      }
+      for (const forbidden of row.outage_must_not || []) {
+        if (text.includes(String(forbidden))) failures.push(`forbidden ${forbidden}`);
+      }
+      if (row.outage_expected_section && !sections.includes(row.outage_expected_section)) {
+        failures.push(`missing section ${row.outage_expected_section}`);
+      }
+      outageCases.push({
+        question: row.q,
+        variant: row.variant,
+        passed: failures.length === 0,
+        failures,
+        section: sections[0] || null,
+        sourceTool: fallback.sourceTool || null,
+      });
+      if (failures.length && errors.length < 100) {
+        errors.push(`${file}:${index + 1}: outage fallback ${failures.join(", ")}`);
+      }
+    }
   }
 }
 
 const liveEvidence = await collectLiveEvidence();
 const voiceBucket = byVariant.voice_transcript || buckets();
+const outagePassed = outageCases.filter((item) => item.passed).length;
 
 const timestamp = new Date().toISOString();
 const result = {
@@ -182,6 +212,14 @@ const result = {
     answerAssertions: liveEvidence.answerAssertions,
     hallucinationRate: liveEvidence.hallucinationRate,
     fallbackRecovery: liveEvidence.fallbackRecovery,
+    deterministicOutageFallback: {
+      status: outageCases.length ? "measured" : "unmeasured",
+      evaluated: outageCases.length,
+      passed: outagePassed,
+      passRate: ratio(outagePassed, outageCases.length),
+      scope: "code-derived contextual fallback text, forbidden claims and section navigation while AI providers are unavailable",
+      cases: outageCases,
+    },
     calculations: { status: calculationPassed === calculationChecks.length ? "passed" : "failed", passed: calculationPassed, total: calculationChecks.length, passRate: ratio(calculationPassed, calculationChecks.length) },
     voice: {
       status: "partially_measured",
@@ -230,6 +268,7 @@ const block = [
   "",
   `Latest-per-case numeric grounding evidence: **${liveEvidence.hallucinationRate.violations ?? 0}/${liveEvidence.hallucinationRate.evaluated} violations (${percent(liveEvidence.hallucinationRate.rate)})** in its stated limited scope. Voice transcripts: **${voiceBucket.intentCorrect}/${voiceBucket.total} intent** and **${voiceBucket.toolCorrect}/${voiceBucket.total} tool**; physical acoustic latency and STT accuracy remain unmeasured.`,
   `Injected provider-failure fallback recovery: **${liveEvidence.fallbackRecovery.passed ?? 0}/${liveEvidence.fallbackRecovery.evaluated} (${percent(liveEvidence.fallbackRecovery.passRate)})** in its stated limited scope.`,
+  `Deterministic provider-outage suite: **${outagePassed}/${outageCases.length} (${percent(ratio(outagePassed, outageCases.length))})** for contextual text, forbidden claims and section navigation.`,
   "",
   `History: \`docs/mimo/eval_history/${historyName}\``,
   "<!-- MIMO_EVAL_END -->",
@@ -246,6 +285,12 @@ console.log(JSON.stringify({
   answerAssertions: result.metrics.answerAssertions,
   hallucinationRate: result.metrics.hallucinationRate,
   fallbackRecovery: result.metrics.fallbackRecovery,
+  deterministicOutageFallback: {
+    status: result.metrics.deterministicOutageFallback.status,
+    evaluated: result.metrics.deterministicOutageFallback.evaluated,
+    passed: result.metrics.deterministicOutageFallback.passed,
+    passRate: result.metrics.deterministicOutageFallback.passRate,
+  },
   calculations: result.metrics.calculations,
   voice: result.metrics.voice,
   regression: result.regression || null,

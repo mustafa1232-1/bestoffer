@@ -458,6 +458,18 @@ test("local taxi fares are never invented without a live quote", () => {
   assert.equal(enforceGroundedLocalFare("اريد تكسي", "افتح قسم التكسي"), "افتح قسم التكسي");
 });
 
+test("contextual outage fallback normalizes Arabic spelling before guide ranking", () => {
+  const cancellation = contextualFallbackReply("بدون ذكاء اصطناعي دلني كيف ألغي الطلب وهو يتحضر", "ar");
+  assert.equal(cancellation.contextual, true);
+  assert.match(cancellation.text, /يحضّر/);
+  assert.ok(cancellation.ui.some((item) => item.type === "open_section" && item.section === "orders"));
+
+  const taxi = contextualFallbackReply("ماكو سايق وافق عالرحلة والذكاء ما يجاوب", "ar");
+  assert.equal(taxi.contextual, true);
+  assert.match(taxi.text, /الأجرة/);
+  assert.ok(taxi.ui.some((item) => item.type === "open_section" && item.section === "taxi"));
+});
+
 test("no API credit → fail fast without retries or model fallback", async () => {
   let calls = 0;
   const llm = createMimoLlm(

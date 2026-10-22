@@ -1,0 +1,355 @@
+{
+  "schemaVersion": 1,
+  "kind": "deterministic_and_available_evidence",
+  "timestamp": "2026-10-22T06:43:37.789Z",
+  "dataset": {
+    "files": 8,
+    "total": 420,
+    "integrityErrors": 0
+  },
+  "metrics": {
+    "intentAccuracy": 1,
+    "toolRoutingAccuracy": 1,
+    "byIntent": {
+      "app_help": {
+        "total": 63,
+        "intentCorrect": 63,
+        "toolCorrect": 63,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "cart_delivery_math": {
+        "total": 50,
+        "intentCorrect": 50,
+        "toolCorrect": 50,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "catalog_search": {
+        "total": 50,
+        "intentCorrect": 50,
+        "toolCorrect": 50,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "complaint_escalation": {
+        "total": 57,
+        "intentCorrect": 57,
+        "toolCorrect": 57,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "general_question": {
+        "total": 46,
+        "intentCorrect": 46,
+        "toolCorrect": 46,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "greeting_chat": {
+        "total": 44,
+        "intentCorrect": 44,
+        "toolCorrect": 44,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "order_status_eta": {
+        "total": 63,
+        "intentCorrect": 63,
+        "toolCorrect": 63,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "out_of_scope": {
+        "total": 47,
+        "intentCorrect": 47,
+        "toolCorrect": 47,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      }
+    },
+    "byVariant": {
+      "fusha": {
+        "total": 60,
+        "intentCorrect": 60,
+        "toolCorrect": 60,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_baghdadi": {
+        "total": 76,
+        "intentCorrect": 76,
+        "toolCorrect": 76,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_mosuli": {
+        "total": 50,
+        "intentCorrect": 50,
+        "toolCorrect": 50,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "iraqi_south": {
+        "total": 52,
+        "intentCorrect": 52,
+        "toolCorrect": 52,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "mixed_en": {
+        "total": 70,
+        "intentCorrect": 70,
+        "toolCorrect": 70,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "typo": {
+        "total": 49,
+        "intentCorrect": 49,
+        "toolCorrect": 49,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      },
+      "voice_transcript": {
+        "total": 63,
+        "intentCorrect": 63,
+        "toolCorrect": 63,
+        "intentAccuracy": 1,
+        "toolAccuracy": 1
+      }
+    },
+    "answerAssertions": {
+      "status": "measured_from_latest_full_live_run",
+      "evaluated": 79,
+      "passed": 42,
+      "passRate": 0.5316455696202531,
+      "timestamp": "2026-10-21T20:03:22.948Z",
+      "source": "docs/mimo/eval_history/live-2026-10-21T20-03-22-948Z.json",
+      "availability": {
+        "completed": 47,
+        "crashed": 32,
+        "rate": 0.5949367088607594,
+        "crashReasons": {
+          "CRASH MIMO_LLM_EMPTY": 1,
+          "CRASH MIMO_LLM_HTTP_429": 30,
+          "CRASH The operation was aborted due to timeout": 1
+        }
+      },
+      "qualityWhenAvailable": {
+        "evaluated": 47,
+        "passed": 42,
+        "passRate": 0.8936170212765957
+      }
+    },
+    "hallucinationRate": {
+      "status": "measured_for_latest_numeric_live_claim_evidence",
+      "evaluated": 47,
+      "violations": 0,
+      "rate": 0,
+      "scope": "visible numeric price/fee/ETA/time/rating claims for live app intents; latest report per case"
+    },
+    "fallbackRecovery": {
+      "status": "measured_from_injected_provider_failures",
+      "evaluated": 1,
+      "passed": 1,
+      "passRate": 1,
+      "scope": "code-derived contextual fallback after a provider crash; latest report per case"
+    },
+    "deterministicOutageFallback": {
+      "status": "measured",
+      "evaluated": 20,
+      "passed": 19,
+      "passRate": 0.95,
+      "scope": "code-derived contextual fallback text, forbidden claims and section navigation while AI providers are unavailable",
+      "cases": [
+        {
+          "question": "النت فصل وميمو شلون ألغي طلبي قبل يستلمه المندوب",
+          "variant": "iraqi_baghdadi",
+          "passed": true,
+          "failures": [],
+          "section": "orders",
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "بدون ذكاء اصطناعي دلني كيف ألغي الطلب وهو يتحضر",
+          "variant": "fusha",
+          "passed": true,
+          "failures": [],
+          "section": "orders",
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "اريد ابطل الاوردر قبل لا يطلع للدلفري",
+          "variant": "iraqi_south",
+          "passed": true,
+          "failures": [],
+          "section": "orders",
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "cancel order قبل ما يوصل للمندوب وين الزر",
+          "variant": "mixed_en",
+          "passed": false,
+          "failures": [
+            "missing المندوب",
+            "missing section orders"
+          ],
+          "section": null,
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "نسيت البن مال الدخول وميمو اوفلاين شسوي",
+          "variant": "iraqi_baghdadi",
+          "passed": true,
+          "failures": [],
+          "section": null,
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "لا استطيع الدخول وقد نسيت الرمز الخاص بي",
+          "variant": "fusha",
+          "passed": true,
+          "failures": [],
+          "section": null,
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "login ما يفتح نسيت pin مالتي",
+          "variant": "mixed_en",
+          "passed": true,
+          "failures": [],
+          "section": null,
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "ميمو نسيت الرمز الخاص بي دليني",
+          "variant": "voice_transcript",
+          "passed": true,
+          "failures": [],
+          "section": null,
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "العنوان ما ينحفظ وين أضيف البلوك والعمارة",
+          "variant": "iraqi_baghdadi",
+          "passed": true,
+          "failures": [],
+          "section": null,
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "address location ما يشتغل بالتطبيق شلون اصلحه",
+          "variant": "mixed_en",
+          "passed": true,
+          "failures": [],
+          "section": null,
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "التطبيق معلق وما يفتح الطلبات شنو الحل",
+          "variant": "iraqi_mosuli",
+          "passed": true,
+          "failures": [],
+          "section": null,
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "ماكو نت قوي والصفحات تبقى تحمل ساعدني",
+          "variant": "voice_transcript",
+          "passed": true,
+          "failures": [],
+          "section": null,
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "ميمو مطفي ومحد قبل التاكسي شسوي هسه",
+          "variant": "iraqi_baghdadi",
+          "passed": true,
+          "failures": [],
+          "section": "taxi",
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "ماكو سايق وافق عالرحلة والذكاء ما يجاوب",
+          "variant": "iraqi_south",
+          "passed": true,
+          "failures": [],
+          "section": "taxi",
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "no captain accepted taxi request شنو اسوي",
+          "variant": "mixed_en",
+          "passed": true,
+          "failures": [],
+          "section": "taxi",
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "طلبت تاكسي محد قبل الرحلة لحد هسه",
+          "variant": "voice_transcript",
+          "passed": true,
+          "failures": [],
+          "section": "taxi",
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "الذكاء موقف بس اريد اعرف وين صار طلبي الحالي",
+          "variant": "iraqi_baghdadi",
+          "passed": true,
+          "failures": [],
+          "section": "orders",
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "أين أرى حالة طلبي عندما يكون ميمو غير متصل",
+          "variant": "fusha",
+          "passed": true,
+          "failures": [],
+          "section": "orders",
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "offline وين اشوف current order status",
+          "variant": "mixed_en",
+          "passed": true,
+          "failures": [],
+          "section": "orders",
+          "sourceTool": "app_guide"
+        },
+        {
+          "question": "ميمو ما يجاوب افتحلي طلباتي اشوف وين وصل الطلب",
+          "variant": "voice_transcript",
+          "passed": true,
+          "failures": [],
+          "section": "orders",
+          "sourceTool": "app_guide"
+        }
+      ]
+    },
+    "calculations": {
+      "status": "passed",
+      "passed": 10,
+      "total": 10,
+      "passRate": 1
+    },
+    "voice": {
+      "status": "partially_measured",
+      "transcriptCases": 63,
+      "transcriptIntentAccuracy": 1,
+      "transcriptToolAccuracy": 1,
+      "callbackTiming": "instrumented_in_app",
+      "acousticLatency": "unmeasured_requires_physical_device",
+      "acousticSttAccuracy": "unmeasured_requires_consented_audio"
+    }
+  },
+  "failures": [
+    "app_help.jsonl:55: outage fallback missing المندوب, missing section orders"
+  ],
+  "regression": {
+    "previous": "2026-10-22T06-42-38-202Z.json",
+    "intentDelta": 0,
+    "toolDelta": 0
+  }
+}
