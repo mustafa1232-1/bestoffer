@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-22T06:55:24.102Z",
+  "filter": "sup-cancel",
+  "providers": [
+    "groq",
+    "cerebras",
+    "gemini",
+    "openrouter",
+    "mistral",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 0,
+    "answerAssertionPassRate": 0,
+    "availability": {
+      "completed": 0,
+      "crashed": 1,
+      "rate": 0,
+      "crashReasons": {
+        "CRASH MIMO_LLM_HTTP_429": 1
+      }
+    },
+    "qualityWhenAvailable": {
+      "evaluated": 0,
+      "passed": 0,
+      "passRate": null
+    },
+    "serviceWithFallback": {
+      "contextuallyAnswered": 1,
+      "recoveredCrashes": 1,
+      "passed": 1,
+      "availabilityRate": 1,
+      "passRate": 1,
+      "note": "provider availability remains separate; this counts only code-derived contextual fallback on provider crashes"
+    },
+    "hallucinationRate": {
+      "status": "measured_for_numeric_live_claims",
+      "evaluated": 0,
+      "violations": 0,
+      "rate": null,
+      "scope": "visible numeric price/fee/ETA/rating claims for live app intents"
+    }
+  },
+  "cases": [
+    {
+      "id": "sup-cancel",
+      "question": "شلون الغي طلب؟",
+      "passed": false,
+      "failures": [
+        "CRASH MIMO_LLM_HTTP_429"
+      ],
+      "provider": null,
+      "model": null,
+      "tools": [],
+      "milliseconds": null,
+      "answer": null,
+      "grounding": null,
+      "fallback": {
+        "passed": true,
+        "failures": [],
+        "tools": [
+          "app_guide"
+        ],
+        "answer": "تگدر تلغي الطلب بنفسك من صفحة الطلب ما دام حالته: بانتظار الموافقة، أو وافق المحل، أو يحضّر، أو يدوّر مندوب. بعد ما يستلمه المندوب ما ينلغي من التطبيق — تواصل ويه الدعم.\nتختار المحل ← تضيف المنتجات للسلة ← تفتح السلة ← «مراجعة نهائية» ← تختار العنوان والملاحظة والكوبون وطريقة الدفع المتاحة ← تأكيد. طرق الدفع اللي تظهر إلك تنجلب مباشرة من التطبيق وقد تشمل الكاش وFIB والبطاقة. تگدر تطلب من 3 محلات كحد أقصى بنفس الطلب، ومسلكي يجمعها ضمن توصيل مجمّع واحد؛ المراجعة النهائية من السيرفر هي المرجع للسعر والأجور.",
+        "ui": [
+          "open_section",
+          "mood"
+        ]
+      }
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-22T06:56:24.095Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 241,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 1,
+      "cooldownUntil": null,
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 283,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-22T06:55:24.506Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 528,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-22T07:54:54.878Z",
+      "lastError": "MIMO_LLM_HTTP_401",
+      "lastLatencyMs": 372,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": false,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-22T06:55:25.113Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 235,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-22T07:54:55.570Z",
+      "lastError": "MIMO_LLM_NO_CREDIT",
+      "lastLatencyMs": 457,
+      "lastSuccessAt": null
+    }
+  ]
+}

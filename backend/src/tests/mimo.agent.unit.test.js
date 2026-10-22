@@ -470,6 +470,30 @@ test("contextual outage fallback normalizes Arabic spelling before guide ranking
   assert.ok(taxi.ui.some((item) => item.type === "open_section" && item.section === "taxi"));
 });
 
+test("plain provider text always emits a default Mimo mood", async () => {
+  const emitted = [];
+  const result = await runMimoTurn({
+    llm: {
+      async chat({ onDelta }) {
+        onDelta("جواب مختصر");
+        return { content: "جواب مختصر", toolCalls: [], model: "test" };
+      },
+    },
+    toolbox: {
+      schemas: [],
+      async run() { throw new Error("unexpected tool"); },
+      async display() { return []; },
+      isDisplay() { return false; },
+      toolsUsed() { return []; },
+    },
+    turns: [{ role: "user", content: "جاوبني" }],
+    emit(type, data) { emitted.push({ type, data }); },
+  });
+
+  assert.deepEqual(result.ui.at(-1), { type: "mood", mood: "happy" });
+  assert.ok(emitted.some((event) => event.type === "ui" && event.data.type === "mood"));
+});
+
 test("no API credit → fail fast without retries or model fallback", async () => {
   let calls = 0;
   const llm = createMimoLlm(

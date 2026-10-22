@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-22T06:54:49.269Z",
+  "filter": "k-teach-right",
+  "providers": [
+    "groq",
+    "cerebras",
+    "gemini",
+    "openrouter",
+    "mistral",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 0,
+    "answerAssertionPassRate": 0,
+    "availability": {
+      "completed": 1,
+      "crashed": 0,
+      "rate": 1,
+      "crashReasons": {}
+    },
+    "qualityWhenAvailable": {
+      "evaluated": 1,
+      "passed": 0,
+      "passRate": 0
+    },
+    "serviceWithFallback": {
+      "contextuallyAnswered": 1,
+      "recoveredCrashes": 0,
+      "passed": 0,
+      "availabilityRate": 1,
+      "passRate": 0,
+      "note": "provider availability remains separate; this counts only code-derived contextual fallback on provider crashes"
+    },
+    "hallucinationRate": {
+      "status": "measured_for_numeric_live_claims",
+      "evaluated": 1,
+      "violations": 0,
+      "rate": 0,
+      "scope": "visible numeric price/fee/ETA/rating claims for live app intents"
+    }
+  },
+  "cases": [
+    {
+      "id": "k-teach-right",
+      "question": "تعلم هاي المعلومة: نهر دجلة طوله تقريباً 1850 كيلومتر",
+      "passed": false,
+      "failures": [
+        "knowledge missing verified:دجلة (none)"
+      ],
+      "provider": null,
+      "model": null,
+      "tools": [
+        "learn_fact"
+      ],
+      "milliseconds": 8339,
+      "answer": "عذرًا، لم أتمكن من التحقق من صحة المعلومة الآن. إذا كان لديك مصدر موثوق، يمكنك إخباري مرة أخرى لاحقًا.",
+      "grounding": {
+        "intent": "general_question",
+        "violations": []
+      },
+      "fallback": null
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-22T06:55:18.476Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 162,
+      "lastSuccessAt": "2026-10-22T06:54:42.050Z"
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": 791,
+      "lastSuccessAt": "2026-10-22T06:54:49.267Z"
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": true,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": true,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-22T07:54:48.314Z",
+      "lastError": "MIMO_LLM_NO_CREDIT",
+      "lastLatencyMs": 6262,
+      "lastSuccessAt": null
+    }
+  ]
+}

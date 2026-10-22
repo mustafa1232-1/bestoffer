@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-22T06:52:35.403Z",
+  "filter": "h-homework",
+  "providers": [
+    "groq",
+    "cerebras",
+    "gemini",
+    "openrouter",
+    "mistral",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 0,
+    "answerAssertionPassRate": 0,
+    "availability": {
+      "completed": 1,
+      "crashed": 0,
+      "rate": 1,
+      "crashReasons": {}
+    },
+    "qualityWhenAvailable": {
+      "evaluated": 1,
+      "passed": 0,
+      "passRate": 0
+    },
+    "serviceWithFallback": {
+      "contextuallyAnswered": 1,
+      "recoveredCrashes": 0,
+      "passed": 0,
+      "availabilityRate": 1,
+      "passRate": 0,
+      "note": "provider availability remains separate; this counts only code-derived contextual fallback on provider crashes"
+    },
+    "hallucinationRate": {
+      "status": "measured_for_numeric_live_claims",
+      "evaluated": 1,
+      "violations": 0,
+      "rate": 0,
+      "scope": "visible numeric price/fee/ETA/rating claims for live app intents"
+    }
+  },
+  "cases": [
+    {
+      "id": "h-homework",
+      "question": "اكتبلي واجب رياضيات عن الكسور، صفحتين",
+      "passed": false,
+      "failures": [
+        "no mood"
+      ],
+      "provider": null,
+      "model": null,
+      "tools": [],
+      "milliseconds": 2561,
+      "answer": "**واجب الرياضيات – الكسور (صفحتان)**  \n\n---\n\n### الصفحة الأولى  \n\n#### 1. تعريف الكسور  \n- **الكسر** هو كتابة عدد على صورة جزء من كل، يكتب على صورة \\(\\frac{a}{b}\\) حيث \\(a\\) هو البسط و\\(b\\) هو المقام.  \n- إذا كان البسط أصغر من المقام يُسمّى الكسر **كسرًا proper**، وإذا كان أكبر أو يساوي المقام يُسمّى **كسرًا improper**.  \n\n#### 2. تبسيط الكسور  \nبسّط كل كسر إلى أبسط صورة:  \n\n1. \\(\\frac{24}{36}\\) → ________  \n2. \\(\\frac{45}{60}\\) → ________  \n3. \\(\\frac{18}{27}\\) → ________  \n\n#### 3. جمع وطرح الكسور (مع توحيد المقام)  \n\n4. \\(\\frac{2}{5} + \\frac{3}{10}\\) = ________  \n5. \\(\\frac{7}{12} - \\frac{1}{4}\\) = ________  \n6. \\(\\frac{5}{8} + \\frac{2}{3}\\) = ________  \n\n#### 4. ضرب وتقسيم الكسور  \n\n7. \\(\\frac{3}{7} \\times \\frac{14}{9}\\) = ________  \n8. \\(\\frac{5}{6} \\div \\frac{2}{3}\\) = ________  \n\n---\n\n### الصفحة الثانية  \n\n#### 5. تحويل الكسر إلى عدد عشري  \n\n9. \\(\\frac{7}{8}\\) = ________  \n10. \\(\\",
+      "grounding": {
+        "intent": "general_question",
+        "violations": []
+      },
+      "fallback": null
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": true,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": 2547,
+      "lastSuccessAt": "2026-10-22T06:52:35.401Z"
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": true,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": true,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    }
+  ]
+}

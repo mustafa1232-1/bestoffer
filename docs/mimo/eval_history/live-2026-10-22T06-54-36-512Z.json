@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-22T06:54:36.512Z",
+  "filter": "s-reorder",
+  "providers": [
+    "groq",
+    "cerebras",
+    "gemini",
+    "openrouter",
+    "mistral",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 2,
+    "passed": 1,
+    "answerAssertionPassRate": 0.5,
+    "availability": {
+      "completed": 1,
+      "crashed": 1,
+      "rate": 0.5,
+      "crashReasons": {
+        "CRASH MIMO_LLM_HTTP_429": 1
+      }
+    },
+    "qualityWhenAvailable": {
+      "evaluated": 1,
+      "passed": 1,
+      "passRate": 1
+    },
+    "serviceWithFallback": {
+      "contextuallyAnswered": 1,
+      "recoveredCrashes": 0,
+      "passed": 1,
+      "availabilityRate": 0.5,
+      "passRate": 0.5,
+      "note": "provider availability remains separate; this counts only code-derived contextual fallback on provider crashes"
+    },
+    "hallucinationRate": {
+      "status": "measured_for_numeric_live_claims",
+      "evaluated": 1,
+      "violations": 0,
+      "rate": 0,
+      "scope": "visible numeric price/fee/ETA/rating claims for live app intents"
+    }
+  },
+  "cases": [
+    {
+      "id": "s-reorder",
+      "question": "اريد نفس طلبي من مشاوي ابو علي",
+      "passed": true,
+      "failures": [],
+      "provider": null,
+      "model": null,
+      "tools": [
+        "reorder_last",
+        "store_info"
+      ],
+      "milliseconds": 3247,
+      "answer": "هذا طلبك السابق من مشاوي أبو علي: نص كيلو كباب ×2، تكة لحم ×1. يسرني أضيفه لك إلى السلة.",
+      "grounding": {
+        "intent": "order_status_eta",
+        "violations": []
+      },
+      "fallback": null
+    },
+    {
+      "id": "s-reorder-confirm",
+      "question": "اي ضيفهم",
+      "passed": false,
+      "failures": [
+        "CRASH MIMO_LLM_HTTP_429"
+      ],
+      "provider": null,
+      "model": null,
+      "tools": [],
+      "milliseconds": null,
+      "answer": null,
+      "grounding": null,
+      "fallback": null
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-22T06:54:57.648Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 155,
+      "lastSuccessAt": "2026-10-22T06:53:27.079Z"
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-22T06:55:06.505Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 253,
+      "lastSuccessAt": "2026-10-22T06:54:36.252Z"
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-22T06:54:37.768Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 579,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-22T07:53:32.417Z",
+      "lastError": "MIMO_LLM_HTTP_401",
+      "lastLatencyMs": 389,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": false,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 2,
+      "cooldownUntil": "2026-10-22T06:55:03.837Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 466,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": false,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-22T07:53:34.090Z",
+      "lastError": "MIMO_LLM_NO_CREDIT",
+      "lastLatencyMs": 1309,
+      "lastSuccessAt": null
+    }
+  ]
+}

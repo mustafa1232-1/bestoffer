@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-22T06:55:31.953Z",
+  "filter": "sup-taxi",
+  "providers": [
+    "groq",
+    "cerebras",
+    "gemini",
+    "openrouter",
+    "mistral",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 0,
+    "answerAssertionPassRate": 0,
+    "availability": {
+      "completed": 0,
+      "crashed": 1,
+      "rate": 0,
+      "crashReasons": {
+        "CRASH MIMO_LLM_EMPTY": 1
+      }
+    },
+    "qualityWhenAvailable": {
+      "evaluated": 0,
+      "passed": 0,
+      "passRate": null
+    },
+    "serviceWithFallback": {
+      "contextuallyAnswered": 1,
+      "recoveredCrashes": 1,
+      "passed": 1,
+      "availabilityRate": 1,
+      "passRate": 1,
+      "note": "provider availability remains separate; this counts only code-derived contextual fallback on provider crashes"
+    },
+    "hallucinationRate": {
+      "status": "measured_for_numeric_live_claims",
+      "evaluated": 0,
+      "violations": 0,
+      "rate": null,
+      "scope": "visible numeric price/fee/ETA/rating claims for live app intents"
+    }
+  },
+  "cases": [
+    {
+      "id": "sup-taxi",
+      "question": "طلبت تكسي ومحد قبل الطلب",
+      "passed": false,
+      "failures": [
+        "CRASH MIMO_LLM_EMPTY"
+      ],
+      "provider": null,
+      "model": null,
+      "tools": [],
+      "milliseconds": null,
+      "answer": null,
+      "grounding": null,
+      "fallback": {
+        "passed": true,
+        "failures": [],
+        "tools": [
+          "app_guide"
+        ],
+        "answer": "إذا محد قبل: ارفع الأجرة شوية أو انتظر، وتأكد إن موقع الانطلاق صحيح. إذا الكابتن تأخر: تواصل وياه من الرحلة. أي مشكلة أمان: زر الطوارئ فوراً.\nالتكسي: تحدد مكان الانطلاق والوصول، تقترح الأجرة، والكباتن القريبين يوافقون أو يقترحون سعر. إذا ماكو أحد قبل تگدر «ترفع الأجرة». خلال الرحلة تگدر تحچي ويه الكابتن أو تتصل بيه، تشارك رابط الرحلة ويه أهلك، وأكو زر طوارئ. بعدها تقيّم الكابتن. تگدر تلغي الرحلة من شاشتها.",
+        "ui": [
+          "open_section",
+          "mood"
+        ]
+      }
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": true,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": 1185,
+      "lastSuccessAt": "2026-10-22T06:55:31.947Z"
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": true,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": true,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    }
+  ]
+}

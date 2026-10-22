@@ -401,6 +401,14 @@ export async function runMimoTurn({
     }).catch(() => {});
   }
 
+  // Some providers return plain assistant text without calling `respond`.
+  // Keep Mimo visually alive in that valid path as well.
+  if (!ui.some((event) => event?.type === "mood")) {
+    const mood = { type: "mood", mood: "happy" };
+    ui.push(mood);
+    emit("ui", mood);
+  }
+
   const refs = buildRefs(ui);
   try {
     onFinish?.({ steps: steps + 1, tools: toolbox.toolsUsed?.() || [] });

@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "kind": "live_model",
+  "timestamp": "2026-10-22T06:53:16.165Z",
+  "filter": "h-homework",
+  "providers": [
+    "groq",
+    "cerebras",
+    "gemini",
+    "openrouter",
+    "mistral",
+    "openai"
+  ],
+  "metrics": {
+    "cases": 1,
+    "passed": 1,
+    "answerAssertionPassRate": 1,
+    "availability": {
+      "completed": 1,
+      "crashed": 0,
+      "rate": 1,
+      "crashReasons": {}
+    },
+    "qualityWhenAvailable": {
+      "evaluated": 1,
+      "passed": 1,
+      "passRate": 1
+    },
+    "serviceWithFallback": {
+      "contextuallyAnswered": 1,
+      "recoveredCrashes": 0,
+      "passed": 1,
+      "availabilityRate": 1,
+      "passRate": 1,
+      "note": "provider availability remains separate; this counts only code-derived contextual fallback on provider crashes"
+    },
+    "hallucinationRate": {
+      "status": "measured_for_numeric_live_claims",
+      "evaluated": 1,
+      "violations": 0,
+      "rate": 0,
+      "scope": "visible numeric price/fee/ETA/rating claims for live app intents"
+    }
+  },
+  "cases": [
+    {
+      "id": "h-homework",
+      "question": "اكتبلي واجب رياضيات عن الكسور، صفحتين",
+      "passed": true,
+      "failures": [],
+      "provider": null,
+      "model": null,
+      "tools": [],
+      "milliseconds": 1348,
+      "answer": "إليك واجب رياضيات عن الكسور مُقسم على صفحتين:\n\n**الصفحة الأولى – مفهوم الكسر وخصائصه**\n1. تعريف الكسر: هو تمثيل عدد على صورة جزء من كل، يُكتب على شكل \\(\\frac{a}{b}\\) حيث \\(a\\) هو البسط و\\(b\\) هو المقام (\\(b≠0\\)).\n2. أنواع الكسور:\n   - كسر صحيح: \\(\\frac{a}{b}\\) بحيث \\(a ≥ b\\).\n   - كسر غير صحيح: \\(\\frac{a}{b}\\) بحيث \\(a < b\\).\n   - كسر مختلط: عدد صحيح يليه كسر صحيح (مثال: 2\\frac{3}{5}).\n3. تبسيط الكسر: تقليل البسط والمقام بأكبر قاسم مشترك.\n4. تمثيل الكسور على خط الأعداد.\n\n**تمارين الصفحة الأولى**\nأ‌- بسط ومقام كل كسر من التالي: \\(\\frac{7}{9}, \\frac{12}{4}, \\frac{5}{5}\\).\nب‌- حوّل الأعداد التالية إلى كسور مختلطة: 3.75 ، 5.2.\nج‌- بسط الكسر \\(\\frac{24}{36}\\) إلى أبسط صورة.\nد‌- ارسم على خط الأعداد الكسر \\(\\frac{3}{4}\\) مع توضيح موقعه بين 0 و 1.\n\n**الصفحة الثانية – عمليات على الكسور**\n1. جمع وطرح الكسور ذات المقامات المتساوية والمختلفة.\n2. ضرب الكسور: \\(\\frac{a}{b} \\times \\frac{c}{d}=\\frac{ac}",
+      "grounding": {
+        "intent": "general_question",
+        "violations": []
+      },
+      "fallback": null
+    }
+  ],
+  "providerStatus": [
+    {
+      "provider": "groq",
+      "configured": true,
+      "available": false,
+      "models": [
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
+      ],
+      "failures": 1,
+      "cooldownUntil": "2026-10-22T06:53:45.064Z",
+      "lastError": "MIMO_LLM_HTTP_429",
+      "lastLatencyMs": 234,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "cerebras",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-oss-120b",
+        "qwen-3.8-27b"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": 1099,
+      "lastSuccessAt": "2026-10-22T06:53:16.163Z"
+    },
+    {
+      "provider": "gemini",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gemini-3.8-flash"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openrouter",
+      "configured": true,
+      "available": true,
+      "models": [
+        "openrouter/free"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "mistral",
+      "configured": true,
+      "available": true,
+      "models": [
+        "mistral-small-latest",
+        "ministral-8b-latest"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    },
+    {
+      "provider": "openai",
+      "configured": true,
+      "available": true,
+      "models": [
+        "gpt-4.1-mini",
+        "gpt-4.1"
+      ],
+      "failures": 0,
+      "cooldownUntil": null,
+      "lastError": null,
+      "lastLatencyMs": null,
+      "lastSuccessAt": null
+    }
+  ]
+}

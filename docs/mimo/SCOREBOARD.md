@@ -10,7 +10,7 @@
 | User web release build | Passed | `flutter build web --release` completed on 2026-10-21; Wasm dry-run reported third-party compatibility warnings, while the JavaScript web release built successfully |
 | Flutter Mimo tests after baseline repair | Passed: 37/37 | `flutter test test/mimo` on 2026-10-21, including callback latency and IQD speech preparation |
 | Flutter Mimo static analysis | Passed | `flutter analyze lib/features/mimo test/mimo` |
-| Backend Mimo unit tests | Passed: 88/88 | All `mimo*.test.js` files on 2026-10-22; includes database separation and provider-outage guide ranking checks; dependency seams used because local QA PostgreSQL was unavailable |
+| Backend Mimo unit tests | Passed: 89/89 | All `mimo*.test.js` files on 2026-10-22; includes database separation, provider-outage guide ranking and default mood emission; dependency seams used because local QA PostgreSQL was unavailable |
 | Railway runtime configuration audit | Passed | Six Mimo variables are configured on `bestoffer`; `maslaki_mimo` is a distinct PostgreSQL database, `mimo_ai` migration 001 is applied, connectivity and schema readiness pass, and no secret is printed by the audit |
 | Provider gateway resilience | Passed: 7/7 | Ordered failover/circuit recovery, no retry after visible streaming, redaction, body timeout, textual tool recovery, planning-preamble removal, and verified default order |
 | Railway provider credentials | Passed: 6/6 auth checks | Final production-environment audit on 2026-10-22: Groq, Cerebras, Gemini, OpenRouter, Mistral, and OpenAI `/models` returned HTTP 200; no answer quality claim |
@@ -20,6 +20,7 @@
 | Required/forbidden answer checks | Latest full live run: 42/79 overall; 42/47 when available | Live evaluator saves per-case checks and now separates provider availability from answer quality |
 | Ungrounded numeric live claims | Runtime-blocked; scoped live check 0/47 visible violations | Validator covers price, fee, ETA, time, rating and similar numeric claims for live app intents; broader factual hallucination remains unmeasured |
 | Contextual outage fallback | Passed: 20/20 deterministic scenarios plus 1/1 injected provider failure | Covers cancellation, PIN recovery, address, slow pages, taxi acceptance and order tracking with text, forbidden-claim and section-navigation assertions |
+| Targeted live quality regressions | 2 passed; 2 provider failures recovered; 1 verification unavailable | Homework length/mood and base reorder passed. Cancellation/taxi returned correct contextual fallbacks after 429/empty provider failures. Dجلة was kept unverified when online verification was unavailable. |
 | Deterministic calculation pass rate | Passed: 10/10 | Empty cart, quantities, grouped delivery, discounts, splitting, comparison and Arabic/Persian digits |
 | Voice callback timing | Instrumented; physical result unmeasured | In-memory final-STT → request → reply → TTS-submit → TTS-start capture, no audio/transcript retained; see `VOICE_METRICS.md` |
 | Acoustic STT accuracy | Not measured | Requires consented physical audio/device evidence; see `VOICE_METRICS.md` |
@@ -27,7 +28,7 @@
 This scoreboard reports missing evidence explicitly. A green source review is not a runtime quality claim.
 
 <!-- MIMO_EVAL_START -->
-## Latest deterministic evaluation — 2026-10-22T06:44:20.330Z
+## Latest deterministic evaluation — 2026-10-22T06:53:07.131Z
 
 Dataset: 8 files / 420 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
 
@@ -49,6 +50,6 @@ Latest-per-case numeric grounding evidence: **0/47 violations (0.00%)** in its s
 Injected provider-failure fallback recovery: **1/1 (100.00%)** in its stated limited scope.
 Deterministic provider-outage suite: **20/20 (100.00%)** for contextual text, forbidden claims and section navigation.
 
-History: `docs/mimo/eval_history/2026-10-22T06-44-20-330Z.json`
+History: `docs/mimo/eval_history/2026-10-22T06-53-07-131Z.json`
 <!-- MIMO_EVAL_END -->
 
