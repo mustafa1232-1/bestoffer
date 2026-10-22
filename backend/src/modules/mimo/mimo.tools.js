@@ -3,6 +3,7 @@ import { isTeachingMoment, recallKnowledge, teachFact } from "./mimo.knowledge.j
 import { ESCALATION_DOMAINS, diagnose, escalate, ticketsStatus } from "./mimo.support.js";
 import { MEMORY_KEYS, allergenWords, forgetFact, rememberFact, statesPersonalFact } from "./mimo.memory.js";
 import { calculateMimoIqd } from "./mimo.math.js";
+import { rankMimoEntities } from "./mimo.entity-match.js";
 
 /**
  * Mimo's tools. "Data" tools read real app data (stores, products, menus,
@@ -195,6 +196,21 @@ export const MIMO_TOOL_SCHEMAS = [
       max_price: { type: "number" },
     },
     ["keywords"]
+  ),
+  fn(
+    "search_jobs",
+    "Search the live jobs board by title, profession, category or location. Misspellings are repaired against current job data.",
+    {
+      keywords: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 3 },
+      limit: { type: "integer", minimum: 1, maximum: 10 },
+    },
+    ["keywords"]
+  ),
+  fn(
+    "resolve_taxi_place",
+    "Resolve a misspelled taxi pickup/dropoff against this user's own saved places. It never searches another user's addresses and does not book a ride.",
+    { query: { type: "string" } },
+    ["query"]
   ),
   fn(
     "store_info",
@@ -394,6 +410,10 @@ export function toolStatusLine(name, args = {}, lang = "ar") {
       return ar ? "أجيب طلبك السابق..." : "Fetching your previous order...";
     case "search_services":
       return ar ? "أدوّر على أحسن فنيين..." : "Finding the best providers...";
+    case "search_jobs":
+      return ar ? "أدوّر بالوظائف المتاحة..." : "Searching available jobs...";
+    case "resolve_taxi_place":
+      return ar ? "أتأكد من اسم المكان المحفوظ..." : "Checking your saved place...";
     case "store_info":
       return ar ? "أشوف أوقات الدوام والتوصيل..." : "Checking hours and delivery...";
     case "remember":
@@ -664,6 +684,14 @@ export function createDefaultMimoDeps() {
     async searchServices(query, userId) {
       const m = await lazy("../services/services.service.js");
       return m.searchPublicOfferings(query, userId);
+    },
+    async searchJobs(userId, query) {
+      const m = await lazy("../jobs/jobs.repo.js");
+      return m.listJobs({ viewerUserId: userId, query, page: 1, limit: query.limit || 10 });
+    },
+    async taxiPlaces(userId) {
+      const m = await lazy("../taxi/taxi.loyalty.repo.js");
+      return m.listSavedPlaces(userId);
     },
   };
 }
@@ -1056,7 +1084,22 @@ export function createMimoToolbox({
 
     async search_services({ keywords, max_price }) {
       const out = new Map();
-      for (const word of (keywords || []).slice(0, 3)) {
+      const requested = (keywords || []).slice(0, 3).map((word) => str(word, 60));
+      let candidateRows = [];
+      try {
+        candidateRows = await deps.searchServices({ limit: 100, offset: 0, sort: "rating" }, userId);
+      } catch {}
+      const candidateNames = candidateRows.flatMap((row) => [
+        row.title, row.name, row.offering_title, row.categoryName, row.category_name,
+        row.subcategoryName, row.subcategory_name,
+      ]).filter(Boolean);
+      const expanded = [...requested];
+      for (const word of requested) {
+        for (const match of rankMimoEntities(word, candidateNames, { limit: 3, threshold: 0.68 })) {
+          if (!expanded.includes(match.value)) expanded.unshift(match.value);
+        }
+      }
+      for (const word of expanded.slice(0, 6)) {
         let rows = [];
         try {
           rows = await deps.searchServices(
@@ -1088,6 +1131,68 @@ export function createMimoToolbox({
         count: list.length,
         services: list.slice(0, 8).map(({ imageUrl: _i, ...rest }) => rest),
         hint: list.length ? undefined : "Nothing found — try another word or open the services section.",
+      };
+    },
+
+    async search_jobs({ keywords, limit } = {}) {
+      const requested = (keywords || []).slice(0, 3).map((word) => str(word, 80));
+      let broad = { items: [] };
+      try {
+        broad = await deps.searchJobs(userId, { limit: 100, sort: "recent" });
+      } catch {}
+      const candidateNames = (broad.items || []).flatMap((job) => [
+        job.title, job.category, job.profession, job.company_name, job.city,
+        job.area, job.location_text,
+      ]).filter(Boolean);
+      const expanded = [...requested];
+      for (const word of requested) {
+        for (const match of rankMimoEntities(word, candidateNames, { limit: 3, threshold: 0.68 })) {
+          if (!expanded.includes(match.value)) expanded.unshift(match.value);
+        }
+      }
+      const found = new Map();
+      for (const word of expanded.slice(0, 6)) {
+        let result = { items: [] };
+        try {
+          result = await deps.searchJobs(userId, { q: word, search: word, limit: 20, sort: "recent" });
+        } catch {}
+        for (const job of result.items || []) {
+          if (Number(job.id) > 0) found.set(Number(job.id), job);
+        }
+      }
+      return {
+        count: found.size,
+        jobs: [...found.values()].slice(0, clampInt(limit, 1, 10, 8)).map((job) => ({
+          id: Number(job.id),
+          title: str(job.title, 100),
+          merchant: str(job.merchant_name || job.company_name, 80) || null,
+          location: str(job.location_text || [job.area, job.city].filter(Boolean).join("، "), 100) || null,
+          employmentType: job.employment_type || null,
+          salaryMin: num(job.salary_min),
+          salaryMax: num(job.salary_max),
+        })),
+        openSection: "jobs",
+      };
+    },
+
+    async resolve_taxi_place({ query } = {}) {
+      const places = await deps.taxiPlaces(userId).catch(() => []);
+      const labels = places.flatMap((place) => [place.label, place.addressText]).filter(Boolean);
+      const matches = rankMimoEntities(str(query, 120), labels, { limit: 5, threshold: 0.64 });
+      return {
+        found: matches.length > 0,
+        places: matches.map((match) => {
+          const place = places.find((item) => item.label === match.value || item.addressText === match.value);
+          return {
+            id: Number(place?.id),
+            label: place?.label || match.value,
+            address: place?.addressText || null,
+            latitude: num(place?.latitude),
+            longitude: num(place?.longitude),
+            confidence: Math.round(match.score * 100) / 100,
+          };
+        }),
+        openSection: "taxi",
       };
     },
 

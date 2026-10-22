@@ -23,6 +23,9 @@ test("catalog add intent requires an explicit cart action", () => {
 test("local catalog resolves live products and prepares a confirmed cart proposal without an LLM", async () => {
   const searches = [];
   const deps = {
+    async candidates() {
+      return ["ماء 500 مل", "مياه معدنية", "مشروبات غازية"];
+    },
     async search(_userId, term) {
       searches.push(term);
       if (!new Set(["ماء", "مياه", "مي", "ماي", "water"]).has(term)) return [];
@@ -54,6 +57,26 @@ test("local catalog resolves live products and prepares a confirmed cart proposa
   assert.equal(out?.ui[0].type, "products");
   assert.equal(out?.ui[1].type, "cart_proposal");
   assert.equal(out?.ui[1].quantity, 2);
+});
+
+test("live catalog names repair a product typo before authoritative search", async () => {
+  const searches = [];
+  const out = await resolveMimoCatalogLocally({
+    question: "ابحث عن مااء معدني",
+    userId: 12,
+    deps: {
+      async candidates() { return ["ماء معدني", "حليب كامل الدسم"]; },
+      async search(_userId, term) {
+        searches.push(term);
+        return term === "ماء معدني"
+          ? [{ productId: 3, name: term, price: 500, finalPrice: 500, merchant: { id: 2, name: "المتجر" } }]
+          : [];
+      },
+      async productForCart() { return null; },
+    },
+  });
+  assert.ok(searches.includes("ماء معدني"));
+  assert.equal(out?.products, 1);
 });
 
 test("non-catalog questions and empty live results stay available for the normal Mimo path", async () => {

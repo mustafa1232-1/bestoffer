@@ -1,6 +1,7 @@
 import { classifyMimoIntent, MIMO_INTENTS } from "./mimo.intent.js";
 import { normalizeMimoText } from "./mimo.normalize.js";
 import { compactProduct } from "./mimo.tools.js";
+import { rankMimoEntities } from "./mimo.entity-match.js";
 
 const GROUPS = [
   ["ماء", "مياه", "مي", "ماي", "قنينة ماء", "عبوة ماء", "water"],
@@ -34,6 +35,7 @@ const FILLER = new Set([
 ]);
 
 const normalizedGroups = GROUPS.map((group) => group.map(normalizeMimoText));
+let candidateCache = { expiresAt: 0, values: [] };
 
 function oneEditApart(a, b) {
   if (a === b) return true;
@@ -92,6 +94,24 @@ function quantityFrom(question) {
 
 export function createDefaultMimoCatalogDeps() {
   return {
+    async candidates() {
+      if (candidateCache.expiresAt > Date.now()) return candidateCache.values;
+      const { q } = await import("../../config/db.js");
+      const result = await q(
+        `SELECT p.name AS product_name, c.name AS category_name
+           FROM product p
+           JOIN merchant m ON m.id = p.merchant_id
+           LEFT JOIN merchant_category c ON c.id = p.category_id
+          WHERE p.deleted_at IS NULL
+            AND p.is_available = TRUE
+            AND m.is_approved = TRUE
+            AND m.is_disabled = FALSE
+          ORDER BY p.id DESC`,
+      );
+      const values = result.rows.flatMap((row) => [row.product_name, row.category_name]).filter(Boolean);
+      candidateCache = { expiresAt: Date.now() + 30_000, values };
+      return values;
+    },
     async search(userId, term) {
       const service = await import("../commerce/commerce.service.js");
       const result = await service.searchProductsGlobal(userId, {
@@ -114,6 +134,10 @@ export function createDefaultMimoCatalogDeps() {
   };
 }
 
+export function invalidateMimoCatalogCandidates() {
+  candidateCache = { expiresAt: 0, values: [] };
+}
+
 export async function resolveMimoCatalogLocally({
   question,
   userId,
@@ -125,6 +149,14 @@ export async function resolveMimoCatalogLocally({
   const intent = classifyMimoIntent(question).intent;
   const addRequested = isCatalogAddRequest(question);
   if (intent !== MIMO_INTENTS.CATALOG_SEARCH && !addRequested) return null;
+  if (typeof deps.candidates === "function") {
+    const candidates = await deps.candidates().catch(() => []);
+    for (const term of [...terms]) {
+      for (const match of rankMimoEntities(term, candidates, { limit: 4, threshold: 0.68 })) {
+        if (!terms.includes(match.value)) terms.unshift(match.value);
+      }
+    }
+  }
   const merged = new Map();
   const searches = await Promise.allSettled(
     terms.slice(0, 8).map((term) => deps.search(userId, term)),

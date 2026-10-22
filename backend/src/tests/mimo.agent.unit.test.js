@@ -91,6 +91,43 @@ test("search_products merges keyword variants without duplicates", async () => {
   assert.deepEqual(res.products.map((p) => p.id).sort(), [11, 12, 21]);
 });
 
+test("service and job tools repair typos from live entity names", async () => {
+  const serviceCalls = [];
+  const jobCalls = [];
+  const box = createMimoToolbox({
+    userId: 7,
+    deps: {
+      async searchServices(query) {
+        serviceCalls.push(query.q || "*");
+        if (!query.q) return [{ id: 4, title: "كهربائي منازل", categoryName: "صيانة" }];
+        return query.q === "كهربائي منازل"
+          ? [{ id: 4, title: "كهربائي منازل", providerName: "أبو علي", ratingAvg: 4.8 }]
+          : [];
+      },
+      async searchJobs(_userId, query) {
+        jobCalls.push(query.search || "*");
+        if (!query.search) return { items: [{ id: 8, title: "محاسب قانوني", city: "بسماية" }] };
+        return query.search === "محاسب قانوني"
+          ? { items: [{ id: 8, title: "محاسب قانوني", company_name: "شركة النور", city: "بسماية" }] }
+          : { items: [] };
+      },
+      async taxiPlaces() {
+        return [{ id: 2, label: "بوابة بسماية", addressText: "مجمع بسماية A7", latitude: 33.1, longitude: 44.5 }];
+      },
+    },
+  });
+  const services = await box.run("search_services", { keywords: ["كهربائيي"] });
+  const jobs = await box.run("search_jobs", { keywords: ["محاسب قنون"] });
+  assert.ok(serviceCalls.includes("كهربائي منازل"));
+  assert.equal(services.services[0]?.id, 4);
+  assert.ok(jobCalls.includes("محاسب قانوني"));
+  assert.equal(jobs.jobs[0]?.id, 8);
+  assert.equal(jobs.openSection, "jobs");
+  const place = await box.run("resolve_taxi_place", { query: "بوابه بسمايه" });
+  assert.equal(place.places[0]?.id, 2);
+  assert.equal(place.openSection, "taxi");
+});
+
 test("pick_for_me: most completed orders, then rating; closed stores lose", async () => {
   const box = createMimoToolbox({ deps: fakeDeps(), userId: 7 });
   const res = await box.run("pick_for_me", { keywords: ["مشاوي", "كباب", "تكة"] });

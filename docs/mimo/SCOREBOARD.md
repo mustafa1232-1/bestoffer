@@ -28,15 +28,15 @@
 This scoreboard reports missing evidence explicitly. A green source review is not a runtime quality claim.
 
 <!-- MIMO_EVAL_START -->
-## Latest deterministic evaluation — 2026-10-22T13:24:14.375Z
+## Latest deterministic evaluation — 2026-10-22T17:54:51.744Z
 
-Dataset: 8 files / 440 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
+Dataset: 8 files / 460 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
 
 | Intent | Cases | Intent | Tool |
 | --- | ---: | ---: | ---: |
 | app_help | 70 | 100.00% | 100.00% |
 | cart_delivery_math | 50 | 100.00% | 100.00% |
-| catalog_search | 50 | 100.00% | 100.00% |
+| catalog_search | 70 | 100.00% | 100.00% |
 | complaint_escalation | 63 | 100.00% | 100.00% |
 | general_question | 46 | 100.00% | 100.00% |
 | greeting_chat | 44 | 100.00% | 100.00% |
@@ -50,6 +50,6 @@ Latest-per-case numeric grounding evidence: **0/47 violations (0.00%)** in its s
 Injected provider-failure fallback recovery: **2/2 (100.00%)** in its stated limited scope.
 Deterministic provider-outage suite: **33/33 (100.00%)** for contextual text, forbidden claims and section navigation.
 
-History: `docs/mimo/eval_history/2026-10-22T13-24-14-375Z.json`
+History: `docs/mimo/eval_history/2026-10-22T17-54-51-744Z.json`
 <!-- MIMO_EVAL_END -->
 

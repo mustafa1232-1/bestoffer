@@ -24,6 +24,7 @@ import {
 } from "./merchant-offers.logic.js";
 import { hasPermission } from "../../shared/workspaces/employee-permissions.js";
 import { invalidateMerchantCatalogCache } from "../merchants/merchants.repo.js";
+import { invalidateMimoCatalogCandidates } from "../mimo/mimo.catalog.js";
 import {
   hasRichProductInput,
   normalizeRichProductPayload,
@@ -1779,6 +1780,7 @@ export async function createOwnerProduct(ownerUserId, dto) {
     throw err;
   }
   await invalidateMerchantCatalogCache(product.merchant_id);
+  invalidateMimoCatalogCandidates();
 
   await recordProductAvailabilityChange({
     actorUserId: ownerUserId,
@@ -1950,6 +1952,7 @@ export async function updateOwnerProduct(ownerUserId, productId, dto) {
     afterRichCatalog: richCatalog,
   });
   await invalidateMerchantCatalogCache(updated.merchant_id);
+  invalidateMimoCatalogCandidates();
   return updated;
 }
 
@@ -1963,6 +1966,7 @@ export async function deleteOwnerProduct(ownerUserId, productId) {
     throw err;
   }
   await invalidateMerchantCatalogCache(ownerMerchant.id);
+  invalidateMimoCatalogCandidates();
 }
 
 export async function listDeliveryAgents(ownerUserId) {
