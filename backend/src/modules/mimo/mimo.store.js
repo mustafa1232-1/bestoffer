@@ -67,13 +67,42 @@ function cosine(a, b) {
   return aa > 0 && bb > 0 ? dot / Math.sqrt(aa * bb) : 0;
 }
 
-function lexicalScore(queryWords, rowWords) {
+function lexicalMetrics(queryWords, rowWords) {
   const query = new Set(queryWords || []);
   const row = new Set(rowWords || []);
-  if (!query.size || !row.size) return 0;
+  if (!query.size || !row.size) return { hits: 0, jaccard: 0, containment: 0 };
   let hits = 0;
   for (const word of query) if (row.has(word)) hits += 1;
-  return hits / Math.max(query.size, row.size);
+  return {
+    hits,
+    jaccard: hits / (query.size + row.size - hits),
+    containment: hits / Math.min(query.size, row.size),
+  };
+}
+
+export function rankMimoCachedRows(rows, { queryWords, actorRef, embedding = null } = {}) {
+  let best = null;
+  for (const row of rows || []) {
+    // SQL already applies this scope. Keep the check here as defense in depth
+    // so a future query change cannot leak a personalized cached answer.
+    if (row?.actor_ref != null && String(row.actor_ref).trim() !== String(actorRef || "").trim()) continue;
+    const lexical = lexicalMetrics(queryWords, row?.keywords);
+    const storedEmbedding = Array.isArray(row?.embedding) ? row.embedding : null;
+    const semantic = embedding?.vector && (!row?.embedding_model || row.embedding_model === embedding.model)
+      ? cosine(embedding.vector, storedEmbedding)
+      : 0;
+    const lexicalScore = Math.max(
+      lexical.jaccard,
+      lexical.hits >= 2 ? lexical.containment * 0.88 : 0
+    );
+    const score = Math.max(semantic, lexicalScore, semantic * 0.82 + lexical.jaccard * 0.18);
+    if (!best || score > best.score) best = { row, score, semantic, ...lexical };
+  }
+  if (!best) return null;
+  const strongSemantic = best.semantic >= 0.92;
+  const strongLexical = best.hits >= 2 && best.containment >= 0.8 && best.jaccard >= 0.5;
+  if (!strongSemantic && !strongLexical) return null;
+  return { ...best.row, match: strongSemantic ? "semantic" : "keywords", score: best.score };
 }
 
 async function touchCache(id) {
@@ -99,9 +128,13 @@ export async function findMimoCachedAnswer({ question, userId, lang = "ar", embe
      LIMIT 1`,
     [hash, lang, actorRef]
   );
-  if (exact.rows[0]) {
-    void touchCache(exact.rows[0].id).catch(() => {});
-    return { ...exact.rows[0], match: "exact", score: 1 };
+  const exactRow = exact.rows[0];
+  const exactInScope = exactRow && (
+    exactRow.actor_ref == null || String(exactRow.actor_ref).trim() === String(actorRef).trim()
+  );
+  if (exactInScope) {
+    void touchCache(exactRow.id).catch(() => {});
+    return { ...exactRow, match: "exact", score: 1 };
   }
 
   const queryWords = keywords(normalized);
@@ -116,22 +149,10 @@ export async function findMimoCachedAnswer({ question, userId, lang = "ar", embe
     [lang, actorRef, queryWords]
   );
 
-  let best = null;
-  for (const row of result.rows) {
-    const lexical = lexicalScore(queryWords, row.keywords);
-    const storedEmbedding = Array.isArray(row.embedding) ? row.embedding : null;
-    const semantic = embedding?.vector && (!row.embedding_model || row.embedding_model === embedding.model)
-      ? cosine(embedding.vector, storedEmbedding)
-      : 0;
-    const score = Math.max(semantic, lexical * 0.96, semantic * 0.82 + lexical * 0.18);
-    if (!best || score > best.score) best = { row, score, lexical, semantic };
-  }
+  const best = rankMimoCachedRows(result.rows, { queryWords, actorRef, embedding });
   if (!best) return null;
-  const strongSemantic = best.semantic >= 0.92;
-  const strongLexical = best.lexical >= 0.82 && queryWords.length >= 2;
-  if (!strongSemantic && !strongLexical) return null;
-  void touchCache(best.row.id).catch(() => {});
-  return { ...best.row, match: strongSemantic ? "semantic" : "keywords", score: best.score };
+  void touchCache(best.id).catch(() => {});
+  return best;
 }
 
 export async function beginMimoTurn({ userId, conversationId, turnId, question, lang = "ar", context = {}, attachments = [], source = "live" }) {

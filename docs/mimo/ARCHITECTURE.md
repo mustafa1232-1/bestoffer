@@ -6,7 +6,7 @@ Inspected on 2026-10-21 against the current worktree. This document describes so
 
 1. The customer opens Mimo from the Flutter overlay and half-screen chat sheet (`lib/features/mimo/mimo_overlay.dart`, `lib/features/mimo/chat/mimo_chat_sheet.dart`).
 2. Text, optional uploaded images, conversation/turn IDs, language, cart and platform context are sent by `mimo_chat_api.dart` to authenticated `/api/mimo/chat`.
-3. `mimo.controller.js` opens an SSE response, records the turn when storage is available, attempts a safe answer-cache lookup, loads user memory, and invokes the agent.
+3. `mimo.controller.js` opens an SSE response, records the turn when storage is available, attempts a safe answer-cache lookup, loads user memory, and invokes the agent. Cache lookup first uses exact normalized text, then conservative keyword containment, then same-model embeddings. Personalized rows must match the user's HMAC actor reference in SQL and again in the in-process ranker; dynamic commerce/account questions are excluded from caching.
 4. `mimo.agent.js` combines the persona, current app context and tool schemas. It can call real catalog, store, order, coupon, preview, support and navigation tools. Text/UI events stream back as `status`, `delta`, `ui`, and `done`.
 5. The Flutter controller assembles streamed text and cards. Navigation actions use the application's existing screens; cart additions remain user-confirmed. Mimo cannot directly place or pay for an order.
 6. If the network/model path fails, the Flutter offline brain can answer a limited set from a downloaded directory and deterministic rules. Pending local turns are queued for later storage.

@@ -10,7 +10,7 @@
 | User web release build | Passed | `flutter build web --release` completed on 2026-10-21; Wasm dry-run reported third-party compatibility warnings, while the JavaScript web release built successfully |
 | Flutter Mimo tests after baseline repair | Passed: 37/37 | `flutter test test/mimo` on 2026-10-21, including callback latency and IQD speech preparation |
 | Flutter Mimo static analysis | Passed | `flutter analyze lib/features/mimo test/mimo` |
-| Backend Mimo unit tests | Passed: 92/92 | All `mimo*.test.js` files on 2026-10-22; includes database separation, provider-outage guide ranking, default mood emission, and account-deletion purge/rollback; dependency seams used because local QA PostgreSQL was unavailable |
+| Backend Mimo unit tests | Passed: 95/95 | All `mimo*.test.js` files on 2026-10-22; includes database separation, provider-outage guide ranking, default mood emission, account-deletion purge/rollback, conservative paraphrase recall and cross-user cache isolation; dependency seams used because local QA PostgreSQL was unavailable |
 | Railway runtime configuration audit | Passed | Six Mimo variables are configured on `bestoffer`; `maslaki_mimo` is a distinct PostgreSQL database, `mimo_ai` migration 001 is applied, connectivity and schema readiness pass, and no secret is printed by the audit |
 | Provider gateway resilience | Passed: 7/7 | Ordered failover/circuit recovery, no retry after visible streaming, redaction, body timeout, textual tool recovery, planning-preamble removal, and verified default order |
 | Railway provider credentials | Passed: 6/6 auth checks | Final production-environment audit on 2026-10-22: Groq, Cerebras, Gemini, OpenRouter, Mistral, and OpenAI `/models` returned HTTP 200; no answer quality claim |
@@ -28,7 +28,7 @@
 This scoreboard reports missing evidence explicitly. A green source review is not a runtime quality claim.
 
 <!-- MIMO_EVAL_START -->
-## Latest deterministic evaluation — 2026-10-22T07:02:54.211Z
+## Latest deterministic evaluation — 2026-10-22T13:10:49.322Z
 
 Dataset: 8 files / 440 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
 
@@ -50,6 +50,6 @@ Latest-per-case numeric grounding evidence: **0/47 violations (0.00%)** in its s
 Injected provider-failure fallback recovery: **2/2 (100.00%)** in its stated limited scope.
 Deterministic provider-outage suite: **33/33 (100.00%)** for contextual text, forbidden claims and section navigation.
 
-History: `docs/mimo/eval_history/2026-10-22T07-02-54-211Z.json`
+History: `docs/mimo/eval_history/2026-10-22T13-10-49-322Z.json`
 <!-- MIMO_EVAL_END -->
 

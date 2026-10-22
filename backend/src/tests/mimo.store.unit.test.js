@@ -1,7 +1,53 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { purgeMimoUserData } from "../modules/mimo/mimo.store.js";
+import { purgeMimoUserData, rankMimoCachedRows } from "../modules/mimo/mimo.store.js";
+
+test("keyword recall accepts a close paraphrase without requiring an embedding", () => {
+  const out = rankMimoCachedRows(
+    [
+      {
+        id: 1,
+        actor_ref: null,
+        keywords: ["واجب", "رياضيات", "كسور"],
+        answer_redacted: "جواب محفوظ",
+      },
+    ],
+    { queryWords: ["واجب", "كسور"] }
+  );
+  assert.equal(out?.id, 1);
+  assert.equal(out?.match, "keywords");
+});
+
+test("keyword recall rejects weak overlap and another user's personalized answer", () => {
+  const out = rankMimoCachedRows(
+    [
+      { id: 1, actor_ref: "actor-other", keywords: ["واجب", "كسور"] },
+      { id: 2, actor_ref: null, keywords: ["واجب", "فيزياء", "جامعي"] },
+    ],
+    { queryWords: ["واجب", "كسور"], actorRef: "actor-current" }
+  );
+  assert.equal(out, null);
+});
+
+test("semantic recall requires the same embedding model and a strong score", () => {
+  const rows = [
+    { id: 1, actor_ref: null, keywords: [], embedding: [1, 0], embedding_model: "model-a" },
+  ];
+  assert.equal(
+    rankMimoCachedRows(rows, {
+      queryWords: ["سؤال", "مختلف"],
+      embedding: { vector: [1, 0], model: "model-b" },
+    }),
+    null
+  );
+  const out = rankMimoCachedRows(rows, {
+    queryWords: ["سؤال", "مختلف"],
+    embedding: { vector: [0.99, 0.01], model: "model-a" },
+  });
+  assert.equal(out?.id, 1);
+  assert.equal(out?.match, "semantic");
+});
 
 test("account deletion purges user-scoped rows from the dedicated Mimo database", async () => {
   const calls = [];
