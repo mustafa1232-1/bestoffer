@@ -11,6 +11,7 @@ import {
 } from "../modules/mimo/mimo.agent.js";
 import {
   __setMimoFirstNameForTests,
+  __setMimoCatalogResolverForTests,
   __setMimoLlmForTests,
   __setMimoMemoryDepsForTests,
   chat,
@@ -393,6 +394,43 @@ test("controller streams a friendly fallback when the brain is off", async () =>
   assert.match(written, /"type":"open_section","section":"shopping"/);
   assert.doesNotMatch(written, /"type":"replies"/);
   assert.ok(res.writableEnded);
+});
+
+test("controller serves a live local catalog result without calling an external model", async () => {
+  let modelCalls = 0;
+  __setMimoLlmForTests({
+    enabled: true,
+    async chat() { modelCalls += 1; throw new Error("model must not run"); },
+  });
+  __setMimoCatalogResolverForTests(async () => ({
+    text: "لقيتلك ماء",
+    products: 1,
+    terms: ["ماء"],
+    addRequested: false,
+    ui: [{ type: "products", items: [{ id: 91, name: "ماء" }] }],
+  }));
+  const req = Object.assign(new EventEmitter(), {
+    body: { messages: [{ role: "user", content: "اريد ماي" }] },
+    userId: 7,
+  });
+  let written = "";
+  const res = Object.assign(new EventEmitter(), {
+    writableEnded: false,
+    writableFinished: false,
+    status() { return this; },
+    setHeader() {},
+    write(value) { written += value; },
+    end() { this.writableEnded = true; this.writableFinished = true; },
+  });
+  try {
+    await chat(req, res, () => {});
+  } finally {
+    __setMimoCatalogResolverForTests(null);
+    __setMimoLlmForTests(null);
+  }
+  assert.equal(modelCalls, 0);
+  assert.match(written, /"localCatalog":true/);
+  assert.match(written, /"type":"products"/);
 });
 
 test("user leaving mid-reply aborts the turn (no wasted model calls)", async () => {

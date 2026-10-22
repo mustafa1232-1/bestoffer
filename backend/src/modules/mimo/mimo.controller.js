@@ -6,6 +6,7 @@ import { loadDirectory } from "./mimo.directory.js";
 import { createMimoGateway, meterLlm } from "./mimo.llm.js";
 import { createDefaultProactiveDeps, pickNudge } from "./mimo.proactive.js";
 import { createDefaultKnowledgeDeps } from "./mimo.knowledge.js";
+import { resolveMimoCatalogLocally } from "./mimo.catalog.js";
 import { createDefaultMemoryDeps, loadMimoMemory } from "./mimo.memory.js";
 import { createDefaultSupportDeps, learnPlaybook } from "./mimo.support.js";
 import { createMimoToolbox } from "./mimo.tools.js";
@@ -78,9 +79,15 @@ export function __setMimoLlmForTests(value) {
 }
 
 let firstNameOf = (userId) => loadFirstName(userId);
+let catalogResolver = resolveMimoCatalogLocally;
 /** Test seam. */
 export function __setMimoFirstNameForTests(fn) {
   firstNameOf = fn || ((userId) => loadFirstName(userId));
+}
+
+/** Test seam. */
+export function __setMimoCatalogResolverForTests(fn) {
+  catalogResolver = fn || resolveMimoCatalogLocally;
 }
 
 async function loadFirstName(userId) {
@@ -531,6 +538,36 @@ export async function chat(req, res, next) {
   }, 15000);
 
   try {
+    const localCatalog = await within(
+      catalogResolver({ question, userId: req.userId, lang }).catch(() => null),
+      1_200
+    );
+    if (localCatalog) {
+      emit("delta", { text: localCatalog.text });
+      for (const event of localCatalog.ui || []) emit("ui", event);
+      emit("done", {
+        text: localCatalog.text,
+        ui: (localCatalog.ui || []).map((item) => item?.type).filter(Boolean),
+        refs: "",
+        localCatalog: true,
+        products: Number(localCatalog.products || 0),
+      });
+      const turn = await storedTurn;
+      if (turn) {
+        await finishMimoTurn({
+          turn,
+          userId: req.userId,
+          question,
+          answer: localCatalog.text,
+          lang,
+          source: "local_catalog",
+          ui: localCatalog.ui,
+          metadata: { terms: localCatalog.terms, addRequested: localCatalog.addRequested === true },
+        }).catch(() => {});
+      }
+      return undefined;
+    }
+
     if (cacheEligible) {
       let cached = await within(
         findMimoCachedAnswer({ question, userId: req.userId, lang }).catch(() => null),

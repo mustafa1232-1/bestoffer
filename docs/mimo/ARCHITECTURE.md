@@ -11,6 +11,8 @@ Inspected on 2026-10-21 against the current worktree. This document describes so
 5. The Flutter controller assembles streamed text and cards. Navigation actions use the application's existing screens; cart additions remain user-confirmed. Mimo cannot directly place or pay for an order.
 6. If the network/model path fails, the Flutter offline brain can answer a limited set from a downloaded directory and deterministic rules. Pending local turns are queued for later storage.
 
+Catalog questions take a faster path before cache or model routing. `mimo.catalog.js` normalizes Iraqi product words, expands conservative aliases and common one-character typos, then searches the authoritative live commerce catalog in parallel. Results therefore include newly added products without copying them into the separate Mimo database. An explicit phrase such as "ضيف ماي للسلة" produces the existing user-confirmed cart proposal; Mimo still cannot mutate the cart or order without the user's confirmation.
+
 ## Backend and model providers
 
 The router is mounted at `/api/mimo` and customer chat is protected by authentication, role checks and rate limits. The current worktree contains an availability-aware gateway for custom OpenAI-compatible, Groq, Mistral, Cerebras, Cloudflare, OpenRouter, NVIDIA, Hugging Face, Gemini, Anthropic and OpenAI providers. A provider is enabled only when its environment credential exists. Calls fail over sequentially, with circuit cooldown after errors; failover stops after visible text has streamed to avoid duplicated beginnings.

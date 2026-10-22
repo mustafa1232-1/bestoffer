@@ -28,7 +28,7 @@
 This scoreboard reports missing evidence explicitly. A green source review is not a runtime quality claim.
 
 <!-- MIMO_EVAL_START -->
-## Latest deterministic evaluation — 2026-10-22T13:10:49.322Z
+## Latest deterministic evaluation — 2026-10-22T13:24:14.375Z
 
 Dataset: 8 files / 440 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
 
@@ -50,6 +50,6 @@ Latest-per-case numeric grounding evidence: **0/47 violations (0.00%)** in its s
 Injected provider-failure fallback recovery: **2/2 (100.00%)** in its stated limited scope.
 Deterministic provider-outage suite: **33/33 (100.00%)** for contextual text, forbidden claims and section navigation.
 
-History: `docs/mimo/eval_history/2026-10-22T13-10-49-322Z.json`
+History: `docs/mimo/eval_history/2026-10-22T13-24-14-375Z.json`
 <!-- MIMO_EVAL_END -->
 
