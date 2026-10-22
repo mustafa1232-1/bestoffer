@@ -20,6 +20,7 @@ import 'core/widgets/maslaki_wordmark.dart';
 import 'features/auth/presentation/role_login_screen.dart';
 import 'features/auth/state/auth_controller.dart';
 import 'features/notifications/state/notifications_controller.dart';
+import 'features/mimo/merchant/merchant_mimo_announcer.dart';
 import 'features/owner/ui/owner_dashboard_screen.dart';
 import 'l10n/app_localizations.dart';
 
@@ -63,6 +64,7 @@ class _MaslakiStoreAppState extends ConsumerState<MaslakiStoreApp>
     with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   ProviderSubscription<AuthState>? _authStateSub;
+  ProviderSubscription<NotificationsState>? _notificationsStateSub;
   StreamSubscription<NotificationTapPayload>? _notificationTapSub;
   StreamSubscription<NotificationTapPayload>? _pushTapSub;
   NotificationTapPayload? _pendingTapPayload;
@@ -71,6 +73,8 @@ class _MaslakiStoreAppState extends ConsumerState<MaslakiStoreApp>
   bool _roleMismatchLogoutInFlight = false;
   bool _pushSyncInFlight = false;
   int? _pushSyncedUserId;
+  final MerchantMimoAnnouncer _mimoAnnouncer = MerchantMimoAnnouncer();
+  final Set<int> _announcedOrderNotificationIds = <int>{};
 
   @override
   void initState() {
@@ -82,6 +86,10 @@ class _MaslakiStoreAppState extends ConsumerState<MaslakiStoreApp>
     ) {
       _handleAuthStateChanged(previous, next);
     });
+    _notificationsStateSub = ref.listenManual<NotificationsState>(
+      notificationsControllerProvider,
+      (previous, next) => _announceFreshStoreOrder(previous, next),
+    );
     Future.microtask(() async {
       await ref.read(mediaCacheServiceProvider).scheduleMaintenance();
       // Do not keep the Android window on a non-interactive splash while a
@@ -126,9 +134,37 @@ class _MaslakiStoreAppState extends ConsumerState<MaslakiStoreApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _authStateSub?.close();
+    _notificationsStateSub?.close();
     _notificationTapSub?.cancel();
     _pushTapSub?.cancel();
+    unawaited(_mimoAnnouncer.dispose());
     super.dispose();
+  }
+
+  void _announceFreshStoreOrder(
+    NotificationsState? previous,
+    NotificationsState next,
+  ) {
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    final previousIds =
+        previous?.notifications.map((item) => item.id).toSet() ?? const <int>{};
+    for (final notification in next.notifications) {
+      if (previousIds.contains(notification.id) ||
+          _announcedOrderNotificationIds.contains(notification.id) ||
+          !isFreshMerchantMimoOrder(notification)) {
+        continue;
+      }
+      _announcedOrderNotificationIds.add(notification.id);
+      if (_announcedOrderNotificationIds.length > 100) {
+        _announcedOrderNotificationIds.remove(
+          _announcedOrderNotificationIds.first,
+        );
+      }
+      unawaited(_mimoAnnouncer.announceNewOrder());
+      break;
+    }
   }
 
   void _handleAuthStateChanged(AuthState? previous, AuthState next) {
