@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { classifyMimoIntent } from "../modules/mimo/mimo.intent.js";
 import { contextualFallbackReply } from "../modules/mimo/mimo.controller.js";
 import { applyCouponIqd, cartSubtotalIqd, compareIqd, groupedDeliveryIqd, parseMimoNumber, splitIqd } from "../modules/mimo/mimo.math.js";
+import { normalizeMimoText } from "../modules/mimo/mimo.normalize.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const datasetDir = path.join(root, "data", "mimo", "dataset");
@@ -167,14 +168,15 @@ for (const file of files) {
     if (Array.isArray(row.outage_expected_contains)) {
       const fallback = contextualFallbackReply(row.q, "ar");
       const text = String(fallback.text || "");
+      const normalizedText = normalizeMimoText(text);
       const sections = (fallback.ui || []).filter((item) => item.type === "open_section").map((item) => item.section);
       const failures = [];
       if (!fallback.contextual) failures.push("not contextual");
       for (const expected of row.outage_expected_contains) {
-        if (!text.includes(String(expected))) failures.push(`missing ${expected}`);
+        if (!normalizedText.includes(normalizeMimoText(expected))) failures.push(`missing ${expected}`);
       }
       for (const forbidden of row.outage_must_not || []) {
-        if (text.includes(String(forbidden))) failures.push(`forbidden ${forbidden}`);
+        if (normalizedText.includes(normalizeMimoText(forbidden))) failures.push(`forbidden ${forbidden}`);
       }
       if (row.outage_expected_section && !sections.includes(row.outage_expected_section)) {
         failures.push(`missing section ${row.outage_expected_section}`);

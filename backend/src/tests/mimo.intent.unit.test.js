@@ -17,6 +17,7 @@ test("normalizer preserves negation and numeric facts", () => {
 
 test("normalizer repairs a common voice/typing confusion in repeat-order requests", () => {
   assert.equal(normalizeMimoText("اريد نفظ طلبي الاخير"), "اريد نفس طلبي الاخير");
+  assert.equal(normalizeMimoText("اريد نغس الطلب السابك كبل يومين"), "اريد نفس الطلب السابق قبل يومين");
 });
 
 test("variant detection identifies mixed language and Iraqi forms", () => {
@@ -59,6 +60,10 @@ test("clear live-data requests force their authoritative first tool", () => {
   assert.equal(classifyMimoIntent("طلبت تكسي ومحد قبل الطلب").intent, MIMO_INTENTS.COMPLAINT_ESCALATION);
   assert.equal(tool("اريد نفس طلبي من مشاوي ابو علي"), "reorder_last");
   assert.equal(tool("طلبت تكسي ومحد قبل الطلب"), "app_guide");
+  assert.equal(tool("repeat my last order وخليه بالسلة"), "reorder_last");
+  assert.equal(tool("ماكو سايق وافق عالمشوار شسوي"), "app_guide");
+  assert.equal(tool("ميمو ما حد وافق على طلب السيارة لحد الان"), "app_guide");
+  assert.equal(tool("الطلب دا يتحضر بس اريد الغيه منين"), "app_guide");
 });
 
 test("provider-outage phrasing still routes cancellation, taxi and tracking correctly", () => {

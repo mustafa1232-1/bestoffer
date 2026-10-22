@@ -28,28 +28,28 @@
 This scoreboard reports missing evidence explicitly. A green source review is not a runtime quality claim.
 
 <!-- MIMO_EVAL_START -->
-## Latest deterministic evaluation — 2026-10-22T06:53:07.131Z
+## Latest deterministic evaluation — 2026-10-22T07:02:54.211Z
 
-Dataset: 8 files / 420 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
+Dataset: 8 files / 440 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
 
 | Intent | Cases | Intent | Tool |
 | --- | ---: | ---: | ---: |
-| app_help | 63 | 100.00% | 100.00% |
+| app_help | 70 | 100.00% | 100.00% |
 | cart_delivery_math | 50 | 100.00% | 100.00% |
 | catalog_search | 50 | 100.00% | 100.00% |
-| complaint_escalation | 57 | 100.00% | 100.00% |
+| complaint_escalation | 63 | 100.00% | 100.00% |
 | general_question | 46 | 100.00% | 100.00% |
 | greeting_chat | 44 | 100.00% | 100.00% |
-| order_status_eta | 63 | 100.00% | 100.00% |
+| order_status_eta | 70 | 100.00% | 100.00% |
 | out_of_scope | 47 | 100.00% | 100.00% |
 
 Deterministic IQD calculations: **10/10**. Latest full live answer assertions: **42/79 (53.16%)** from 2026-10-21T20:03:22.948Z.
 Live availability: **47/79 (59.49%)**. Answer quality when a response completed: **42/47 (89.36%)**.
 
-Latest-per-case numeric grounding evidence: **0/47 violations (0.00%)** in its stated limited scope. Voice transcripts: **63/63 intent** and **63/63 tool**; physical acoustic latency and STT accuracy remain unmeasured.
-Injected provider-failure fallback recovery: **1/1 (100.00%)** in its stated limited scope.
-Deterministic provider-outage suite: **20/20 (100.00%)** for contextual text, forbidden claims and section navigation.
+Latest-per-case numeric grounding evidence: **0/47 violations (0.00%)** in its stated limited scope. Voice transcripts: **66/66 intent** and **66/66 tool**; physical acoustic latency and STT accuracy remain unmeasured.
+Injected provider-failure fallback recovery: **2/2 (100.00%)** in its stated limited scope.
+Deterministic provider-outage suite: **33/33 (100.00%)** for contextual text, forbidden claims and section navigation.
 
-History: `docs/mimo/eval_history/2026-10-22T06-53-07-131Z.json`
+History: `docs/mimo/eval_history/2026-10-22T07-02-54-211Z.json`
 <!-- MIMO_EVAL_END -->
 
