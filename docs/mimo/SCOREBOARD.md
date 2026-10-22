@@ -11,9 +11,9 @@
 | Flutter Mimo tests after baseline repair | Passed: 37/37 | `flutter test test/mimo` on 2026-10-21, including callback latency and IQD speech preparation |
 | Flutter Mimo static analysis | Passed | `flutter analyze lib/features/mimo test/mimo` |
 | Backend Mimo unit tests | Passed: 88/88 | All `mimo*.test.js` files on 2026-10-22; includes database separation and provider-outage guide ranking checks; dependency seams used because local QA PostgreSQL was unavailable |
-| Railway runtime configuration audit | Implemented; production run awaiting Railway CLI login | `npm run mimo:audit:runtime` checks required variables, real database separation/connectivity/schema and provider authentication without printing secrets |
+| Railway runtime configuration audit | Failed: 2 required variables missing | Production audit on 2026-10-22 found `MIMO_DATABASE_URL` and `MIMO_USER_REF_SECRET` absent from `bestoffer`; only one PostgreSQL service exists, so physical separation and `mimo_ai` schema readiness are not established |
 | Provider gateway resilience | Passed: 7/7 | Ordered failover/circuit recovery, no retry after visible streaming, redaction, body timeout, textual tool recovery, planning-preamble removal, and verified default order |
-| Railway provider credentials | Passed: 6/6 auth checks | Groq, Mistral, Cerebras, OpenRouter, Gemini, and OpenAI `/models` returned HTTP 200; no answer quality claim |
+| Railway provider credentials | Passed: 6/6 auth checks | Production runtime audit on 2026-10-22: Groq, Cerebras, Gemini, OpenRouter, Mistral, and OpenAI `/models` returned HTTP 200; no answer quality claim |
 | Live model answer assertions | Latest full run 42/79; availability 47/79; quality when available 42/47 | `live-2026-10-21T20-03-22-948Z.json`: 30 HTTP 429 crashes, one timeout, one empty response, and five completed-answer quality failures. |
 | Intent accuracy by intent/dialect | Passed: 420/420 | Eight intents and seven dialect/input variants in the latest unified evaluation history |
 | Correct-tool rate | Passed: 420/420 | Suggested-tool routing in the latest unified evaluation history |

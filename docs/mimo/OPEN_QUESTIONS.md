@@ -2,7 +2,7 @@
 
 Updated 2026-10-21. Work should continue around these questions without inventing answers.
 
-1. Which Railway PostgreSQL service is intended to be Mimo's physically separate database? `MIMO_DATABASE_URL` is not currently configured, so the new store falls back to the application database.
+1. Which Railway PostgreSQL service is intended to be Mimo's physically separate database? The production audit on 2026-10-22 found `MIMO_DATABASE_URL` and `MIMO_USER_REF_SECRET` absent from `bestoffer`; the project currently exposes only the primary `Postgres` resource, so the Mimo store falls back to the application database and `mimo_ai` is not ready.
 2. What retention period and user deletion/export behavior should apply to Mimo conversations, cache, memories, learning events and support-linked records? Existing data spans both `mimo_ai` and the primary schema.
 3. Should storing raw question/answer text require the existing AI-memory consent, a separate explicit consent, or a documented service-necessity basis? New turn storage currently precedes memory loading.
 4. The app and backend currently enforce a maximum of three stores, while an earlier product expectation mentioned five stores. Mimo will describe the actual three-store rule until product code deliberately changes it.
