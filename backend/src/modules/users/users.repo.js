@@ -285,6 +285,43 @@ export async function deleteMyAccountData({
       [normalizedUserId]
     );
 
+    // Mimo's per-user learning rows live in the primary database. Shared
+    // knowledge remains only when another account independently confirmed it;
+    // the deleted account id is removed from its provenance.
+    await updateIfTable(
+      client,
+      "ai_user_memories",
+      `DELETE FROM ai_user_memories
+       WHERE user_id = $1
+         AND memory_type = 'mimo'`,
+      [normalizedUserId]
+    );
+    await updateIfTable(
+      client,
+      "mimo_learning_event",
+      `DELETE FROM mimo_learning_event WHERE user_id = $1`,
+      [normalizedUserId]
+    );
+    if (await tableExists(client, "mimo_knowledge")) {
+      await client.query(
+        `DELETE FROM mimo_knowledge
+         WHERE $1::bigint = ANY(teachers)
+           AND cardinality(teachers) <= 1`,
+        [normalizedUserId]
+      );
+      await client.query(
+        `UPDATE mimo_knowledge
+         SET teachers = array_remove(teachers, $1::bigint),
+             confirmations = LEAST(
+               confirmations,
+               cardinality(array_remove(teachers, $1::bigint))
+             ),
+             updated_at = NOW()
+         WHERE $1::bigint = ANY(teachers)`,
+        [normalizedUserId]
+      );
+    }
+
     await client.query("COMMIT");
     return {
       user: updatedUser.rows[0] || null,

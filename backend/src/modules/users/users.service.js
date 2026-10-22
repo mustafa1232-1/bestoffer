@@ -1,6 +1,7 @@
 import { AppError } from "../../shared/utils/errors.js";
 import { hashPin } from "../../shared/utils/hash.js";
 import * as feedService from "../feed/feed.service.js";
+import { purgeMimoUserData } from "../mimo/mimo.store.js";
 import * as repo from "./users.repo.js";
 
 function withLegacyUserAlias(payload) {
@@ -61,7 +62,7 @@ export async function updateMyProfile(userId, dto) {
 export async function deleteMyAccount(
   userId,
   { note = null } = {},
-  { authSessionId = null } = {}
+  { authSessionId = null, purgeMimo = purgeMimoUserData } = {}
 ) {
   if (!Number.isInteger(Number(authSessionId)) || Number(authSessionId) <= 0) {
     throw new AppError("RECENT_AUTH_REQUIRED", { status: 401 });
@@ -71,6 +72,12 @@ export async function deleteMyAccount(
   if (me.is_super_admin === true) {
     throw new AppError("SUPER_ADMIN_SELF_DISABLE_NOT_ALLOWED", { status: 403 });
   }
+
+  // This runs before the primary account transaction. If the dedicated Mimo
+  // database is unavailable, deletion does not claim success while personal
+  // assistant data remains stranded in a database the main transaction cannot
+  // reach. Retrying is safe because the purge is idempotent.
+  const mimoDeleted = await purgeMimo(Number(userId));
 
   const result = await repo.deleteMyAccountData({
     userId: Number(userId),
@@ -87,6 +94,7 @@ export async function deleteMyAccount(
     status: result.alreadyDeleted ? "already_deleted" : "deleted",
     sessionsRevoked: Number(result.sessionsRevoked || 0),
     pushTokensInvalidated: Number(result.pushTokensInvalidated || 0),
+    mimoDeleted,
   };
 }
 

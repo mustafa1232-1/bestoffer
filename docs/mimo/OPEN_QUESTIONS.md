@@ -3,7 +3,7 @@
 Updated 2026-10-21. Work should continue around these questions without inventing answers.
 
 1. Resolved 2026-10-22: Mimo uses the distinct `maslaki_mimo` logical PostgreSQL database through `MIMO_DATABASE_URL`; `MIMO_USER_REF_SECRET` is generated, migration 001 is applied, and the secret-safe runtime audit confirms connection, separation and `mimo_ai` schema readiness.
-2. What retention period and user deletion/export behavior should apply to Mimo conversations, cache, memories, learning events and support-linked records? Existing data spans both `mimo_ai` and the primary schema.
+2. Partially resolved 2026-10-22: deleting an account now purges its conversations, messages and user-scoped cache from `mimo_ai`, removes its Mimo memories and attributed learning events from the primary database, and removes its id from shared-knowledge provenance. The product still needs to choose normal retention periods and an export format; support-linked records continue to follow the existing account/legal retention policy.
 3. Should storing raw question/answer text require the existing AI-memory consent, a separate explicit consent, or a documented service-necessity basis? New turn storage currently precedes memory loading.
 4. The app and backend currently enforce a maximum of three stores, while an earlier product expectation mentioned five stores. Mimo will describe the actual three-store rule until product code deliberately changes it.
 5. What exact boundary should apply between allowed general/light conversation and out-of-scope questions? Safety/privacy and actions outside Maslaki are clearly out of scope, but general knowledge breadth needs a product decision.

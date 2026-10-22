@@ -19,7 +19,9 @@ The production deployment observed during this inspection reports revision `6414
 
 ## Storage and privacy boundary
 
-The new store uses the `mimo_ai` PostgreSQL schema and its own small pool. `MIMO_DATABASE_URL` selects a physically separate database; if absent it falls back to the main `DATABASE_URL`, giving schema separation only. It stores hashed actor references, conversations, messages, reusable answer cache and provider telemetry. The current Railway environment did not contain `MIMO_DATABASE_URL` or `MIMO_USER_REF_SECRET` at inspection time.
+The new store uses the `mimo_ai` PostgreSQL schema and its own small pool. `MIMO_DATABASE_URL` selects a physically separate database; if absent it falls back to the main `DATABASE_URL`, giving schema separation only. It stores hashed actor references, conversations, messages, reusable answer cache and provider telemetry. Railway production now has both `MIMO_DATABASE_URL` and `MIMO_USER_REF_SECRET`; the secret-safe runtime audit confirms the distinct `maslaki_mimo` database, schema readiness and provider authentication.
+
+Account deletion computes the same HMAC actor reference while the authenticated account id is still available, then transactionally deletes that actor's messages, conversations and user-scoped cache from the dedicated Mimo database before the primary account is anonymized. The primary account transaction also removes Mimo memories and attributed learning events; shared learned knowledge is deleted when that account was its only teacher, otherwise the account id is removed from the teacher list. This makes retries safe and prevents the separate database from bypassing the application's account-deletion flow.
 
 Some older Mimo learning, memory, synonyms, knowledge and support data still use the main application database. Therefore the current worktree does not yet satisfy a strict claim that every Mimo record is physically isolated. Retention, deletion and consent behavior must be unified before making that claim.
 

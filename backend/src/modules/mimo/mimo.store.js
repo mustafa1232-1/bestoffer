@@ -331,6 +331,58 @@ export async function rateMimoCachedAnswer({ userId, question, rating }) {
   );
 }
 
+/**
+ * Permanently removes every user-scoped record from Mimo's dedicated store.
+ * The actor reference is a one-way HMAC, so the deletion must happen while the
+ * application still knows the numeric account id and the current secret.
+ */
+export async function purgeMimoUserData(
+  userId,
+  {
+    ensure = ensureMimoStore,
+    pool = mimoPool,
+    actorRefFor = mimoActorRef,
+  } = {}
+) {
+  const normalizedUserId = Number(userId);
+  if (!Number.isInteger(normalizedUserId) || normalizedUserId <= 0) {
+    throw new TypeError("A valid user id is required to purge Mimo data");
+  }
+  await ensure();
+  const actorRef = actorRefFor(normalizedUserId);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const messages = await client.query(
+      "DELETE FROM mimo_ai.message WHERE actor_ref = $1",
+      [actorRef]
+    );
+    const conversations = await client.query(
+      "DELETE FROM mimo_ai.conversation WHERE actor_ref = $1",
+      [actorRef]
+    );
+    const cachedAnswers = await client.query(
+      "DELETE FROM mimo_ai.answer_cache WHERE actor_ref = $1",
+      [actorRef]
+    );
+    await client.query("COMMIT");
+    return {
+      conversations: Number(conversations.rowCount || 0),
+      messages: Number(messages.rowCount || 0),
+      cachedAnswers: Number(cachedAnswers.rowCount || 0),
+    };
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // Preserve the original deletion error.
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function mimoProviderHealthRows() {
   await ensureMimoStore();
   const [result, stats] = await Promise.all([
