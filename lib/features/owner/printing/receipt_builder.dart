@@ -78,138 +78,133 @@ class ReceiptBuilder {
       out.addAll(rendered);
     }
 
-    pushCentered(data.store.appName.isEmpty ? 'MASLAKI' : data.store.appName);
-    pushCentered(t.storeReceipt);
-    pushLine(sep);
-
-    pushPair(t.orderNumber, '#${data.orderId}');
-    pushPair(t.referenceNumber, data.orderReference);
-    if (data.orderCreatedAt != null) {
-      pushPair(t.orderTime, _dateTime(data.orderCreatedAt!));
-    }
-    pushPair(t.printedAt, _dateTime(data.printedAt));
-    pushPair(t.orderStatus, data.orderStatus);
-    pushPair(t.paymentMethod, data.paymentMethod);
-    pushPair(t.deliveryType, data.deliveryType);
-    pushPair(t.orderSource, data.orderSource);
-    if ((data.etaText ?? '').trim().isNotEmpty) {
-      pushPair(t.eta, data.etaText!);
-    }
-
-    pushLine(sep);
-    pushPair(t.customerName, data.customer.name);
-    pushPair(t.customerPhone, data.customer.phone);
-
+    final receiptTime = data.orderCreatedAt ?? data.printedAt;
     final address = _normalizeSpaces(
       '${data.customer.city} / ${t.block} ${data.customer.block} / ${t.building} ${data.customer.building} / ${t.apartment} ${data.customer.apartment}',
     );
-    pushPair(t.address, address);
 
-    if ((data.customer.note ?? '').trim().isNotEmpty) {
-      pushPair(t.customerNote, data.customer.note!);
-    }
-    if ((data.customerGeneralNote ?? '').trim().isNotEmpty) {
-      pushPair(t.customerNote, data.customerGeneralNote!);
-    }
-
+    pushCentered(data.store.storeName);
     pushLine(sep);
-    pushCentered(t.itemsHeader);
+    out.add(
+      _twoColumnLine(
+        '${t.time}: ${_time(receiptTime)}',
+        '${t.date}: ${_date(receiptTime)}',
+        options.lineWidth,
+      ),
+    );
+    out.add(
+      _twoColumnLine(
+        '${t.orderNumber}: ${data.orderId}',
+        '${t.customerName}: ${data.customer.name}',
+        options.lineWidth,
+      ),
+    );
+    out.add(
+      _twoColumnLine(
+        '${t.address}: $address',
+        '${t.customerPhone}: ${data.customer.phone}',
+        options.lineWidth,
+      ),
+    );
+    pushLine(sep);
+
+    final sequenceWidth = options.lineWidth >= 42 ? 7 : 3;
+    final quantityWidth = options.lineWidth >= 42 ? 6 : 4;
+    final priceWidth = options.lineWidth >= 42 ? 10 : 8;
+    final itemWidth = math.max(
+      8,
+      options.lineWidth - sequenceWidth - quantityWidth - priceWidth - 3,
+    );
+    out.add(
+      _tableLine(
+        sequence: options.lineWidth >= 42 ? t.sequence : '#',
+        item: t.itemName,
+        quantity: t.quantity,
+        price: t.price,
+        sequenceWidth: sequenceWidth,
+        itemWidth: itemWidth,
+        quantityWidth: quantityWidth,
+        priceWidth: priceWidth,
+      ),
+    );
+    if (options.lineWidth < 42) {
+      out.add(_center(t.colorSize, options.lineWidth));
+    }
+    pushLine(sep);
 
     if (data.items.isEmpty) {
-      pushLine(t.noItems);
+      pushCentered(t.noItems);
     } else {
       for (var i = 0; i < data.items.length; i++) {
         final item = data.items[i];
-        pushPair('${t.item} ${i + 1}', item.name, strong: true);
-        pushPair(t.quantity, '${item.quantity}');
-        pushPair(t.unitPrice, _money(item.unitPrice));
-        pushPair(t.itemGross, _money(item.grossLineTotal));
-        if (item.lineDiscount > 0) {
-          pushPair(t.itemDiscount, _money(item.lineDiscount));
+        final details = (item.note ?? '').trim();
+        final description = details.isEmpty
+            ? item.name
+            : '${item.name} ($details)';
+        final descriptionLines = _wrap(description, itemWidth);
+        for (
+          var lineIndex = 0;
+          lineIndex < descriptionLines.length;
+          lineIndex++
+        ) {
+          out.add(
+            _tableLine(
+              sequence: lineIndex == 0 ? '${i + 1}' : '',
+              item: descriptionLines[lineIndex],
+              quantity: lineIndex == 0 ? '${item.quantity}' : '',
+              price: lineIndex == 0 ? _money(item.finalLineTotal) : '',
+              sequenceWidth: sequenceWidth,
+              itemWidth: itemWidth,
+              quantityWidth: quantityWidth,
+              priceWidth: priceWidth,
+            ),
+          );
         }
-        pushPair(t.itemFinal, _money(item.finalLineTotal));
-        if ((item.note ?? '').trim().isNotEmpty) {
-          pushPair(t.itemNote, item.note!);
-        }
-        out.add(
-          _sanitizeForTarget(
-            '-' * options.lineWidth,
-            asciiSafe: options.asciiSafe,
-          ),
-        );
       }
     }
 
-    pushMoney(t.subtotal, data.totals.grossSubtotal);
-    if (data.totals.productDiscounts > 0) {
-      pushMoney(t.productDiscounts, data.totals.productDiscounts);
-    }
-    if (data.totals.couponDiscounts > 0) {
-      pushMoney(t.couponDiscounts, data.totals.couponDiscounts);
-    }
-    pushMoney(t.discounts, data.totals.discounts);
-    pushMoney(t.afterDiscount, data.totals.afterDiscount);
-    pushMoney(t.deliveryFee, data.totals.deliveryFee);
-    pushMoney(t.serviceFee, data.totals.serviceFee);
-    pushMoney(t.taxes, data.totals.taxes);
-    pushMoney(t.total, data.totals.total, strong: true);
-
-    pushPair(t.totalProducts, '${data.totalItemsCount}');
-    pushPair(t.totalQuantity, '${data.totalQuantity}');
-    if ((data.couponCode ?? '').trim().isNotEmpty) {
-      pushPair(t.couponCode, data.couponCode!);
-    }
-    if (data.savedAmount > 0) {
-      pushPair(
-        t.customerSavings,
-        '${_money(data.savedAmount)} ${data.totals.currency}',
-      );
-    }
-
     pushLine(sep);
-    pushPair(t.storeName, data.store.storeName);
-    if ((data.store.branchName ?? '').trim().isNotEmpty) {
-      pushPair(t.branchName, data.store.branchName!);
-    }
-    if ((data.store.storePhone ?? '').trim().isNotEmpty) {
-      pushPair(t.storePhone, data.store.storePhone!);
-    }
-    if ((data.store.storeAddress ?? '').trim().isNotEmpty) {
-      pushPair(t.storeAddress, data.store.storeAddress!);
-    }
-    if ((data.store.cashierName ?? '').trim().isNotEmpty) {
-      pushPair(t.cashierName, data.store.cashierName!);
-    }
-
-    if ((data.driverName ?? '').trim().isNotEmpty) {
-      pushPair(t.driverName, data.driverName!);
-    }
-    if ((data.driverPhone ?? '').trim().isNotEmpty) {
-      pushPair(t.driverPhone, data.driverPhone!);
-    }
-
-    if (data.confirmedAt != null) {
-      pushPair(t.confirmedAt, _dateTime(data.confirmedAt!));
-    }
-    if (data.preparingAt != null) {
-      pushPair(t.preparedAt, _dateTime(data.preparingAt!));
-    }
-    if (data.outForDeliveryAt != null) {
-      pushPair(t.outForDeliveryAt, _dateTime(data.outForDeliveryAt!));
-    }
-    if (data.deliveredAt != null) {
-      pushPair(t.deliveredAt, _dateTime(data.deliveredAt!));
-    }
-
-    if ((data.internalMerchantNote ?? '').trim().isNotEmpty) {
-      pushPair(t.internalNote, data.internalMerchantNote!);
-    }
-
+    pushMoney(t.grossTotal, data.totals.grossSubtotal);
+    pushMoney(t.discounts, data.totals.discounts);
+    pushMoney(t.netTotal, data.totals.afterDiscount, strong: true);
     pushLine(sep);
     pushCentered(t.thanksLine);
-    pushCentered('MASLAKI');
 
     return ReceiptTextDocument(lines: out, lineWidth: options.lineWidth);
+  }
+
+  String _date(DateTime value) {
+    final local = value.toLocal();
+    return '${local.year.toString().padLeft(4, '0')}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
+  }
+
+  String _time(DateTime value) {
+    final local = value.toLocal();
+    return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+  }
+
+  String _twoColumnLine(String left, String right, int width) {
+    final half = (width - 1) ~/ 2;
+    return '${_fit(left, half)} ${_fit(right, width - half - 1)}';
+  }
+
+  String _tableLine({
+    required String sequence,
+    required String item,
+    required String quantity,
+    required String price,
+    required int sequenceWidth,
+    required int itemWidth,
+    required int quantityWidth,
+    required int priceWidth,
+  }) {
+    return '${_fit(sequence, sequenceWidth)} ${_fit(item, itemWidth)} ${_fit(quantity, quantityWidth)} ${_fit(price, priceWidth)}';
+  }
+
+  String _fit(String value, int width) {
+    final clean = _normalizeSpaces(value);
+    if (clean.length >= width) return clean.substring(0, width);
+    return clean.padRight(width);
   }
 
   String _dateTime(DateTime value) {
@@ -329,6 +324,8 @@ class _LabelResolver {
 
   String get storeReceipt => _l('وصل المتجر', 'Store Receipt');
   String get orderNumber => _l('رقم الطلب', 'Order No');
+  String get time => _l('الوقت', 'Time');
+  String get date => _l('التاريخ', 'Date');
   String get referenceNumber => _l('الرقم المرجعي', 'Reference');
   String get orderTime => _l('وقت الطلب', 'Order Time');
   String get printedAt => _l('وقت الطباعة', 'Printed At');
@@ -349,7 +346,11 @@ class _LabelResolver {
   String get itemsHeader => _l('تفاصيل الأصناف', 'Items');
   String get noItems => _l('لا توجد أصناف', 'No items');
   String get item => _l('الصنف', 'Item');
+  String get sequence => _l('التسلسل', 'No.');
+  String get itemName => _l('اسم المادة', 'Item');
+  String get colorSize => _l('(اللون/القياس)', '(Color/Size)');
   String get quantity => _l('الكمية', 'Qty');
+  String get price => _l('السعر', 'Price');
   String get unitPrice => _l('سعر الوحدة', 'Unit Price');
   String get itemGross => _l('إجمالي قبل الخصم', 'Gross');
   String get itemDiscount => _l('خصم الصنف', 'Item Discount');
@@ -357,6 +358,7 @@ class _LabelResolver {
   String get itemNote => _l('ملاحظة الصنف', 'Item Note');
 
   String get subtotal => _l('الإجمالي الفرعي', 'Subtotal');
+  String get grossTotal => _l('السعر الإجمالي', 'Gross Total');
   String get productDiscounts => _l('خصومات العروض', 'Product Offers');
   String get couponDiscounts => _l('خصم الكوبون', 'Coupon Discount');
   String get discounts => _l('إجمالي الخصومات', 'Discounts');
@@ -365,6 +367,7 @@ class _LabelResolver {
   String get serviceFee => _l('أجور الخدمة', 'Service Fee');
   String get taxes => _l('الضرائب', 'Taxes');
   String get total => _l('الإجمالي النهائي', 'TOTAL');
+  String get netTotal => _l('صافي السعر', 'Net Total');
   String get totalProducts => _l('عدد الأصناف', 'Items Count');
   String get totalQuantity => _l('إجمالي الكمية', 'Total Qty');
   String get couponCode => _l('رمز الكوبون', 'Coupon');
@@ -388,4 +391,3 @@ class _LabelResolver {
   String get thanksLine =>
       _l('شكراً لاستخدامكم مسلكي', 'Thanks for choosing Maslaki');
 }
-

@@ -56,14 +56,20 @@ function parseOptionalJson(value) {
   }
 }
 
-function resolveProductUploadPayload(req, media = [], variantGroups = [], variants = []) {
+function resolveProductUploadPayload(
+  req,
+  media = [],
+  variantGroups = [],
+  variants = [],
+  primaryImageUrl = null
+) {
   const galleryUrls = (req.files?.galleryFiles || [])
     .map((file) => buildUploadedFileUrl(req, file))
     .filter(Boolean);
   const variantUrls = (req.files?.variantFiles || [])
     .map((file) => buildUploadedFileUrl(req, file))
     .filter(Boolean);
-  const resolvedMedia = (media || []).map((entry) => {
+  let resolvedMedia = (media || []).map((entry) => {
     const index = Number(entry?.uploadIndex);
     return Number.isInteger(index) && galleryUrls[index]
       ? { ...entry, imageUrl: galleryUrls[index] }
@@ -77,6 +83,20 @@ function resolveProductUploadPayload(req, media = [], variantGroups = [], varian
       resolvedMedia.push({ imageUrl, isPrimary: false, sortOrder: resolvedMedia.length, uploadIndex: index });
     }
   });
+  if (primaryImageUrl) {
+    resolvedMedia = resolvedMedia
+      .filter((entry) => String(entry?.imageUrl || "").trim() !== primaryImageUrl)
+      .map((entry) => ({ ...entry, isPrimary: false }));
+    resolvedMedia.unshift({
+      imageUrl: primaryImageUrl,
+      isPrimary: true,
+      sortOrder: 0,
+    });
+    resolvedMedia = resolvedMedia.map((entry, index) => ({
+      ...entry,
+      sortOrder: index,
+    }));
+  }
   const resolvedVariantGroups = (variantGroups || []).map((group) => {
     const options = Array.isArray(group?.options)
       ? group.options.map((option) => {
@@ -339,10 +359,20 @@ export async function createProduct(req, res, next) {
     const metadataJson = parseOptionalJson(
       req.body?.metadataJson ?? req.body?.metadata_json
     );
-    const uploads = resolveProductUploadPayload(req, media, variantGroups, variants);
+    const uploadedPrimaryImageUrl = buildUploadedFileUrl(
+      req,
+      req.files?.imageFile?.[0]
+    );
+    const uploads = resolveProductUploadPayload(
+      req,
+      media,
+      variantGroups,
+      variants,
+      uploadedPrimaryImageUrl
+    );
     const body = {
       ...req.body,
-      imageUrl: buildUploadedFileUrl(req, req.files?.imageFile?.[0]) || req.body?.imageUrl,
+      imageUrl: uploadedPrimaryImageUrl || req.body?.imageUrl,
       freeDelivery:
         req.body?.freeDelivery === undefined
           ? undefined
@@ -406,10 +436,20 @@ export async function updateProduct(req, res, next) {
     const metadataJson = parseOptionalJson(
       req.body?.metadataJson ?? req.body?.metadata_json
     );
-    const uploads = resolveProductUploadPayload(req, media, variantGroups, variants);
+    const uploadedPrimaryImageUrl = buildUploadedFileUrl(
+      req,
+      req.files?.imageFile?.[0]
+    );
+    const uploads = resolveProductUploadPayload(
+      req,
+      media,
+      variantGroups,
+      variants,
+      uploadedPrimaryImageUrl
+    );
     const body = {
       ...req.body,
-      imageUrl: buildUploadedFileUrl(req, req.files?.imageFile?.[0]) || req.body?.imageUrl,
+      imageUrl: uploadedPrimaryImageUrl || req.body?.imageUrl,
       freeDelivery:
         req.body?.freeDelivery === undefined
           ? undefined
