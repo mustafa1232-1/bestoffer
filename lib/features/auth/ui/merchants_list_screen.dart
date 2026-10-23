@@ -162,6 +162,7 @@ class _MerchantsListScreenState extends ConsumerState<MerchantsListScreen> {
             activityType: selectedActivityType,
             discoverySubcategory: selectedDiscoverySubcategory,
             department: widget.initialDepartment,
+            force: true,
           );
       await _loadDiscoveryForType(auth: auth, type: filterType);
       await _loadActivityFilters();
@@ -308,6 +309,7 @@ class _MerchantsListScreenState extends ConsumerState<MerchantsListScreen> {
             search: _serverSideSearch,
             activityType: selectedActivityType,
             discoverySubcategory: selectedDiscoverySubcategory,
+            force: true,
           ),
       _loadDiscoveryForType(auth: auth, type: filterType, force: true),
       _loadActivityFilters(force: true),
