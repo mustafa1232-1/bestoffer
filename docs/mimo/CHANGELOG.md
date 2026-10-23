@@ -1,5 +1,7 @@
 # Mimo change log
 
+- 2026-10-23 — Adversarial cycle 7 added a separately stored public-place gazetteer, OpenStreetMap/Overpass bulk sync, verified colloquial aliases, and a `search_places` tool covering areas, streets, schools, mosques, healthcare, shops, landmarks and transport stops. Search also merges live Maslaki stores/services and refuses weak invented matches. Added 20 place questions (480 total), including Iraqi wording, mixed English, voice transcripts and typos.
+
 - 2026-10-21 — Phase 0: inventoried frontend, backend, voice, screens/routes and real commerce data sources; recorded the first Flutter/backend baseline and open questions. No order, payment or pricing behavior changed.
 - 2026-10-21 — Baseline repair: offline Mimo turns are durably queued without a detached HTTP request; the next authenticated Mimo network operation flushes them. Repaired the proactive nudge test's authenticated-user fixture. Mimo Flutter tests 34/34, backend unit tests 55/55, focused analysis and web release build pass.
 - 2026-10-21 — Added Iraqi text normalization, eight-intent routing, 360 multilingual/dialect evaluation cases, deterministic IQD calculations, truthful checkout quoting, dialect-aware persona rules, and guarded voice completion/cancellation behavior. Offline evaluation remains 100% for intent/tool routing and 10/10 for deterministic calculation cases.

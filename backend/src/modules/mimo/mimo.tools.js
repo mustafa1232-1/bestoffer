@@ -4,6 +4,7 @@ import { ESCALATION_DOMAINS, diagnose, escalate, ticketsStatus } from "./mimo.su
 import { MEMORY_KEYS, allergenWords, forgetFact, rememberFact, statesPersonalFact } from "./mimo.memory.js";
 import { calculateMimoIqd } from "./mimo.math.js";
 import { rankMimoEntities } from "./mimo.entity-match.js";
+import { searchMimoPlaces } from "./mimo.places.js";
 
 /**
  * Mimo's tools. "Data" tools read real app data (stores, products, menus,
@@ -213,6 +214,15 @@ export const MIMO_TOOL_SCHEMAS = [
     ["query"]
   ),
   fn(
+    "search_places",
+    "Search Maslaki's verified place directory: areas, sectors, streets, schools, mosques, hospitals, clinics, shops, landmarks and common/official names. Returns real coordinates and sources; use it before answering where a place is or opening taxi.",
+    {
+      query: { type: "string" },
+      limit: { type: "integer", minimum: 1, maximum: 10 },
+    },
+    ["query"]
+  ),
+  fn(
     "store_info",
     "One store's practical details: open now, working hours, next opening, delivery time and fee, minimum order, rating.",
     { store_id: { type: "integer" } },
@@ -414,6 +424,8 @@ export function toolStatusLine(name, args = {}, lang = "ar") {
       return ar ? "أدوّر بالوظائف المتاحة..." : "Searching available jobs...";
     case "resolve_taxi_place":
       return ar ? "أتأكد من اسم المكان المحفوظ..." : "Checking your saved place...";
+    case "search_places":
+      return ar ? "أبحث بدليل المناطق والأماكن..." : "Searching the place directory...";
     case "store_info":
       return ar ? "أشوف أوقات الدوام والتوصيل..." : "Checking hours and delivery...";
     case "remember":
@@ -1193,6 +1205,20 @@ export function createMimoToolbox({
           };
         }),
         openSection: "taxi",
+      };
+    },
+
+    async search_places({ query, limit } = {}) {
+      const places = await searchMimoPlaces(str(query, 160), {
+        limit: clampInt(limit, 1, 10, 8),
+      });
+      return {
+        found: places.length > 0,
+        count: places.length,
+        places,
+        attribution: places.some((place) => place.source === "openstreetmap")
+          ? "© OpenStreetMap contributors (ODbL)"
+          : null,
       };
     },
 

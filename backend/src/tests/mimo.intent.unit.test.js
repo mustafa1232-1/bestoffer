@@ -81,3 +81,20 @@ test("provider-outage phrasing still routes cancellation, taxi and tracking corr
   }
 });
 
+test("place questions force the verified directory tool", () => {
+  for (const question of [
+    "وين جامع الرحمن؟",
+    "دورلي على مدرسة الامل",
+    "موقع مستشفى بسماية",
+    "اريد اروح لقطاع A7",
+    "وين شارع المدارس",
+  ]) {
+    const classified = classifyMimoIntent(question);
+    assert.equal(classified.intent, MIMO_INTENTS.APP_HELP, question);
+    assert.deepEqual(initialMimoToolChoice(question, classified), {
+      type: "function",
+      function: { name: "search_places" },
+    });
+  }
+});
+

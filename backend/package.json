@@ -73,6 +73,7 @@
     "mimo:eval": "node src/scripts/mimoEvalOffline.js",
     "mimo:eval:live": "node src/scripts/mimoEval.js",
     "mimo:audit:runtime": "node src/scripts/mimoRuntimeAudit.js",
+    "mimo:places:sync": "node src/scripts/syncMimoPlaces.js",
     "realtime:outbox:worker": "node src/scripts/realtimeOutboxWorker.js"
   },
   "keywords": [],

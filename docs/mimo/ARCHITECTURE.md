@@ -15,6 +15,12 @@ Catalog questions take a faster path before cache or model routing. `mimo.catalo
 
 Entity spelling is handled by `mimo.entity-match.js`, a model-independent Unicode-aware similarity layer. It ranks misspelled input against live names instead of maintaining a manual alias for every record. Product/category candidates cover the full active catalog and are invalidated immediately by owner create/update/delete operations. The same matcher expands service names/categories and live job titles/categories/companies/areas. Taxi place correction is restricted to the authenticated user's own saved places; it never uses another rider's address and never books or prices a ride.
 
+### Verified place directory
+
+Mimo's separate database also contains a public-place gazetteer in `mimo_ai.place`, with official Arabic/English names, common/old/short names, coordinates, category and source provenance. `npm run mimo:places:sync` bulk-imports named OpenStreetMap objects through Overpass for the configured `MIMO_PLACES_BBOX`; it does not use the public Nominatim endpoint for autocomplete or bulk scraping. Search merges these stored public places with Maslaki's live store and service directory, so merchant changes appear without a second manual copy.
+
+Common names learned later enter `mimo_ai.place_alias` as pending and are searchable only after verification. Mimo must show ambiguity rather than invent a coordinate, and private taxi saved places remain user-scoped outside this public directory. OpenStreetMap-derived results retain source metadata and require visible OpenStreetMap attribution in any map/result surface that displays them.
+
 ## Backend and model providers
 
 The router is mounted at `/api/mimo` and customer chat is protected by authentication, role checks and rate limits. The current worktree contains an availability-aware gateway for custom OpenAI-compatible, Groq, Mistral, Cerebras, Cloudflare, OpenRouter, NVIDIA, Hugging Face, Gemini, Anthropic and OpenAI providers. A provider is enabled only when its environment credential exists. Calls fail over sequentially, with circuit cooldown after errors; failover stops after visible text has streamed to avoid duplicated beginnings.

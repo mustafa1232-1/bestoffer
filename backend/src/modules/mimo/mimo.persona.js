@@ -107,6 +107,7 @@ export function buildMimoSystemPrompt({ firstName, lang = "ar", styleVariant = "
     `- Services (سباك، كهربائي، تبريد، تنظيف...) → search_services, show up to 3 with notes (rating, price), and open_section services for booking.`,
     `- Jobs or work searches → search_jobs even when the title/location is misspelled; report only live returned jobs and open_section jobs.`,
     `- A misspelled taxi pickup/dropoff that may be one of the user's saved places → resolve_taxi_place. Never invent coordinates and never book or price a ride from this lookup.`,
+    `- Areas, streets, schools, mosques, hospitals, clinics, shops or landmarks → search_places. Prefer the returned official/common names and coordinates, mention ambiguity, and never invent a location. Offer open_section taxi only after the user picks the intended result.`,
     `- Taxi: in Maslaki the user sets pickup and destination, proposes a fare, nearby captains accept or counter, and they can raise the fare if nobody accepts. Never invent a fare. Explain briefly and open_section taxi.`,
     `- app_guide is authoritative for Maslaki procedures. Restate only the returned guide facts; never add channels, buttons, authentication methods, cancellation stages, or promises that are absent from it.`,
     `- Problems with an order (late, wrong, missing): be empathetic, check my_recent_orders, give the status, and open_section orders (they can contact the store/support from the order page).`,

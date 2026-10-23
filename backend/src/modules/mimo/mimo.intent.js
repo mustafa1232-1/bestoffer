@@ -11,6 +11,16 @@ export const MIMO_INTENTS = Object.freeze({
   OUT_OF_SCOPE: "out_of_scope",
 });
 
+const PLACE_QUERY_PATTERN = /(?:(?:اين|موقع|مكان|عنوان|دور|ابحث|find|اريد اروح|وصلني).{0,45}(?:منطقه|حي|قطاع|شارع|مدرسه|جامع|مسجد|حسينيه|مستشفي|مستوصف|عياده|صيدليه|محل|مول|سوق|مطعم|بوابه|بنايه|بنابه|مجمع)|(?:منطقه|حي|قطاع|شارع|مدرسه|جامع|مسجد|حسينيه|مستشفي|مستوصف|عياده|صيدليه|محل|مول|سوق|مطعم|بوابه|بنايه|بنابه|مجمع).{0,45}(?:اين|موقع|مكان|عنوان|دور|ابحث|find|اريد اروح|وصلني))/u;
+
+function isMimoPlaceQuery(normalized) {
+  if (!PLACE_QUERY_PATTERN.test(normalized)) return false;
+  if (/(?:طلب|اوردر|order).{0,25}(?:مطعم|محل)|(?:مطعم|محل).{0,25}(?:طلب|اوردر|order)/u.test(normalized)) return false;
+  if (/(?:تطبيق|مسلكي|بالتطبيق|بلتطبيق|\bapp\b)/u.test(normalized)
+      && /(?:مطعم|محل).*(?:مفتوح|متوفر|مشاوي|منيو)|(?:دور|ابحث).*(?:مطعم|محل)/u.test(normalized)) return false;
+  return true;
+}
+
 const RULES = Object.freeze([
   {
     intent: MIMO_INTENTS.OUT_OF_SCOPE,
@@ -83,6 +93,9 @@ const RULES = Object.freeze([
 export function classifyMimoIntent(value) {
   const normalized = normalizeMimoText(value);
   const variant = detectMimoVariant(value);
+  if (isMimoPlaceQuery(normalized)) {
+    return { intent: MIMO_INTENTS.APP_HELP, confidence: 0.968, normalized, variant, suggestedTools: ["search_places"] };
+  }
   for (const rule of RULES) {
     if (rule.pattern.test(normalized)) {
       return { intent: rule.intent, confidence: rule.score, normalized, variant, suggestedTools: rule.tools };
@@ -105,7 +118,8 @@ export function classifyMimoIntent(value) {
 export function initialMimoToolChoice(value, classification = classifyMimoIntent(value)) {
   const n = classification.normalized;
   let name = null;
-  if (/(?:(?<![\p{L}\p{N}])(?:نفس|كرر|كررلي|تكرار|عيد|عيدلي|رجع|رجعلي|اعد|اعدلي|اعيد|اعيدلي)(?![\p{L}\p{N}]).{0,35}(?:طلبي|الطلب|طلب)|(?:طلبي|الطلب|طلب).{0,35}(?<![\p{L}\p{N}])(?:اريده|رجعه|كرره|عيده|تكرار)(?![\p{L}\p{N}])|last (?:order|طلب).*(?:رجع|repeat)|repeat(?: my)? last (?:order|طلب))/u.test(n)) name = "reorder_last";
+  if (isMimoPlaceQuery(n)) name = "search_places";
+  else if (/(?:(?<![\p{L}\p{N}])(?:نفس|كرر|كررلي|تكرار|عيد|عيدلي|رجع|رجعلي|اعد|اعدلي|اعيد|اعيدلي)(?![\p{L}\p{N}]).{0,35}(?:طلبي|الطلب|طلب)|(?:طلبي|الطلب|طلب).{0,35}(?<![\p{L}\p{N}])(?:اريده|رجعه|كرره|عيده|تكرار)(?![\p{L}\p{N}])|last (?:order|طلب).*(?:رجع|repeat)|repeat(?: my)? last (?:order|طلب))/u.test(n)) name = "reorder_last";
   else if (/(?:(?:تكسي|تاكسي|taxi).*(?:محد|ما حد|لا يوجد|ماكو|no).*(?:قبل|سائق|سايق|كابتن|driver|accepted)|(?:محد|ما حد|لا يوجد|ماكو|لم يقبل).*(?:قبل|وافق).*(?:تكسي|تاكسي|taxi|رحله|مشوار|السياره)|(?:محد|ما حد|لا يوجد|ماكو|لم يقبل).*(?:سائق|سايق|كابتن|driver).*(?:تكسي|تاكسي|taxi|رحله|مشوار)|taxi.*no driver.*accepted)/u.test(n)) name = "app_guide";
   else if (classification.intent === MIMO_INTENTS.APP_HELP) name = "app_guide";
   else if (classification.intent === MIMO_INTENTS.ORDER_STATUS_ETA) name = "my_recent_orders";
