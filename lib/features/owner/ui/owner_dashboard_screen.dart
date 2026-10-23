@@ -73,6 +73,51 @@ List<ProductModel> filterOwnerProductsByAvailability(
   }
 }
 
+String _normalizeOwnerProductSearch(String value) {
+  return value
+      .toLowerCase()
+      .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
+      .replaceAll(RegExp(r'[أإآٱ]'), 'ا')
+      .replaceAll('ى', 'ي')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ؤ', 'و')
+      .replaceAll('ئ', 'ي')
+      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
+      .trim();
+}
+
+List<ProductModel> searchOwnerProducts(
+  List<ProductModel> products,
+  String query,
+) {
+  final normalizedQuery = _normalizeOwnerProductSearch(query);
+  if (normalizedQuery.isEmpty) return products;
+
+  final terms = normalizedQuery.split(RegExp(r'\s+'));
+  return products
+      .where((product) {
+        final searchable = _normalizeOwnerProductSearch(
+          <String>[
+            product.name,
+            product.description ?? '',
+            product.categoryName ?? '',
+            product.id.toString(),
+            ...product.attributes.expand(
+              (attribute) => <String>[
+                attribute.code,
+                attribute.labelAr ?? '',
+                attribute.labelEn ?? '',
+                attribute.valueText,
+                attribute.valueUnit ?? '',
+              ],
+            ),
+          ].join(' '),
+        );
+        return terms.every(searchable.contains);
+      })
+      .toList(growable: false);
+}
+
 enum OwnerDashboardTab { dashboard, profile, store, orders, catalog }
 
 enum _OwnerTab { dashboard, profile, store, orders, catalog }
@@ -115,6 +160,8 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
   OwnerProductAvailabilityFilter _productAvailabilityFilter =
       OwnerProductAvailabilityFilter.all;
   bool _productGridView = false;
+  final _productSearchCtrl = TextEditingController();
+  String _productSearchQuery = '';
 
   String merchantType = 'restaurant';
   bool isOpen = true;
@@ -175,6 +222,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
     deliveryEtaMaxCtrl.dispose();
     deliveryFeeCtrl.dispose();
     minimumOrderCtrl.dispose();
+    _productSearchCtrl.dispose();
     _ownerController.stopLiveOrders();
     _stopPendingOrderAlerts();
     super.dispose();
@@ -1035,9 +1083,12 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
     final auth = ref.watch(authControllerProvider);
     String lt(String ar, String en) => context.localizedText(ar: ar, en: en);
     final merchant = ownerState.merchant;
-    final catalogProducts = filterOwnerProductsByAvailability(
-      ownerState.products,
-      _productAvailabilityFilter,
+    final catalogProducts = searchOwnerProducts(
+      filterOwnerProductsByAvailability(
+        ownerState.products,
+        _productAvailabilityFilter,
+      ),
+      _productSearchQuery,
     );
     final drawerItems = <AppUserDrawerItem>[
       AppUserDrawerItem(
@@ -1668,6 +1719,29 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                   ),
                 if (activeTab == _OwnerTab.catalog) const SizedBox(height: 14),
                 if (activeTab == _OwnerTab.catalog)
+                  TextField(
+                    controller: _productSearchCtrl,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (value) =>
+                        setState(() => _productSearchQuery = value),
+                    decoration: InputDecoration(
+                      hintText: 'ابحث باسم المنتج أو القسم أو رقم المنتج',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _productSearchQuery.trim().isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'مسح البحث',
+                              onPressed: () {
+                                _productSearchCtrl.clear();
+                                setState(() => _productSearchQuery = '');
+                              },
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                if (activeTab == _OwnerTab.catalog) const SizedBox(height: 10),
+                if (activeTab == _OwnerTab.catalog)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Wrap(
@@ -1810,9 +1884,13 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                   _SectionCard(
                     title: 'إدارة المنتجات',
                     child: catalogProducts.isEmpty
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 20),
-                            child: Text('لا توجد منتجات بعد'),
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            child: Text(
+                              _productSearchQuery.trim().isEmpty
+                                  ? 'لا توجد منتجات بعد'
+                                  : 'لا توجد منتجات مطابقة للبحث',
+                            ),
                           )
                         : _OwnerProductsLazyList(
                             products: catalogProducts,
