@@ -2,7 +2,10 @@
 import { ensureMimoStore, closeMimoStore, mq } from "../config/mimo-db.js";
 import { upsertMimoPlaces } from "../modules/mimo/mimo.places.js";
 
-const endpoint = String(process.env.MIMO_OVERPASS_URL || "https://overpass-api.de/api/interpreter").trim();
+const configuredEndpoint = String(process.env.MIMO_OVERPASS_URL || "").trim();
+const endpoints = configuredEndpoint
+  ? [configuredEndpoint]
+  : ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 const presetArg = process.argv.find((value) => value.startsWith("--preset="))?.split("=")[1];
 const preset = String(presetArg || process.env.MIMO_PLACES_PRESET || "bismayah").trim().toLowerCase();
 const PRESET_BOXES = Object.freeze({
@@ -89,6 +92,30 @@ function mapElement(element) {
 
 const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
+async function fetchOverpass(bbox) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const endpoint = endpoints[attempt % endpoints.length];
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded;charset=UTF-8",
+          "user-agent": "Maslaki-Mimo-Places/1.1 (support@maslaki.app)",
+        },
+        body: new URLSearchParams({ data: overpassQueryFor(bbox) }),
+        signal: AbortSignal.timeout(150_000),
+      });
+      if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
+      return response.json();
+    } catch (error) {
+      lastError = error;
+      if (attempt < 3) await wait(3_000 * (attempt + 1));
+    }
+  }
+  throw lastError || new Error("OVERPASS_UNAVAILABLE");
+}
+
 async function syncBox(bbox, index) {
   const scope = `${baseScope}:${index + 1}/${boxes.length}:${bbox}`;
   const run = await mq(
@@ -98,17 +125,7 @@ async function syncBox(bbox, index) {
   );
   const runId = Number(run.rows[0].id);
   try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "content-type": "application/x-www-form-urlencoded;charset=UTF-8",
-        "user-agent": "Maslaki-Mimo-Places/1.1 (support@maslaki.app)",
-      },
-      body: new URLSearchParams({ data: overpassQueryFor(bbox) }),
-      signal: AbortSignal.timeout(150_000),
-    });
-    if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
-    const payload = await response.json();
+    const payload = await fetchOverpass(bbox);
     const places = (payload.elements || []).map(mapElement).filter(Boolean);
     const imported = await upsertMimoPlaces(places);
     await mq(
