@@ -3,10 +3,26 @@ import { ensureMimoStore, closeMimoStore, mq } from "../config/mimo-db.js";
 import { upsertMimoPlaces } from "../modules/mimo/mimo.places.js";
 
 const endpoint = String(process.env.MIMO_OVERPASS_URL || "https://overpass-api.de/api/interpreter").trim();
-const bbox = String(process.env.MIMO_PLACES_BBOX || "33.10,44.50,33.30,44.78").trim();
-const scope = String(process.env.MIMO_PLACES_SCOPE || `bismayah:${bbox}`).trim();
+const presetArg = process.argv.find((value) => value.startsWith("--preset="))?.split("=")[1];
+const preset = String(presetArg || process.env.MIMO_PLACES_PRESET || "bismayah").trim().toLowerCase();
+const PRESET_BOXES = Object.freeze({
+  bismayah: ["33.10,44.50,33.30,44.78"],
+  // Baghdad metro, tiled to keep each Overpass response bounded and retryable.
+  baghdad: [
+    "33.10,44.10,33.22,44.25", "33.10,44.25,33.22,44.40", "33.10,44.40,33.22,44.55", "33.10,44.55,33.22,44.70",
+    "33.22,44.10,33.34,44.25", "33.22,44.25,33.34,44.40", "33.22,44.40,33.34,44.55", "33.22,44.55,33.34,44.70",
+    "33.34,44.10,33.46,44.25", "33.34,44.25,33.46,44.40", "33.34,44.40,33.46,44.55", "33.34,44.55,33.46,44.70",
+    "33.46,44.10,33.58,44.25", "33.46,44.25,33.58,44.40", "33.46,44.40,33.58,44.55", "33.46,44.55,33.58,44.70",
+  ],
+});
+const requestedBoxes = String(process.env.MIMO_PLACES_BBOX || "").trim();
+const boxes = requestedBoxes
+  ? requestedBoxes.split("|").map((value) => value.trim()).filter(Boolean)
+  : (PRESET_BOXES[preset] || PRESET_BOXES.bismayah);
+if (!PRESET_BOXES[preset] && !requestedBoxes) throw new Error(`UNKNOWN_PLACES_PRESET:${preset}`);
+const baseScope = String(process.env.MIMO_PLACES_SCOPE || preset).trim();
 
-const overpassQuery = `[out:json][timeout:120];
+const overpassQueryFor = (bbox) => `[out:json][timeout:120];
 (
   nwr["name"](${bbox});
   nwr["official_name"](${bbox});
@@ -29,7 +45,7 @@ function kindOf(tags = {}) {
   if (tags.highway) return tags.highway === "bus_stop" ? "transport_stop" : "street";
   if (tags.shop) return "shop";
   if (tags.healthcare || ["hospital", "clinic", "pharmacy", "doctors", "dentist"].includes(tags.amenity)) return "healthcare";
-  if (["school", "kindergarten", "college", "university", "library"].includes(tags.amenity)) return "education";
+  if (["school", "kindergarten", "college", "university", "library"].includes(tags.amenity)) return `education:${tags.amenity}`;
   if (tags.amenity === "place_of_worship") return tags.religion === "muslim" ? "mosque" : "place_of_worship";
   if (tags.amenity) return `amenity:${tags.amenity}`;
   if (tags.public_transport) return "transport_stop";
@@ -46,7 +62,7 @@ function mapElement(element) {
   const name = tags["name:ar"] || tags.name || tags.official_name || tags["name:en"];
   if (!name || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
   const aliases = [...new Set([
-    tags.name, tags["name:ar"], tags["name:en"], tags.official_name,
+    tags.name, tags["name:ar"], tags["name:en"], tags["name:ku"], tags["name:ckb"], tags.official_name,
     ...splitNames(tags.alt_name), ...splitNames(tags.loc_name),
     ...splitNames(tags.short_name), ...splitNames(tags.old_name), tags.ref,
   ].map((value) => String(value || "").trim()).filter(Boolean))];
@@ -71,8 +87,10 @@ function mapElement(element) {
   };
 }
 
-async function main() {
-  await ensureMimoStore();
+const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+async function syncBox(bbox, index) {
+  const scope = `${baseScope}:${index + 1}/${boxes.length}:${bbox}`;
   const run = await mq(
     `INSERT INTO mimo_ai.place_sync_run (source, scope, status)
      VALUES ('openstreetmap', $1, 'running') RETURNING id`,
@@ -84,9 +102,9 @@ async function main() {
       method: "POST",
       headers: {
         "content-type": "application/x-www-form-urlencoded;charset=UTF-8",
-        "user-agent": "Maslaki-Mimo-Places/1.0 (support@maslaki.app)",
+        "user-agent": "Maslaki-Mimo-Places/1.1 (support@maslaki.app)",
       },
-      body: new URLSearchParams({ data: overpassQuery }),
+      body: new URLSearchParams({ data: overpassQueryFor(bbox) }),
       signal: AbortSignal.timeout(150_000),
     });
     if (!response.ok) throw new Error(`OVERPASS_HTTP_${response.status}`);
@@ -100,6 +118,7 @@ async function main() {
       [runId, imported],
     );
     console.log(JSON.stringify({ status: "complete", scope, imported }));
+    return imported;
   } catch (error) {
     await mq(
       `UPDATE mimo_ai.place_sync_run
@@ -109,6 +128,16 @@ async function main() {
     ).catch(() => {});
     throw error;
   }
+}
+
+async function main() {
+  await ensureMimoStore();
+  let imported = 0;
+  for (let index = 0; index < boxes.length; index += 1) {
+    imported += await syncBox(boxes[index], index);
+    if (index + 1 < boxes.length) await wait(1_500);
+  }
+  console.log(JSON.stringify({ status: "complete", preset, boxes: boxes.length, imported }));
 }
 
 main().finally(() => closeMimoStore()).catch((error) => {

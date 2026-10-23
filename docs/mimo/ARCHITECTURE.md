@@ -19,6 +19,8 @@ Entity spelling is handled by `mimo.entity-match.js`, a model-independent Unicod
 
 Mimo's separate database also contains a public-place gazetteer in `mimo_ai.place`, with official Arabic/English names, common/old/short names, coordinates, category and source provenance. `npm run mimo:places:sync` bulk-imports named OpenStreetMap objects through Overpass for the configured `MIMO_PLACES_BBOX`; it does not use the public Nominatim endpoint for autocomplete or bulk scraping. Search merges these stored public places with Maslaki's live store and service directory, so merchant changes appear without a second manual copy.
 
+`npm run mimo:places:sync:baghdad` covers the Baghdad metropolitan area from 33.10–33.58 north and 44.10–44.70 east in 16 sequential tiles. Tiling bounds response size, records success/failure independently for each tile, and makes a partial retry possible without treating a timed-out capital-wide query as complete.
+
 Common names learned later enter `mimo_ai.place_alias` as pending and are searchable only after verification. Mimo must show ambiguity rather than invent a coordinate, and private taxi saved places remain user-scoped outside this public directory. OpenStreetMap-derived results retain source metadata and require visible OpenStreetMap attribution in any map/result surface that displays them.
 
 ## Backend and model providers

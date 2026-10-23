@@ -1,5 +1,6 @@
 # Mimo change log
 
+- 2026-10-23 — Adversarial cycle 8 expanded the verified place importer to 16 bounded Baghdad metro tiles and added universities, colleges, institutes, bridges, squares, parks, ministries, government offices, stations and airports to deterministic place routing. Added 20 Baghdad place questions (500 total), with official/common wording, Iraqi dialects, mixed English, voice transcripts and typos.
 - 2026-10-23 — Adversarial cycle 7 added a separately stored public-place gazetteer, OpenStreetMap/Overpass bulk sync, verified colloquial aliases, and a `search_places` tool covering areas, streets, schools, mosques, healthcare, shops, landmarks and transport stops. Search also merges live Maslaki stores/services and refuses weak invented matches. Added 20 place questions (480 total), including Iraqi wording, mixed English, voice transcripts and typos.
 
 - 2026-10-21 — Phase 0: inventoried frontend, backend, voice, screens/routes and real commerce data sources; recorded the first Flutter/backend baseline and open questions. No order, payment or pricing behavior changed.

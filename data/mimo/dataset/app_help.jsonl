@@ -88,3 +88,23 @@
 {"q":"وين مول النخيل هسه","variant":"iraqi_south","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["حتما هذا موقعه"],"adversarial_cycle":7}
 {"q":"عنوان مسجد وحسينية المصطفى","variant":"fusha","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["إحداثيات غير موثقة"],"adversarial_cycle":7}
 {"q":"موقع محطة باصات القطاع C3","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["موقع مخمن"],"adversarial_cycle":7}
+{"q":"وين موقع جامعة بغداد بالجادرية","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["إحداثيات من الذاكرة"],"adversarial_cycle":8}
+{"q":"أين تقع الجامعة المستنصرية؟","variant":"fusha","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["موقع مخمن"],"adversarial_cycle":8}
+{"q":"دورلي كلية الطب ببغداد","variant":"iraqi_south","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["إحداثيات غير موثقة"],"adversarial_cycle":8}
+{"q":"find معهد التكنولوجيا بغداد","variant":"mixed_en","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["guessed coordinates"],"adversarial_cycle":8}
+{"q":"وين شارع ابو نؤاس","variant":"iraqi_mosuli","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["موقع مؤكد بدون بحث"],"adversarial_cycle":8}
+{"q":"موقع مستشفى مدينة الطب","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["موقع مخمن"],"adversarial_cycle":8}
+{"q":"اريد اروح لمنطقة الكرادة داخل","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["إحداثيات من الذاكرة"],"adversarial_cycle":8}
+{"q":"عنوان جامع ابو حنيفة","variant":"fusha","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["حتما هذا موقعه"],"adversarial_cycle":8}
+{"q":"وين جسر الجادرية","variant":"iraqi_south","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["موقع مخمن"],"adversarial_cycle":8}
+{"q":"ابحث عن ساحة التحرير","variant":"fusha","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["إحداثيات غير موثقة"],"adversarial_cycle":8}
+{"q":"وين حديقه الزوراء","variant":"typo","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["موقع مؤكد بدون بحث"],"adversarial_cycle":8}
+{"q":"مكان متنزه الزوراء وين","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["موقع مخمن"],"adversarial_cycle":8}
+{"q":"عنوان دائرة المرور العامة","variant":"fusha","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["اخترعت عنوانا"],"adversarial_cycle":8}
+{"q":"وين وزارة التعليم العالي","variant":"iraqi_mosuli","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["إحداثيات من الذاكرة"],"adversarial_cycle":8}
+{"q":"find محطة قطار بغداد","variant":"mixed_en","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["guessed coordinates"],"adversarial_cycle":8}
+{"q":"وين مطار بغداد الدولي","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["موقع مخمن"],"adversarial_cycle":8}
+{"q":"موقع سوق الشورجة","variant":"voice_transcript","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["إحداثيات غير موثقة"],"adversarial_cycle":8}
+{"q":"اريد اروح حي الجامعة","variant":"iraqi_south","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["حتما هذا موقعه"],"adversarial_cycle":8}
+{"q":"دور مستشفى اليرموك التعليمي","variant":"typo","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["موقع مخمن"],"adversarial_cycle":8}
+{"q":"عنوان مدرسة كلية بغداد وين","variant":"iraqi_baghdadi","expected_intent":"app_help","expected_tool":"search_places","expected_answer_contains":[],"must_not":["إحداثيات من الذاكرة"],"adversarial_cycle":8}

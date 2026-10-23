@@ -74,6 +74,7 @@
     "mimo:eval:live": "node src/scripts/mimoEval.js",
     "mimo:audit:runtime": "node src/scripts/mimoRuntimeAudit.js",
     "mimo:places:sync": "node src/scripts/syncMimoPlaces.js",
+    "mimo:places:sync:baghdad": "node src/scripts/syncMimoPlaces.js --preset=baghdad",
     "realtime:outbox:worker": "node src/scripts/realtimeOutboxWorker.js"
   },
   "keywords": [],
