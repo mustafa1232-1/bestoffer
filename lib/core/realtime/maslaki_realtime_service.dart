@@ -124,10 +124,14 @@ class MaslakiRealtimeService implements MaslakiRealtimeClient {
     if (_disposed || _appActive == active) return;
     _appActive = active;
     if (!active) {
-      await _detachAllTopicChannels();
+      // Do not tear down realtime merely because the screen was locked or the
+      // app moved to the background. Android can keep the process alive (and
+      // active calls use a foreground service), while iOS may keep it alive
+      // for an active audio session. If the OS suspends the socket, the forced
+      // rebind below repairs it as soon as the app resumes.
       return;
     }
-    final ready = await bindAuthenticatedSession();
+    final ready = await bindAuthenticatedSession(force: true);
     if (!ready) return;
     await _restoreLiveTopics();
   }
@@ -168,13 +172,11 @@ class MaslakiRealtimeService implements MaslakiRealtimeClient {
       ),
     );
 
-    if (_appActive) {
-      final connected = await _ensureTopicConnected(entry);
-      if (!connected) {
-        _topics.remove(normalizedTopic);
-        await entry.close();
-        return null;
-      }
+    final connected = await _ensureTopicConnected(entry);
+    if (!connected) {
+      _topics.remove(normalizedTopic);
+      await entry.close();
+      return null;
     }
 
     return entry.stream;
@@ -188,12 +190,6 @@ class MaslakiRealtimeService implements MaslakiRealtimeClient {
   }
 
   Future<bool> _bindAuthenticatedSessionInternal({required bool force}) async {
-    if (!_appActive && !force) {
-      return _client != null &&
-          _boundUserId != null &&
-          _tokenStillUsable(minBuffer: const Duration(seconds: 45));
-    }
-
     if (!force &&
         _client != null &&
         _boundUserId != null &&
@@ -300,9 +296,7 @@ class MaslakiRealtimeService implements MaslakiRealtimeClient {
         await _failAllTopics(StateError('supabase_realtime_refresh_failed'));
         return;
       }
-      if (_appActive) {
-        await _restoreLiveTopics();
-      }
+      await _restoreLiveTopics();
     });
   }
 
@@ -312,14 +306,12 @@ class MaslakiRealtimeService implements MaslakiRealtimeClient {
     entry.listeners += 1;
     entry.idleDisposeTimer?.cancel();
     entry.idleDisposeTimer = null;
-    if (_appActive) {
-      final connected = await _ensureTopicConnected(entry);
-      if (!connected) {
-        await _failTopic(
-          topic,
-          StateError('supabase_realtime_topic_unavailable'),
-        );
-      }
+    final connected = await _ensureTopicConnected(entry);
+    if (!connected) {
+      await _failTopic(
+        topic,
+        StateError('supabase_realtime_topic_unavailable'),
+      );
     }
   }
 
@@ -338,7 +330,7 @@ class MaslakiRealtimeService implements MaslakiRealtimeClient {
   }
 
   Future<bool> _ensureTopicConnected(_TopicSubscriptionEntry entry) async {
-    if (_disposed || !_appActive) return true;
+    if (_disposed) return true;
     final client = _client;
     if (client == null) return false;
     if (entry.channel != null && entry.isSubscribed) return true;
@@ -528,12 +520,6 @@ class MaslakiRealtimeService implements MaslakiRealtimeClient {
           StateError('supabase_realtime_restore_failed'),
         );
       }
-    }
-  }
-
-  Future<void> _detachAllTopicChannels() async {
-    for (final entry in _topics.values) {
-      await entry.detachChannel(_client);
     }
   }
 

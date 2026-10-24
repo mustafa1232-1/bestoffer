@@ -232,6 +232,82 @@ class IncomingCallService {
     }
   }
 
+  /// Registers an outgoing social call with the operating system. On Android
+  /// this also owns the phone-call/microphone foreground service; on iOS it
+  /// gives CallKit control of the audio session while the screen is locked.
+  static Future<bool> startOutgoing({
+    required int threadId,
+    required int sessionId,
+    String? remoteDisplayName,
+    bool english = false,
+  }) async {
+    if (!supported || sessionId <= 0) return false;
+    final name = (remoteDisplayName ?? '').trim();
+    final callUuid = callUuidForSession(sessionId);
+    try {
+      await FlutterCallkitIncoming.startCall(
+        CallKitParams(
+          id: callUuid,
+          nameCaller: name.isEmpty
+              ? (english ? 'Maslaki user' : 'مستخدم مسلكي')
+              : name,
+          appName: english ? 'Maslaki' : 'مسلكي',
+          handle: english ? 'Maslaki voice call' : 'مكالمة صوتية - مسلكي',
+          type: 0,
+          extra: <String, dynamic>{
+            'threadId': threadId,
+            'sessionId': sessionId,
+            if (name.isNotEmpty) 'callerName': name,
+          },
+          callingNotification: NotificationParams(
+            showNotification: true,
+            isShowCallback: true,
+            subtitle: english ? 'Calling…' : 'جارٍ الاتصال…',
+            callbackText: english ? 'Hang up' : 'إنهاء',
+          ),
+          android: const AndroidParams(
+            isCustomNotification: true,
+            isShowLogo: false,
+            isShowCallID: false,
+            isImportant: true,
+            backgroundColor: '#0F1B2D',
+            actionColor: '#E53935',
+            textColor: '#FFFFFF',
+          ),
+          ios: const IOSParams(
+            handleType: 'generic',
+            supportsVideo: false,
+            maximumCallGroups: 1,
+            maximumCallsPerCallGroup: 1,
+            supportsDTMF: false,
+            supportsHolding: false,
+            supportsGrouping: false,
+            supportsUngrouping: false,
+            includesCallsInRecents: true,
+            configureAudioSession: true,
+            audioSessionMode: 'voiceChat',
+            audioSessionActive: true,
+          ),
+        ),
+      );
+      return true;
+    } catch (error) {
+      debugPrint('[calls] startCall failed: $error');
+      return false;
+    }
+  }
+
+  static Future<void> setConnectedForSession(int? sessionId) async {
+    if (!supported || sessionId == null || sessionId <= 0) return;
+    try {
+      await FlutterCallkitIncoming.setCallConnected(
+        callUuidForSession(sessionId),
+      );
+    } catch (error) {
+      debugPrint('[calls] setCallConnected failed: $error');
+    }
+  }
+
   /// Stops ringing / clears the native call UI for [callUuid].
   static Future<void> endCall(String callUuid) async {
     if (!supported || callUuid.trim().isEmpty) return;

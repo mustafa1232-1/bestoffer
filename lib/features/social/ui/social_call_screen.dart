@@ -9,6 +9,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/calls/call_tone_service.dart';
+import '../../../core/calls/incoming_call_service.dart';
 import '../../../core/calls/rtc_call_support.dart';
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/i18n/locale_text.dart';
@@ -120,6 +121,8 @@ class _SocialCallScreenState extends ConsumerState<SocialCallScreen>
   bool _disposed = false;
   bool _remoteDescriptionSet = false;
   bool _callEnded = false;
+  bool _nativeCallRegistered = false;
+  bool _nativeCallConnected = false;
   bool _stateSyncInFlight = false;
   Future<void>? _stateWork;
   int _reconnectAttempt = 0;
@@ -173,6 +176,7 @@ class _SocialCallScreenState extends ConsumerState<SocialCallScreen>
     _legacyOfferTimer?.cancel();
     _voiceReconnectTimer?.cancel();
     unawaited(_disposeRtc());
+    unawaited(_endNativeCall());
     super.dispose();
   }
 
@@ -206,6 +210,7 @@ class _SocialCallScreenState extends ConsumerState<SocialCallScreen>
           _sessionId = _asInt(session['id']);
           _readSession(session);
         }
+        await _registerNativeCallIfNeeded();
         if (_disposed || _callEnded) {
           if (_sessionId != null) {
             await api.sendThreadCallSignal(
@@ -945,6 +950,7 @@ class _SocialCallScreenState extends ConsumerState<SocialCallScreen>
     _stopRinging();
     _setStatus(_l10n.socialCallEnded, tone: _SocialCallStatusTone.info);
     await _disposeRtc();
+    await _endNativeCall();
     await _closeScreen();
   }
 
@@ -958,6 +964,7 @@ class _SocialCallScreenState extends ConsumerState<SocialCallScreen>
     // Stop local capture immediately, even when the signaling network is slow.
     // The session-scoped signal also ends the server session and informs peers.
     await _disposeRtc();
+    await _endNativeCall();
     if (_sessionId != null) {
       try {
         await _sendSignal(
@@ -1165,6 +1172,11 @@ class _SocialCallScreenState extends ConsumerState<SocialCallScreen>
           );
         }),
       );
+      if (_voiceTransport == 'livekit' && !_voice.connected) {
+        unawaited(_connectLiveKit());
+      } else if (_voiceTransport != 'livekit' && !_inCall) {
+        _scheduleIceRecover(force: true);
+      }
     }
   }
 
@@ -1173,6 +1185,7 @@ class _SocialCallScreenState extends ConsumerState<SocialCallScreen>
     _voiceReconnectTimer?.cancel();
     _voiceReconnectAttempt = 0;
     _stopRinging();
+    unawaited(_markNativeCallConnected());
     unawaited(_applyAudioRoute().catchError((_) {}));
     if (mounted) {
       setState(() {
@@ -1182,6 +1195,37 @@ class _SocialCallScreenState extends ConsumerState<SocialCallScreen>
         _statusTone = _SocialCallStatusTone.success;
       });
     }
+  }
+
+  Future<void> _registerNativeCallIfNeeded() async {
+    final sessionId = _sessionId;
+    if (_nativeCallRegistered || sessionId == null || sessionId <= 0) return;
+    if (_isCaller) {
+      _nativeCallRegistered = await IncomingCallService.startOutgoing(
+        threadId: widget.threadId,
+        sessionId: sessionId,
+        remoteDisplayName: widget.remoteDisplayName,
+      );
+    } else {
+      // Incoming calls are registered by the push/CallKit path before this
+      // screen opens. Keep the deterministic session UUID for cleanup.
+      _nativeCallRegistered = IncomingCallService.supported;
+    }
+  }
+
+  Future<void> _markNativeCallConnected() async {
+    if (_nativeCallConnected) return;
+    await _registerNativeCallIfNeeded();
+    if (!_nativeCallRegistered) return;
+    await IncomingCallService.setConnectedForSession(_sessionId);
+    _nativeCallConnected = true;
+  }
+
+  Future<void> _endNativeCall() async {
+    if (!_nativeCallRegistered) return;
+    _nativeCallRegistered = false;
+    _nativeCallConnected = false;
+    await IncomingCallService.endCallForSession(_sessionId);
   }
 
   void _setStatus(

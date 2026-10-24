@@ -582,6 +582,22 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
           unawaited(
             IncomingCallService.declineWithToken(call?.callActionToken),
           );
+        case CallEventActionCallEnded(:final callKitParams):
+          final call = CallKitCallRef.fromParams(callKitParams);
+          if (call == null) return;
+          // The user can hang up from the Android ongoing-call notification or
+          // iOS CallKit while Flutter is backgrounded. Mirror that native
+          // action to the server so the peer ends immediately as well.
+          unawaited(
+            ref
+                .read(socialCallApiProvider)
+                .sendThreadCallSignal(
+                  threadId: call.threadId,
+                  sessionId: call.sessionId,
+                  signalType: 'hangup',
+                )
+                .catchError((_) => <String, dynamic>{}),
+          );
         default:
           break;
       }
