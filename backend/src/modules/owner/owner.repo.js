@@ -1847,8 +1847,9 @@ export async function listActiveMerchantNotificationRecipients({
     });
 }
 
-export async function markOrderedProductUnavailable(
-  ownerUserId,
+async function markScopedOrderedProductUnavailable(
+  scopeColumn,
+  scopeValue,
   orderId,
   productId,
   dto = {}
@@ -1870,10 +1871,10 @@ export async function markOrderedProductUnavailable(
        JOIN merchant m
          ON m.id = o.merchant_id
        WHERE o.id = $1
-         AND m.owner_user_id = $2
+         AND ${scopeColumn} = $2
        LIMIT 1
        FOR UPDATE OF o`,
-      [Number(orderId), Number(ownerUserId)]
+      [Number(orderId), Number(scopeValue)]
     );
 
     const order = orderResult.rows[0];
@@ -2019,4 +2020,34 @@ export async function markOrderedProductUnavailable(
   } finally {
     client.release();
   }
+}
+
+export async function markOrderedProductUnavailable(
+  ownerUserId,
+  orderId,
+  productId,
+  dto = {},
+) {
+  return markScopedOrderedProductUnavailable(
+    "m.owner_user_id",
+    ownerUserId,
+    orderId,
+    productId,
+    dto,
+  );
+}
+
+export async function markAdminOrderedProductUnavailable(
+  merchantId,
+  orderId,
+  productId,
+  dto = {},
+) {
+  return markScopedOrderedProductUnavailable(
+    "m.id",
+    merchantId,
+    orderId,
+    productId,
+    dto,
+  );
 }

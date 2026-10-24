@@ -606,6 +606,25 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             group: groupDeliveryTaxi,
             onTap: (_) => _openPage(const MonitoringTaxiRidesScreen()),
           ),
+        if (canPermission('orders.modify'))
+          AppUserDrawerItem(
+            icon: Icons.storefront_rounded,
+            label: navText(
+              ar: 'إدارة المتاجر والموافقة على الطلبات',
+              en: 'Store management and order approvals',
+            ),
+            subtitle: navText(
+              ar: 'قبول الطلبات وتوفر المواد وتعيين الدلفري ومتابعة التنفيذ',
+              en: 'Approve orders, manage item availability, assign couriers, and follow fulfilment',
+            ),
+            group: groupOrders,
+            onTap: (_) => _openPage(
+              const AdminOrdersOverviewScreen(
+                initialStatus: 'in_progress',
+                initialTitle: 'إدارة المتاجر والموافقة على الطلبات',
+              ),
+            ),
+          ),
         if (canPermission('orders.read'))
           AppUserDrawerItem(
             icon: Icons.receipt_long_rounded,
@@ -728,25 +747,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             subtitle: l10n.adminDashboardAllOrdersHint,
             group: groupOrders,
             onTap: (_) => _openPage(const AdminOrdersOverviewScreen()),
-          ),
-        if (canPermission('orders.modify'))
-          AppUserDrawerItem(
-            icon: Icons.storefront_rounded,
-            label: navText(
-              ar: 'تشغيل طلبات المتاجر',
-              en: 'Merchant order operations',
-            ),
-            subtitle: navText(
-              ar: 'اعتماد وتجهيز وتعيين الدلفري ومتابعة طلبات كل متجر',
-              en: 'Approve, prepare, assign couriers, and operate every store order',
-            ),
-            group: groupOrders,
-            onTap: (_) => _openPage(
-              const AdminOrdersOverviewScreen(
-                initialStatus: 'in_progress',
-                initialTitle: 'تشغيل طلبات المتاجر',
-              ),
-            ),
           ),
         if (canAny(const [
           'merchants.approve',

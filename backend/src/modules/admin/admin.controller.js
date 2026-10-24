@@ -362,6 +362,30 @@ export async function adminUpdateMerchantOrderStatus(req, res, next) {
   }
 }
 
+export async function adminUpdateOrderedProductAvailability(req, res, next) {
+  try {
+    if (typeof req.body?.isAvailable !== "boolean") {
+      return res
+        .status(400)
+        .json({ message: "VALIDATION_ERROR", fields: ["isAvailable"] });
+    }
+    const out = await service.updateAdminOrderedProductAvailability(
+      req.params.merchantId,
+      req.params.orderId,
+      req.params.productId,
+      req.body.isAvailable,
+      {
+        userId: req.userId,
+        role: req.userRole,
+        isSuperAdmin: req.userIsSuperAdmin === true,
+      },
+    );
+    res.json(out);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function pendingMerchants(req, res, next) {
   try {
     const out = await service.getPendingMerchants();

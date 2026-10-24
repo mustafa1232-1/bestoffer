@@ -19,8 +19,10 @@ import * as ordersRepo from "../orders/orders.repo.js";
 import { invalidateOrderListCacheForUser } from "../orders/orders.service.js";
 import * as taxiService from "../taxi/taxi.service.js";
 import * as ownerService from "../owner/owner.service.js";
+import * as ownerRepo from "../owner/owner.repo.js";
 import * as adminRepo from "./admin.repo.js";
 import * as merchantsRepo from "../merchants/merchants.repo.js";
+import { invalidateMerchantCatalogCache } from "../merchants/merchants.repo.js";
 import * as couponsService from "../coupons/coupons.service.js";
 import {
   resolveEffectivePermissions,
@@ -1461,6 +1463,111 @@ export async function updateAdminMerchantOrderStatus(
   });
 
   return { order: updated };
+}
+
+export async function updateAdminOrderedProductAvailability(
+  merchantId,
+  orderId,
+  productId,
+  isAvailable,
+  actor = {},
+) {
+  const safeMerchantId = Number(merchantId);
+  const safeOrderId = Number(orderId);
+  const safeProductId = Number(productId);
+  const actorUserId = toActorUserId(actor);
+
+  if (isAvailable === true) {
+    const current = await ownerRepo.findMerchantProductById(
+      safeMerchantId,
+      safeProductId,
+    );
+    if (!current) {
+      const error = new Error("PRODUCT_NOT_FOUND");
+      error.status = 404;
+      throw error;
+    }
+    const product = await ownerRepo.updateOwnerProduct(
+      actorUserId,
+      safeMerchantId,
+      safeProductId,
+      {
+        isAvailable: true,
+        unavailableReason: null,
+        unavailableUntil: null,
+      },
+    );
+    await invalidateMerchantCatalogCache(safeMerchantId);
+    await logAdminAudit({
+      actor,
+      actionKey: "admin.merchant_order.product_available",
+      summary: `Admin marked product #${safeProductId} available for merchant #${safeMerchantId}`,
+      targetType: "product",
+      targetId: safeProductId,
+      metadata: { merchantId: safeMerchantId, orderId: safeOrderId },
+    });
+    return { product, removedFromOrder: false };
+  }
+
+  const target = await ownerRepo.markAdminOrderedProductUnavailable(
+    safeMerchantId,
+    safeOrderId,
+    safeProductId,
+    { unavailableReason: "ADMIN_ORDER_PREPARATION_UNAVAILABLE" },
+  );
+  if (!target) {
+    const error = new Error("ORDER_ITEM_NOT_FOUND");
+    error.status = 404;
+    throw error;
+  }
+
+  await createNotification({
+    userId: target.customer_user_id,
+    type: "customer_order_item_unavailable",
+    title: "مادة غير متوفرة",
+    body: `المادة ${target.product_name} التي طلبتها من ${target.merchant_name} غير متوفرة الآن. تم تحديث الفاتورة تلقائياً.`,
+    orderId: safeOrderId,
+    merchantId: safeMerchantId,
+    payload: {
+      orderId: safeOrderId,
+      productId: safeProductId,
+      previousTotalAmount: Number(target.previous_total_amount || 0),
+      nextTotalAmount: Number(target.next_total_amount || 0),
+      target: "order_tracking",
+    },
+  });
+  if (target.delivery_user_id) {
+    await createNotification({
+      userId: target.delivery_user_id,
+      type: "delivery_order_invoice_updated",
+      title: `تعديل فاتورة الطلب #${safeOrderId}`,
+      body: `تم حذف ${target.product_name} لعدم توفره. المبلغ الجديد ${Number(target.next_total_amount || 0).toFixed(0)} د.ع.`,
+      orderId: safeOrderId,
+      merchantId: safeMerchantId,
+      payload: {
+        orderId: safeOrderId,
+        productId: safeProductId,
+        target: "delivery_order_detail",
+      },
+    });
+    invalidateOrderListCacheForUser(target.delivery_user_id);
+  }
+  invalidateOrderListCacheForUser(target.customer_user_id);
+  await invalidateMerchantCatalogCache(safeMerchantId);
+  await logAdminAudit({
+    actor,
+    actionKey: "admin.merchant_order.product_unavailable",
+    summary: `Admin removed unavailable product #${safeProductId} from order #${safeOrderId}`,
+    targetType: "order",
+    targetId: safeOrderId,
+    metadata: {
+      merchantId: safeMerchantId,
+      productId: safeProductId,
+      previousTotalAmount: Number(target.previous_total_amount || 0),
+      nextTotalAmount: Number(target.next_total_amount || 0),
+    },
+  });
+  return { product: null, removedFromOrder: true };
 }
 
 export async function listCustomerInsights(query) {

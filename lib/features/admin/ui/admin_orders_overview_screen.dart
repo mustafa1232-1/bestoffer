@@ -516,6 +516,72 @@ class _AdminMerchantOrdersListScreenState
     }
   }
 
+  Future<void> _updateProductAvailability({
+    required OrderModel order,
+    required int productId,
+    required String productName,
+    required bool isAvailable,
+  }) async {
+    if (_savingOrderId != null) return;
+    if (!isAvailable) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('المادة غير متاحة'),
+          content: Text(
+            'سيتم حذف «$productName» من الطلب #${order.id}، وتحديث الفاتورة والمخزون وإشعار الزبون والدلفري. هل تريد المتابعة؟',
+            textDirection: TextDirection.rtl,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('رجوع'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('تأكيد غير متاح'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
+    setState(() => _savingOrderId = order.id);
+    try {
+      await ref
+          .read(adminApiProvider)
+          .updateOrderedProductAvailability(
+            merchantId: widget.merchantId,
+            orderId: order.id,
+            productId: productId,
+            isAvailable: isAvailable,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isAvailable
+                ? 'تم تفعيل المادة وإتاحتها للطلبات الجديدة.'
+                : 'تم حذف المادة غير المتاحة وتحديث الفاتورة.',
+          ),
+        ),
+      );
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            mapAnyError(error, fallback: 'تعذر تحديث توفر المادة.'),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _savingOrderId = null);
+    }
+  }
+
   List<Widget> _orderActions(OrderModel order) {
     final busy = _savingOrderId != null;
     final actions = <Widget>[];
@@ -666,6 +732,69 @@ class _AdminMerchantOrdersListScreenState
                     compact: false,
                     groupByStore: groupByStore,
                   ),
+                if (order.items.any((item) => item.productId != null) &&
+                    const {
+                      'pending',
+                      'approved',
+                      'preparing',
+                    }.contains(order.status)) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'توفر المواد',
+                    textDirection: TextDirection.rtl,
+                    style: Theme.of(bottomSheetContext).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  ...order.items
+                      .where((item) => item.productId != null)
+                      .map(
+                        (item) => Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: Row(
+                              children: [
+                                TextButton(
+                                  onPressed: () async {
+                                    Navigator.pop(bottomSheetContext);
+                                    await _updateProductAvailability(
+                                      order: order,
+                                      productId: item.productId!,
+                                      productName: item.productName,
+                                      isAvailable: false,
+                                    );
+                                  },
+                                  child: const Text('غير متاح'),
+                                ),
+                                OutlinedButton(
+                                  onPressed: () async {
+                                    Navigator.pop(bottomSheetContext);
+                                    await _updateProductAvailability(
+                                      order: order,
+                                      productId: item.productId!,
+                                      productName: item.productName,
+                                      isAvailable: true,
+                                    );
+                                  },
+                                  child: const Text('متاح'),
+                                ),
+                                const Spacer(),
+                                Expanded(
+                                  flex: 2,
+                                  child: Text(
+                                    '${item.productName} × ${item.quantity}',
+                                    textAlign: TextAlign.end,
+                                    textDirection: TextDirection.rtl,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                ],
               ],
             ),
           ),

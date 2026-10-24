@@ -1441,15 +1441,28 @@ class AdminApi {
     int? estimatedPrepMinutes,
     int? estimatedDeliveryMinutes,
   }) async {
+    final data = <String, dynamic>{'status': status};
+    if (estimatedPrepMinutes != null) {
+      data['estimatedPrepMinutes'] = estimatedPrepMinutes;
+    }
+    if (estimatedDeliveryMinutes != null) {
+      data['estimatedDeliveryMinutes'] = estimatedDeliveryMinutes;
+    }
     await dio.patch(
       '/api/admin/orders/overview/$merchantId/$orderId/status',
-      data: {
-        'status': status,
-        if (estimatedPrepMinutes != null)
-          'estimatedPrepMinutes': estimatedPrepMinutes,
-        if (estimatedDeliveryMinutes != null)
-          'estimatedDeliveryMinutes': estimatedDeliveryMinutes,
-      },
+      data: data,
+    );
+  }
+
+  Future<void> updateOrderedProductAvailability({
+    required int merchantId,
+    required int orderId,
+    required int productId,
+    required bool isAvailable,
+  }) async {
+    await dio.patch(
+      '/api/admin/orders/overview/$merchantId/$orderId/items/$productId/availability',
+      data: {'isAvailable': isAvailable},
     );
   }
 

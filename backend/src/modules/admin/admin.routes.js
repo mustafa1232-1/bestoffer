@@ -69,6 +69,11 @@ adminRouter.patch(
   requirePermission("orders.modify"),
   c.adminUpdateMerchantOrderStatus,
 );
+adminRouter.patch(
+  "/orders/overview/:merchantId/:orderId/items/:productId/availability",
+  requirePermission("orders.modify"),
+  c.adminUpdateOrderedProductAvailability,
+);
 adminRouter.get("/merchants", c.merchants);
 adminRouter.get("/store-activities", requireAdmin, c.storeActivities);
 adminRouter.get(

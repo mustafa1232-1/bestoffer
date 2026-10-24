@@ -72,6 +72,7 @@ export const ADMIN_ENDPOINT_PERMISSION_REGISTRY = Object.freeze([
   { method: "GET", path: "/api/admin/monitoring/orders/:orderId", permission: "orders.read" },
   { method: "POST", path: "/api/admin/monitoring/orders/:orderId/assign-courier", permission: "orders.modify" },
   { method: "PATCH", path: "/api/admin/orders/overview/:merchantId/:orderId/status", permission: "orders.modify" },
+  { method: "PATCH", path: "/api/admin/orders/overview/:merchantId/:orderId/items/:productId/availability", permission: "orders.modify" },
   { method: "GET", path: "/api/admin/monitoring/delivery/couriers", permission: "delivery.couriers.read" },
   { method: "GET", path: "/api/admin/monitoring/delivery/couriers/:courierId", permission: "delivery.couriers.read" },
   { method: "GET", path: "/api/admin/monitoring/services/requests", permission: "services.read" },
