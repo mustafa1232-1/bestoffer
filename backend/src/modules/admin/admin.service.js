@@ -16,6 +16,7 @@ import * as analyticsRepo from "../../shared/analytics/commerce-analytics.repo.j
 import * as behaviorService from "../behavior/behavior.service.js";
 import * as commerceRepo from "../commerce/commerce.repo.js";
 import * as ordersRepo from "../orders/orders.repo.js";
+import { invalidateOrderListCacheForUser } from "../orders/orders.service.js";
 import * as taxiService from "../taxi/taxi.service.js";
 import * as ownerService from "../owner/owner.service.js";
 import * as adminRepo from "./admin.repo.js";
@@ -1417,6 +1418,49 @@ export async function getAdminMerchantOrdersOverview(merchantId, query = {}) {
     limit: query?.limit,
     offset: query?.offset,
   });
+}
+
+export async function updateAdminMerchantOrderStatus(
+  merchantId,
+  orderId,
+  dto,
+  actor = {},
+) {
+  const safeMerchantId = Number(merchantId);
+  const safeOrderId = Number(orderId);
+  const updated = await ordersRepo.updateAdminMerchantOrderStatus(
+    safeMerchantId,
+    safeOrderId,
+    dto.status,
+    dto.estimatedPrepMinutes === undefined
+      ? null
+      : Number(dto.estimatedPrepMinutes),
+    dto.estimatedDeliveryMinutes === undefined
+      ? null
+      : Number(dto.estimatedDeliveryMinutes),
+  );
+  if (!updated) {
+    const error = new Error("ORDER_NOT_FOUND");
+    error.status = 404;
+    throw error;
+  }
+  invalidateOrderListCacheForUser(updated.customer_user_id);
+
+  await logAdminAudit({
+    actor,
+    actionKey: "admin.merchant_order.status_updated",
+    summary: `Admin moved order #${safeOrderId} to ${dto.status} for merchant #${safeMerchantId}`,
+    targetType: "order",
+    targetId: safeOrderId,
+    metadata: {
+      merchantId: safeMerchantId,
+      status: dto.status,
+      estimatedPrepMinutes: dto.estimatedPrepMinutes ?? null,
+      estimatedDeliveryMinutes: dto.estimatedDeliveryMinutes ?? null,
+    },
+  });
+
+  return { order: updated };
 }
 
 export async function listCustomerInsights(query) {

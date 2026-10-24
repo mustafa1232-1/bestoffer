@@ -1434,6 +1434,25 @@ class AdminApi {
     }
   }
 
+  Future<void> updateMerchantOrderStatus({
+    required int merchantId,
+    required int orderId,
+    required String status,
+    int? estimatedPrepMinutes,
+    int? estimatedDeliveryMinutes,
+  }) async {
+    await dio.patch(
+      '/api/admin/orders/overview/$merchantId/$orderId/status',
+      data: {
+        'status': status,
+        if (estimatedPrepMinutes != null)
+          'estimatedPrepMinutes': estimatedPrepMinutes,
+        if (estimatedDeliveryMinutes != null)
+          'estimatedDeliveryMinutes': estimatedDeliveryMinutes,
+      },
+    );
+  }
+
   Future<List<dynamic>> pendingMerchants() async {
     try {
       final response = await dio.get('/api/admin/merchants/pending');

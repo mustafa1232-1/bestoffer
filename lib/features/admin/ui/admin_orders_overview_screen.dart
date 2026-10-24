@@ -295,10 +295,11 @@ class _AdminMerchantOrdersListScreenState
   bool _refreshing = false;
   int _loadGeneration = 0;
   String? _error;
-  late final String _status = widget.initialStatus;
+  late String _status = widget.initialStatus;
   late String _period = widget.initialPeriod;
   late DateTimeRange? _customRange = widget.initialRange;
   List<OrderModel> _orders = const [];
+  int? _savingOrderId;
 
   @override
   void initState() {
@@ -370,6 +371,222 @@ class _AdminMerchantOrdersListScreenState
         ).showSnackBar(SnackBar(content: Text(message)));
       }
     }
+  }
+
+  Future<void> _updateOrderStatus(
+    OrderModel order,
+    String status, {
+    int? estimatedPrepMinutes,
+    int? estimatedDeliveryMinutes,
+  }) async {
+    if (_savingOrderId != null) return;
+    if (status == 'cancelled') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('إلغاء الطلب'),
+          content: Text(
+            'هل تريد إلغاء الطلب #${order.id}؟ سيصل التحديث إلى الزبون مباشرة.',
+            textDirection: TextDirection.rtl,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('رجوع'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('تأكيد الإلغاء'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
+    setState(() => _savingOrderId = order.id);
+    try {
+      await ref
+          .read(adminApiProvider)
+          .updateMerchantOrderStatus(
+            merchantId: widget.merchantId,
+            orderId: order.id,
+            status: status,
+            estimatedPrepMinutes: estimatedPrepMinutes,
+            estimatedDeliveryMinutes: estimatedDeliveryMinutes,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تم تحديث الطلب بنجاح.')));
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(mapAnyError(error, fallback: 'تعذر تحديث حالة الطلب.')),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _savingOrderId = null);
+    }
+  }
+
+  Future<void> _openCourierPicker(OrderModel order) async {
+    if (_savingOrderId != null) return;
+    try {
+      final response = await ref
+          .read(adminApiProvider)
+          .monitoringDeliveryCouriers(status: 'online', limit: 100);
+      final couriers = ((response['items'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList(growable: false);
+      if (!mounted) return;
+      final selected = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('تعيين دلفري'),
+          content: SizedBox(
+            width: 520,
+            height: 420,
+            child: couriers.isEmpty
+                ? const Center(child: Text('لا يوجد دلفري متصل حالياً.'))
+                : ListView.separated(
+                    itemCount: couriers.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final courier = couriers[index];
+                      final name =
+                          '${courier['full_name'] ?? courier['fullName'] ?? courier['name'] ?? 'دلفري'}';
+                      final active =
+                          int.tryParse(
+                            '${courier['active_order_count'] ?? courier['activeOrderCount'] ?? 0}',
+                          ) ??
+                          0;
+                      return ListTile(
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.delivery_dining_rounded),
+                        ),
+                        title: Text(name),
+                        subtitle: Text(
+                          active == 0 ? 'متاح الآن' : 'لديه $active طلب نشط',
+                        ),
+                        onTap: () => Navigator.pop(context, courier),
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('إلغاء'),
+            ),
+          ],
+        ),
+      );
+      if (selected == null || !mounted) return;
+      final courierId = int.tryParse(
+        '${selected['user_id'] ?? selected['userId'] ?? selected['id'] ?? ''}',
+      );
+      if (courierId == null || courierId <= 0) return;
+
+      setState(() => _savingOrderId = order.id);
+      await ref
+          .read(adminApiProvider)
+          .assignMonitoringOrderCourier(
+            order.id,
+            courierUserId: courierId,
+            note: 'Assigned from merchant operations page',
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تم تعيين الدلفري للطلب.')));
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(mapAnyError(error, fallback: 'تعذر تعيين الدلفري.')),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _savingOrderId = null);
+    }
+  }
+
+  List<Widget> _orderActions(OrderModel order) {
+    final busy = _savingOrderId != null;
+    final actions = <Widget>[];
+    void addStatus(String label, String status, {int? prep, int? delivery}) {
+      actions.add(
+        FilledButton.tonal(
+          onPressed: busy
+              ? null
+              : () => _updateOrderStatus(
+                  order,
+                  status,
+                  estimatedPrepMinutes: prep,
+                  estimatedDeliveryMinutes: delivery,
+                ),
+          child: Text(label),
+        ),
+      );
+    }
+
+    switch (order.status) {
+      case 'pending':
+        addStatus('اعتماد الطلب', 'approved');
+        break;
+      case 'approved':
+        addStatus('بدء التحضير', 'preparing', prep: 20);
+        break;
+      case 'preparing':
+        addStatus('جاهز للتوصيل', 'ready_for_delivery', delivery: 30);
+        break;
+      case 'ready_for_delivery':
+        if (order.isMerchantDelivery) {
+          addStatus('بدء التوصيل', 'on_the_way');
+        }
+        break;
+      case 'on_the_way':
+        if (order.isMerchantDelivery) addStatus('تم الوصول', 'arrived');
+        break;
+      case 'arrived':
+        if (order.isMerchantDelivery) addStatus('تم التسليم', 'delivered');
+        break;
+    }
+
+    if (const {
+      'approved',
+      'preparing',
+      'ready_for_delivery',
+    }.contains(order.status)) {
+      actions.add(
+        OutlinedButton.icon(
+          onPressed: busy ? null : () => _openCourierPicker(order),
+          icon: const Icon(Icons.delivery_dining_rounded),
+          label: Text(
+            order.deliveryUserId == null ? 'تعيين دلفري' : 'تغيير الدلفري',
+          ),
+        ),
+      );
+    }
+    if (const {
+      'pending',
+      'approved',
+      'preparing',
+      'ready_for_delivery',
+    }.contains(order.status)) {
+      actions.add(
+        TextButton(
+          onPressed: busy ? null : () => _updateOrderStatus(order, 'cancelled'),
+          child: const Text('إلغاء الطلب'),
+        ),
+      );
+    }
+    return actions;
   }
 
   Future<void> _showOrderDetails(OrderModel order) async {
@@ -498,6 +715,27 @@ class _AdminMerchantOrdersListScreenState
               runSpacing: 8,
               children: [
                 for (final option in const [
+                  ('in_progress', 'الحالية'),
+                  ('all', 'الكل'),
+                  ('completed', 'المكتملة'),
+                  ('cancelled', 'الملغاة'),
+                ])
+                  ChoiceChip(
+                    label: Text(option.$2),
+                    selected: _status == option.$1,
+                    onSelected: (_) async {
+                      setState(() => _status = option.$1);
+                      await _load();
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final option in const [
                   'all',
                   'day',
                   'week',
@@ -531,50 +769,75 @@ class _AdminMerchantOrdersListScreenState
               ..._orders.map(
                 (order) => Card(
                   margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.all(16),
-                    onTap: () => _showOrderDetails(order),
-                    title: Text(
-                      l10n.adminOrdersOverviewOrderTitle(order.id),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(order.customerFullName),
-                          const SizedBox(height: 4),
-                          Text(
-                            l10n.adminOrdersOverviewAmountsSummary(
-                              formatIqd(order.subtotal),
-                              formatIqd(order.totalAmount),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          onTap: () => _showOrderDetails(order),
+                          title: Text(
+                            l10n.adminOrdersOverviewOrderTitle(order.id),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          subtitle: Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(order.customerFullName),
+                                const SizedBox(height: 4),
+                                Text(
+                                  l10n.adminOrdersOverviewAmountsSummary(
+                                    formatIqd(order.subtotal),
+                                    formatIqd(order.totalAmount),
+                                  ),
+                                ),
+                                if ((order.deliveryAssignment?.driver?.name ??
+                                        '')
+                                    .trim()
+                                    .isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'الدلفري: ${order.deliveryAssignment!.driver!.name}',
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        color: _statusColor(
-                          order.status,
-                          context,
-                        ).withValues(alpha: 0.14),
-                      ),
-                      child: Text(
-                        _statusLabel(context, order.status),
-                        style: TextStyle(
-                          color: _statusColor(order.status, context),
-                          fontWeight: FontWeight.w800,
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              color: _statusColor(
+                                order.status,
+                                context,
+                              ).withValues(alpha: 0.14),
+                            ),
+                            child: Text(
+                              orderStatusLabel(order.status),
+                              style: TextStyle(
+                                color: _statusColor(order.status, context),
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        if (_savingOrderId == order.id) ...[
+                          const LinearProgressIndicator(minHeight: 2),
+                          const SizedBox(height: 10),
+                        ],
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _orderActions(order),
+                        ),
+                      ],
                     ),
                   ),
                 ),

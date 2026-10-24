@@ -4626,8 +4626,10 @@ export async function listAdminMerchantOrderOverview({
        MAX(o.created_at) AS last_order_at
      FROM merchant m
      LEFT JOIN app_user u ON u.id = m.owner_user_id
-     JOIN customer_order o ON o.merchant_id = m.id
-     WHERE ${merchantClauses.join(" AND ")}${merchantSearchSql}
+     LEFT JOIN customer_order o
+       ON o.merchant_id = m.id
+      AND ${merchantClauses.join(" AND ")}
+     WHERE 1=1${merchantSearchSql}
      GROUP BY m.id, u.id
      ORDER BY orders_count DESC, last_order_at DESC NULLS LAST, m.id DESC
      LIMIT ${safeLimit} OFFSET ${safeOffset}`,
@@ -4640,8 +4642,10 @@ export async function listAdminMerchantOrderOverview({
        SELECT m.id
        FROM merchant m
        LEFT JOIN app_user u ON u.id = m.owner_user_id
-       JOIN customer_order o ON o.merchant_id = m.id
-       WHERE ${merchantClauses.join(" AND ")}${merchantSearchSql}
+       LEFT JOIN customer_order o
+         ON o.merchant_id = m.id
+        AND ${merchantClauses.join(" AND ")}
+       WHERE 1=1${merchantSearchSql}
        GROUP BY m.id
      ) overview`,
     merchantParams,
@@ -5075,6 +5079,23 @@ export async function updateOwnerOrderStatus(
   return updateScopedOwnerOrderStatus(
     "m.owner_user_id",
     Number(ownerUserId),
+    orderId,
+    status,
+    estimatedPrepMinutes,
+    estimatedDeliveryMinutes,
+  );
+}
+
+export async function updateAdminMerchantOrderStatus(
+  merchantId,
+  orderId,
+  status,
+  estimatedPrepMinutes,
+  estimatedDeliveryMinutes,
+) {
+  return updateScopedOwnerOrderStatus(
+    "m.id",
+    Number(merchantId),
     orderId,
     status,
     estimatedPrepMinutes,

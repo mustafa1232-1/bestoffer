@@ -64,6 +64,11 @@ adminRouter.get(
 adminRouter.get("/orders/print-report", c.printOrdersReport);
 adminRouter.get("/orders/overview", c.adminOrdersOverview);
 adminRouter.get("/orders/overview/:merchantId", c.adminMerchantOrdersOverview);
+adminRouter.patch(
+  "/orders/overview/:merchantId/:orderId/status",
+  requirePermission("orders.modify"),
+  c.adminUpdateMerchantOrderStatus,
+);
 adminRouter.get("/merchants", c.merchants);
 adminRouter.get("/store-activities", requireAdmin, c.storeActivities);
 adminRouter.get(

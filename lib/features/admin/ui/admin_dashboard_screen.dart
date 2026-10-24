@@ -729,6 +729,25 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             group: groupOrders,
             onTap: (_) => _openPage(const AdminOrdersOverviewScreen()),
           ),
+        if (canPermission('orders.modify'))
+          AppUserDrawerItem(
+            icon: Icons.storefront_rounded,
+            label: navText(
+              ar: 'تشغيل طلبات المتاجر',
+              en: 'Merchant order operations',
+            ),
+            subtitle: navText(
+              ar: 'اعتماد وتجهيز وتعيين الدلفري ومتابعة طلبات كل متجر',
+              en: 'Approve, prepare, assign couriers, and operate every store order',
+            ),
+            group: groupOrders,
+            onTap: (_) => _openPage(
+              const AdminOrdersOverviewScreen(
+                initialStatus: 'in_progress',
+                initialTitle: 'تشغيل طلبات المتاجر',
+              ),
+            ),
+          ),
         if (canAny(const [
           'merchants.approve',
           'taxi.captains.approve',

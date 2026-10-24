@@ -25,6 +25,7 @@ import {
   validateTaxiCaptainProfileEditReview,
   validateToggleMerchantDisabled,
 } from "./admin.validators.js";
+import { validateOwnerOrderStatusUpdate } from "../owner/owner.validators.js";
 import {
   validateBillingProfilePatch,
   validateMerchantFinancialApprovalTerms,
@@ -334,6 +335,30 @@ export async function adminMerchantOrdersOverview(req, res, next) {
     res.json(out);
   } catch (e) {
     next(e);
+  }
+}
+
+export async function adminUpdateMerchantOrderStatus(req, res, next) {
+  try {
+    const validation = validateOwnerOrderStatusUpdate(req.body || {});
+    if (!validation.ok) {
+      return res
+        .status(400)
+        .json({ message: "VALIDATION_ERROR", fields: validation.errors });
+    }
+    const out = await service.updateAdminMerchantOrderStatus(
+      req.params.merchantId,
+      req.params.orderId,
+      req.body || {},
+      {
+        userId: req.userId,
+        role: req.userRole,
+        isSuperAdmin: req.userIsSuperAdmin === true,
+      },
+    );
+    res.json(out);
+  } catch (error) {
+    next(error);
   }
 }
 
