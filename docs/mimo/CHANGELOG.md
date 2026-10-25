@@ -1,5 +1,7 @@
 # Mimo change log
 
+- 2026-10-25 — Adversarial cycle 9 expanded live-catalog vocabulary with Iraqi names, common spellings and English aliases for groceries, cleaning products, personal care and phone accessories. Added 20 catalog search and cart phrasing cases (500 to 520 cases), including Baghdad speech, southern Iraqi wording, mixed English, voice transcripts and typing mistakes.
+
 - 2026-10-23 — Adversarial cycle 8 expanded the verified place importer to 16 bounded Baghdad metro tiles and added universities, colleges, institutes, bridges, squares, parks, ministries, government offices, stations and airports to deterministic place routing. The importer retries transient failures with progressive delay and rotates between two Overpass servers. Added 20 Baghdad place questions (500 total), with official/common wording, Iraqi dialects, mixed English, voice transcripts and typos.
 - 2026-10-23 — Adversarial cycle 7 added a separately stored public-place gazetteer, OpenStreetMap/Overpass bulk sync, verified colloquial aliases, and a `search_places` tool covering areas, streets, schools, mosques, healthcare, shops, landmarks and transport stops. Search also merges live Maslaki stores/services and refuses weak invented matches. Added 20 place questions (480 total), including Iraqi wording, mixed English, voice transcripts and typos.
 
