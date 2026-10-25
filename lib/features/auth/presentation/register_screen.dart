@@ -144,7 +144,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        _showLocationRequirement();
+        _showLocationRequirement(
+          ar: 'خدمة الموقع مطفأة. شغّل الموقع ثم ارجع واضغط إنشاء الحساب مرة ثانية.',
+          en: 'Location services are off. Enable location, return, then try creating the account again.',
+          settingsAction: Geolocator.openLocationSettings,
+        );
         return null;
       }
 
@@ -154,28 +158,78 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        _showLocationRequirement();
+        _showLocationRequirement(
+          ar: permission == LocationPermission.deniedForever
+              ? 'إذن الموقع مرفوض نهائياً لهذا التطبيق. افتح إعدادات التطبيق واسمح بالموقع أثناء الاستخدام.'
+              : 'اسمح لمسلكي بالوصول إلى الموقع أثناء الاستخدام لإكمال إنشاء الحساب.',
+          en: permission == LocationPermission.deniedForever
+              ? 'Location permission is blocked for this app. Open app settings and allow location while using the app.'
+              : 'Allow Maslaki to access location while using the app to create the account.',
+          settingsAction: permission == LocationPermission.deniedForever
+              ? Geolocator.openAppSettings
+              : null,
+        );
         return null;
       }
 
-      return await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-        timeLimit: const Duration(seconds: 12),
-      );
+      try {
+        return await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.medium,
+          timeLimit: const Duration(seconds: 18),
+        );
+      } catch (_) {
+        // Some devices need a long GPS warm-up even though location and the
+        // app permission are both enabled. A cached device fix is sufficient
+        // for the registration service-area check and avoids a false
+        // "enable location" loop.
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        if (lastKnown != null) return lastKnown;
+
+        try {
+          return await Geolocator.getCurrentPosition(
+            desiredAccuracy: LocationAccuracy.low,
+            timeLimit: const Duration(seconds: 12),
+          );
+        } catch (_) {
+          _showLocationRequirement(
+            ar: 'الموقع والإذن مفعّلان، لكن الهاتف لم يرسل الإحداثيات بعد. اقترب من نافذة أو افتح الخرائط لثوانٍ ثم حاول مجدداً.',
+            en: 'Location and permission are enabled, but the phone has not provided coordinates yet. Open Maps briefly or move near a window, then retry.',
+          );
+          return null;
+        }
+      }
     } catch (_) {
-      if (mounted) _showLocationRequirement();
+      if (mounted) {
+        _showLocationRequirement(
+          ar: 'تعذر التحقق من الموقع مؤقتاً. أغلق شاشة إنشاء الحساب وافتحها ثم حاول مجدداً.',
+          en: 'Location could not be checked temporarily. Reopen the registration screen and try again.',
+        );
+      }
       return null;
     }
   }
 
-  void _showLocationRequirement() {
+  void _showLocationRequirement({
+    required String ar,
+    required String en,
+    Future<bool> Function()? settingsAction,
+  }) {
     if (!mounted) return;
+    final message = context.localizedText(ar: ar, en: en);
     setState(() {
-      _formError = context.localizedText(
-        ar: 'لا يمكن إنشاء الحساب بدون السماح بالموقع داخل منطقة الخدمة.',
-        en: 'Account registration requires location permission inside the service area.',
-      );
+      _formError = message;
     });
+    if (settingsAction != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: SnackBarAction(
+            label: context.localizedText(ar: 'فتح الإعدادات', en: 'Open settings'),
+            onPressed: () => settingsAction(),
+          ),
+        ),
+      );
+    }
   }
 
   void _applyExtraction(ResidenceCardExtraction extraction) {
