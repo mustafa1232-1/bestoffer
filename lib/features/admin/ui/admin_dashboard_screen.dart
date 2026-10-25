@@ -171,26 +171,38 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       _dashboardCounts[key] ?? fallback;
 
   Future<void> _loadMyPermissions() async {
-    try {
-      final raw = await ref.read(adminApiProvider).myPermissions();
-      final permissions =
-          List<dynamic>.from(raw['permissions'] as List? ?? const [])
-              .whereType<Map>()
-              .map((item) => '${item['key'] ?? ''}'.trim())
-              .where((item) => item.isNotEmpty)
-              .toSet();
-      if (!mounted) return;
-      setState(() {
-        _effectiveAdminWildcard = raw['wildcard'] == true;
-        _effectiveAdminPermissions = permissions;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _effectiveAdminWildcard = false;
-        _effectiveAdminPermissions = const <String>{};
-      });
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final raw = await ref.read(adminApiProvider).myPermissions();
+        final permissions =
+            List<dynamic>.from(raw['permissions'] as List? ?? const [])
+                .whereType<Map>()
+                .map((item) => '${item['key'] ?? ''}'.trim())
+                .where((item) => item.isNotEmpty)
+                .toSet();
+        if (!mounted) return;
+        setState(() {
+          _effectiveAdminWildcard = raw['wildcard'] == true;
+          _effectiveAdminPermissions = permissions;
+        });
+        return;
+      } on DioException catch (error) {
+        if (attempt < 2 && _isTransientSummaryError(error)) {
+          await Future<void>.delayed(
+            Duration(milliseconds: 300 * (attempt + 1)),
+          );
+          continue;
+        }
+        break;
+      } catch (_) {
+        break;
+      }
     }
+    if (!mounted) return;
+    setState(() {
+      _effectiveAdminWildcard = false;
+      _effectiveAdminPermissions = const <String>{};
+    });
   }
 
   bool _isTransientSummaryError(Object error) {

@@ -226,8 +226,15 @@ export const ROLE_TEMPLATES = Object.freeze({
     "payroll.approve",
     "payroll.release",
     "payroll.mark_paid",
-    // (5) متابعة الطلبات والمبيعات — قراءة فقط
+    // (5) متابعة الطلبات والمبيعات وإدارة دورة الطلب نيابة عن المتجر
     "orders.read",
+    "orders.modify",
+    "orders.cancel",
+    "orders.revisions.create",
+    "orders.revisions.submit",
+    "orders.revisions.apply",
+    "orders.messages.read",
+    "delivery.couriers.read",
     "reports.export",
     // (2) كوبونات الموظفين
     "coupons.agents.manage",
