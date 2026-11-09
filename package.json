@@ -1,0 +1,14 @@
+{
+  "name": "bestoffer-infrastructure",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "railway:plan": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/railway-iac.ps1 plan",
+    "railway:apply": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/railway-iac.ps1 apply"
+  },
+  "devDependencies": {
+    "railway": "3.16.0"
+  }
+}
