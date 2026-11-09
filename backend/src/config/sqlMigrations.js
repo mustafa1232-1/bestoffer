@@ -2,7 +2,7 @@ import fs from "fs/promises";
 import path from "path";
 
 import { env } from "./env.js";
-import { pool, q } from "./db.js";
+import { migrationPool as pool, migrationQ as q } from "./db.js";
 
 const migrationsDir = path.resolve(process.cwd(), "sql");
 const migrationTable = "schema_migration";

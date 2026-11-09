@@ -4950,6 +4950,14 @@ async function updateScopedOwnerOrderStatus(
   estimatedPrepMinutes,
   estimatedDeliveryMinutes,
 ) {
+  const allowedScopeColumns = new Set([
+    "m.owner_user_id",
+    "m.id",
+    "m.company_id",
+  ]);
+  if (!allowedScopeColumns.has(scopeColumn)) {
+    throw new Error("INVALID_ORDER_SCOPE_COLUMN");
+  }
   const client = await pool.connect();
   try {
     await client.query("BEGIN");

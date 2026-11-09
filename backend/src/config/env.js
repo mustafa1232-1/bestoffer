@@ -196,6 +196,7 @@ function resolveRedisUrl(primaryUrl, publicUrl) {
 
 const databaseUrlRaw = readString("DATABASE_URL");
 const databasePublicUrl = readString("DATABASE_PUBLIC_URL");
+const migrationDatabaseUrlRaw = readString("MIGRATION_DATABASE_URL");
 const redisUrlRaw = readString("REDIS_URL", "");
 const redisPublicUrl = readString("REDIS_PUBLIC_URL", "");
 
@@ -297,6 +298,7 @@ export const env = {
   databaseUrlRaw,
   databasePublicUrl,
   databaseUrl: resolveDatabaseUrl(databaseUrlRaw, databasePublicUrl),
+  migrationDatabaseUrl: migrationDatabaseUrlRaw || databaseUrlRaw,
   dbPoolTotalMax: readNumber("DB_POOL_TOTAL_MAX", 20, { min: 4, max: 400 }),
   dbPoolMax: readNumber("DB_POOL_MAX", 0, { min: 0, max: 200 }),
   dbPoolMin: readNumber("DB_POOL_MIN", 0, { min: 0, max: 50 }),
@@ -677,6 +679,9 @@ export function validateRuntimeEnv() {
   const validSupabaseModes = new Set(["dual", "supabase_only", "sse_only"]);
 
   if (!env.databaseUrl) errors.push("DATABASE_URL is required");
+  if (env.isProduction && env.runSqlMigrations && !env.migrationDatabaseUrl) {
+    errors.push("MIGRATION_DATABASE_URL is required when RUN_SQL_MIGRATIONS is enabled");
+  }
   if (!env.jwtSecret) errors.push("JWT_SECRET is required");
   if (env.jwtSecret && env.jwtSecret.length < 32) {
     errors.push("JWT_SECRET must be at least 32 characters");

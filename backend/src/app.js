@@ -474,6 +474,7 @@ function mountApiSurface(prefix = "/api") {
 }
 
 app.set("trust proxy", true);
+app.disable("x-powered-by");
 
 const corsOrigins = env.corsOrigins;
 const allowAllOrigins =

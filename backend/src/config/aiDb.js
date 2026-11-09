@@ -1,17 +1,18 @@
 import pg from "pg";
 
 import { env } from "./env.js";
+import { postgresSslOptions } from "./postgres-ssl.js";
 
 const poolBaseOptions = {
   max: 18,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,
-  ssl: env.isProduction ? { rejectUnauthorized: false } : false,
 };
 
 function createPool(connectionString) {
   return new pg.Pool({
     connectionString,
+    ssl: postgresSslOptions(connectionString, { isProduction: env.isProduction }),
     ...poolBaseOptions,
   });
 }

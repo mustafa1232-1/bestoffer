@@ -1854,6 +1854,10 @@ async function markScopedOrderedProductUnavailable(
   productId,
   dto = {}
 ) {
+  const allowedScopeColumns = new Set(["m.owner_user_id", "m.id"]);
+  if (!allowedScopeColumns.has(scopeColumn)) {
+    throw new Error("INVALID_PRODUCT_SCOPE_COLUMN");
+  }
   const client = await pool.connect();
 
   try {

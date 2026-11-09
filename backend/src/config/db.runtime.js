@@ -1,6 +1,7 @@
 import pg from "pg";
 
 import { env } from "./env.js";
+import { postgresSslOptions } from "./postgres-ssl.js";
 
 const PRIMARY_LABEL = "primary";
 const DEFAULT_DB_RETRIES = 1;
@@ -13,7 +14,6 @@ const poolBaseOptions = {
   keepAlive: true,
   query_timeout: 15_000,
   statement_timeout: 20_000,
-  ssl: env.isProduction ? { rejectUnauthorized: false } : false,
 };
 
 const transientPgCodes = new Set([
@@ -78,6 +78,7 @@ function createPool(connectionString, label) {
   const targetPool = new pg.Pool({
     connectionString,
     application_name: `maslaki-api-${label}`,
+    ssl: postgresSslOptions(connectionString, { isProduction: env.isProduction }),
     ...poolBaseOptions,
   });
 

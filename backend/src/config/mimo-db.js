@@ -6,8 +6,12 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 
 import { env } from "./env.js";
+import { postgresSslOptions } from "./postgres-ssl.js";
 
 const databaseUrl = String(process.env.MIMO_DATABASE_URL || env.databaseUrl || "").trim();
+const migrationDatabaseUrl = String(
+  process.env.MIMO_MIGRATION_DATABASE_URL || databaseUrl
+).trim();
 const migrationsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "mimo-sql");
 const migrationLockKey = 719_244_982;
 
@@ -21,7 +25,23 @@ export const mimoPool = new pg.Pool({
   query_timeout: 20_000,
   keepAlive: true,
   application_name: `maslaki-mimo:pid${process.pid}`,
-  ssl: env.isProduction ? { rejectUnauthorized: false } : false,
+  ssl: postgresSslOptions(databaseUrl, { isProduction: env.isProduction }),
+});
+
+const mimoMigrationPool = new pg.Pool({
+  connectionString: migrationDatabaseUrl,
+  max: 1,
+  min: 0,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 10_000,
+  statement_timeout: 120_000,
+  query_timeout: 120_000,
+  keepAlive: true,
+  application_name: `maslaki-mimo-migrations:pid${process.pid}`,
+  allowExitOnIdle: true,
+  ssl: postgresSslOptions(migrationDatabaseUrl, {
+    isProduction: env.isProduction,
+  }),
 });
 
 mimoPool.on("error", (error) => {
@@ -52,7 +72,7 @@ let readyPromise = null;
 export async function ensureMimoStore() {
   if (readyPromise) return readyPromise;
   readyPromise = (async () => {
-    const client = await mimoPool.connect();
+    const client = await mimoMigrationPool.connect();
     try {
       await client.query("SELECT pg_advisory_lock($1)", [migrationLockKey]);
       await client.query("CREATE SCHEMA IF NOT EXISTS mimo_ai");
@@ -137,6 +157,6 @@ export function mimoDatabaseStatus() {
 }
 
 export async function closeMimoStore() {
-  await mimoPool.end();
+  await Promise.all([mimoPool.end(), mimoMigrationPool.end()]);
 }
 

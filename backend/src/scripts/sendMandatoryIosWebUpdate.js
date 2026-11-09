@@ -1,5 +1,6 @@
 import admin from "firebase-admin";
 import pg from "pg";
+import { postgresSslOptions } from "../config/postgres-ssl.js";
 
 const args = new Set(process.argv.slice(2));
 const shouldSend = args.has("--send");
@@ -41,7 +42,9 @@ if (!databaseUrl) throw new Error("DATABASE_URL is required");
 
 const pool = new pg.Pool({
   connectionString: databaseUrl,
-  ssl: { rejectUnauthorized: false },
+  ssl: postgresSslOptions(databaseUrl, {
+    isProduction: String(process.env.NODE_ENV || "").trim() === "production",
+  }),
   max: 3,
 });
 

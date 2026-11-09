@@ -1,6 +1,7 @@
 import pg from "pg";
 import { env } from "./env.js";
 import { classifyServiceConnection } from "../shared/utils/connection-transport.js";
+import { postgresSslOptions } from "./postgres-ssl.js";
 
 function resolvePoolMax() {
   if (env.dbPoolMax > 0) return env.dbPoolMax;
@@ -21,8 +22,32 @@ export const pool = new pg.Pool({
   query_timeout: env.dbQueryTimeoutMs,
   keepAlive: true,
   application_name: `maslaki-backend:w${env.appWorkerSlot || 0}:pid${process.pid}`,
-  ssl: env.isProduction ? { rejectUnauthorized: false } : false,
+  ssl: postgresSslOptions(env.databaseUrl, { isProduction: env.isProduction }),
 });
+
+export const migrationPool = new pg.Pool({
+  connectionString: env.migrationDatabaseUrl,
+  max: 2,
+  min: 0,
+  idleTimeoutMillis: env.dbIdleTimeoutMs,
+  connectionTimeoutMillis: env.dbConnectionTimeoutMs,
+  statement_timeout: 120_000,
+  query_timeout: 120_000,
+  keepAlive: true,
+  application_name: `maslaki-migrations:pid${process.pid}`,
+  allowExitOnIdle: true,
+  ssl: postgresSslOptions(env.migrationDatabaseUrl, {
+    isProduction: env.isProduction,
+  }),
+});
+
+migrationPool.on("error", (err) => {
+  console.error("[migration-pool] unexpected error on idle client:", err?.message || err);
+});
+
+export async function migrationQ(text, params) {
+  return migrationPool.query(text, params);
+}
 
 pool.on("error", (err) => {
   console.error("[pool] unexpected error on idle client:", err?.message || err);
@@ -49,6 +74,7 @@ export async function ensureSchema() {
   if (ensureSchemaPromise) return ensureSchemaPromise;
 
   ensureSchemaPromise = (async () => {
+    const q = migrationQ;
     await q(`SELECT pg_advisory_lock($1)`, [719_244_381]);
     try {
       await q(`

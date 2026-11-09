@@ -413,6 +413,8 @@ export async function listSimilarListings(
       params.push(listing.city);
       filters.push(`l.city = $${params.length}`);
     }
+    params.push(Number(listing.price));
+    const priceParamIndex = params.length;
     params.push(Math.max(1, Math.min(12, Number(limit) || 6)));
     const limitParamIndex = params.length;
     const r = await client.query(
@@ -423,7 +425,7 @@ export async function listSimilarListings(
        ORDER BY
          CASE WHEN COALESCE(l.block, '') = $3 THEN 0 ELSE 1 END,
          l.is_featured DESC,
-         ABS(l.price - ${Number(listing.price)}) ASC,
+         ABS(l.price - $${priceParamIndex}) ASC,
          l.created_at DESC
        LIMIT $${limitParamIndex}`,
       params
