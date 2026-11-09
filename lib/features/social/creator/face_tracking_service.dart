@@ -57,12 +57,11 @@ class FaceTrackingService {
       // metadata is applied, so for 90°/270° the displayed frame is portrait
       // (width/height swapped). Normalising by the raw sensor dimensions would
       // push `top` past 1.0 and the overlay off-screen — swap accordingly.
-      final rotated = rotation == InputImageRotation.rotation90deg ||
+      final rotated =
+          rotation == InputImageRotation.rotation90deg ||
           rotation == InputImageRotation.rotation270deg;
-      final frameWidth =
-          (rotated ? image.height : image.width).toDouble();
-      final frameHeight =
-          (rotated ? image.width : image.height).toDouble();
+      final frameWidth = (rotated ? image.height : image.width).toDouble();
+      final frameHeight = (rotated ? image.width : image.height).toDouble();
       final box = face.boundingBox;
       var left = (box.left / frameWidth).clamp(0.0, 1.0);
       final top = (box.top / frameHeight).clamp(0.0, 1.0);
@@ -128,7 +127,9 @@ class FaceTrackingService {
     required DeviceOrientation deviceOrientation,
   }) {
     if (Platform.isIOS) {
-      return InputImageRotationValue.fromRawValue(description.sensorOrientation);
+      return InputImageRotationValue.fromRawValue(
+        description.sensorOrientation,
+      );
     }
     final compensation = switch (deviceOrientation) {
       DeviceOrientation.portraitUp => 0,

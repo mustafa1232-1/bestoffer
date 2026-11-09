@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -7,12 +9,10 @@ import 'package:maslaki/core/storage/secure_storage.dart';
 import 'package:maslaki/features/company/data/company_dio_client.dart';
 
 class _FakeSecureStore extends SecureStore {
-  _FakeSecureStore({
-    String? token,
-    String? deviceId,
-  })  : _token = token,
-        _deviceId = deviceId,
-        super(flavor: AppFlavor.company);
+  _FakeSecureStore({String? token, String? deviceId})
+    : _token = token,
+      _deviceId = deviceId,
+      super(flavor: AppFlavor.company);
 
   String? _token;
   String? _deviceId;
@@ -85,7 +85,10 @@ void main() {
 
     expect(response.statusCode, 200);
     expect(adapter.lastOptions, isNotNull);
-    expect(adapter.lastOptions!.headers['Authorization'], 'Bearer access-token');
+    expect(
+      adapter.lastOptions!.headers['Authorization'],
+      'Bearer access-token',
+    );
     expect(adapter.lastOptions!.headers['X-App-Flavor'], 'company');
     expect(
       adapter.lastOptions!.headers['X-Client-Platform'],

@@ -406,12 +406,12 @@ class _SocialFeedScreenState extends ConsumerState<SocialFeedScreen> {
     return Theme(
       data: SocialDesignTheme.of(context),
       child: Scaffold(
-        backgroundColor: SocialDesignTheme.background,
+        backgroundColor: SocialDesignTheme.background(context),
         drawer: const MaslakiBasmayaDrawer(),
         appBar: AppBar(
           toolbarHeight: 52,
-          backgroundColor: SocialDesignTheme.background,
-          foregroundColor: SocialDesignTheme.indigo,
+          backgroundColor: SocialDesignTheme.background(context),
+          foregroundColor: SocialDesignTheme.indigo(context),
           surfaceTintColor: Colors.transparent,
           titleSpacing: 0,
           title: Row(
@@ -426,10 +426,10 @@ class _SocialFeedScreenState extends ConsumerState<SocialFeedScreen> {
                       context.lt(ar: 'مجتمع مسلكي', en: 'Maslaki Community'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: SocialDesignTheme.indigo,
+                        color: SocialDesignTheme.indigo(context),
                       ),
                     ),
                     Text(
@@ -439,9 +439,9 @@ class _SocialFeedScreenState extends ConsumerState<SocialFeedScreen> {
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10.5,
-                        color: SocialDesignTheme.muted,
+                        color: SocialDesignTheme.muted(context),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -453,8 +453,7 @@ class _SocialFeedScreenState extends ConsumerState<SocialFeedScreen> {
                 onPressed: _openSearch,
                 icon: const Icon(Icons.search_rounded, size: 22),
                 tooltip: context.lt(ar: 'بحث', en: 'Search'),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               ),
               const SizedBox(width: 4),
               const NotificationsBellButton(),
@@ -471,8 +470,8 @@ class _SocialFeedScreenState extends ConsumerState<SocialFeedScreen> {
                 heroTag: null,
                 mini: true,
                 shape: const CircleBorder(),
-                backgroundColor: SocialDesignTheme.indigo,
-                foregroundColor: SocialDesignTheme.gold,
+                backgroundColor: SocialDesignTheme.indigo(context),
+                foregroundColor: SocialDesignTheme.gold(context),
                 onPressed: _openCreateMenu,
                 tooltip: l10n.commonCreate,
                 child: const Icon(Icons.add_rounded, size: 24),

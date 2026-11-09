@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+
 import 'dart:async';
 import 'dart:collection';
 import 'dart:ui';
@@ -39,6 +41,7 @@ import 'core/storage/secure_storage.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/state/auth_controller.dart';
 import 'features/auth/presentation/login_screen.dart';
+import 'features/auth/presentation/mandatory_phone_verification_screen.dart';
 import 'features/admin/ui/admin_dashboard_screen.dart';
 import 'features/customer/ui/maslaki_user_shell.dart';
 import 'features/orders/ui/widgets/customer_active_order_banner.dart';
@@ -49,6 +52,7 @@ import 'features/social/ui/social_call_screen.dart';
 import 'features/social/ui/social_content_navigation.dart';
 import 'features/startup/state/app_startup_controller.dart';
 import 'features/startup/ui/app_first_launch_screen.dart';
+import 'features/settings/ui/pages/settings_account_screen.dart';
 
 const _sentryDsn = String.fromEnvironment('SENTRY_DSN', defaultValue: '');
 const _appEnvName = String.fromEnvironment(
@@ -885,6 +889,16 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
           .refresh(silent: true);
       if (!mounted) return;
       final auth = ref.read(authControllerProvider);
+      if ((payload.target ?? '').trim().toLowerCase() ==
+              'device_login_approval' &&
+          auth.isCustomer) {
+        await nav.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const SettingsAccountScreen(),
+          ),
+        );
+        return;
+      }
       if (auth.isMaslakiServicesOperator) {
         if (_isServicesOperatorNotification(payload)) {
           await NotificationNavigation.open(
@@ -1096,9 +1110,8 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
         // Keeps the platform call (and its microphone foreground service /
         // CallKit audio session) alive for the duration of the WebRTC call.
         unawaited(
-          FlutterCallkitIncoming.setCallConnected(
-            nativeCallUuid,
-          ).catchError((_) {}),
+          FlutterCallkitIncoming.setCallConnected(nativeCallUuid)
+              .catchError((_) {}),
         );
       }
       await nav.push(
@@ -1155,14 +1168,23 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
       _roleMismatchLogoutInFlight = false;
     }
 
-    if (_hasVerifiedSession(auth) && pendingPayload != null) {
+    final customerNeedsPhoneVerification =
+        _hasVerifiedSession(auth) &&
+        auth.isCustomer &&
+        auth.user?.phoneVerified != true;
+
+    if (_hasVerifiedSession(auth) &&
+        !customerNeedsPhoneVerification &&
+        pendingPayload != null) {
       _pendingTapPayload = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _openFromNotificationPayload(pendingPayload);
       });
     }
 
-    if (appInAppCallsEnabled && _hasVerifiedSession(auth)) {
+    if (appInAppCallsEnabled &&
+        _hasVerifiedSession(auth) &&
+        !customerNeedsPhoneVerification) {
       final pendingSocialCall = _pendingIncomingSocialCall;
       if (pendingSocialCall != null) {
         _pendingIncomingSocialCall = null;
@@ -1200,7 +1222,9 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
               auth.isSessionRecoveryInProgress
                   ? const AppFirstLaunchScreen()
                   : (_hasVerifiedSession(auth)
-                        ? _homeForAuth(auth)
+                        ? (customerNeedsPhoneVerification
+                              ? const MandatoryPhoneVerificationScreen()
+                              : _homeForAuth(auth))
                         : auth.isGuest
                         ? const MaslakiUserShell()
                         : const LoginScreen()),
@@ -1228,17 +1252,22 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
         GlobalCupertinoLocalizations.delegate,
       ],
       theme: AppTheme.themed(settings.maslakiTheme),
-      darkTheme: AppTheme.themed(settings.maslakiTheme),
-      themeMode: ThemeMode.dark,
-      themeAnimationDuration: const Duration(milliseconds: 450),
+      darkTheme: AppTheme.themed(
+        settings.maslakiTheme,
+        brightness: Brightness.dark,
+      ),
+      themeMode: ThemeMode.system,
+      themeAnimationDuration: settings.effectiveAnimationsEnabled
+          ? const Duration(milliseconds: 220)
+          : Duration.zero,
       themeAnimationCurve: Curves.easeOutCubic,
       builder: (context, child) {
         if (child == null) return const SizedBox.shrink();
         return QaBuildBadge(
           child: EdgeToEdgeSystemUi(
             child: AppBackdrop(
-              animationsEnabled: settings.animationsEnabled,
-              weatherEffectsEnabled: settings.weatherEffectsEnabled,
+              animationsEnabled: settings.effectiveAnimationsEnabled,
+              weatherEffectsEnabled: settings.effectiveWeatherEffectsEnabled,
               child: CustomerActiveOrderBannerHost(
                 onOpenOrder: (order) => _openFromNotificationPayload(
                   NotificationTapPayload(
@@ -1250,7 +1279,12 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
                     appSurface: 'user',
                   ),
                 ),
-                child: AppResponsiveShell(child: child),
+                child: MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    disableAnimations: !settings.effectiveAnimationsEnabled,
+                  ),
+                  child: AppResponsiveShell(child: child),
+                ),
               ),
             ),
           ),

@@ -96,20 +96,26 @@ class PaidUpgradeRequestModel {
       planId: parseInt(j['plan_id'] ?? j['planId']),
       planCode: parseNullableString(j['plan_code'] ?? j['planCode']),
       planTitle: parseNullableString(j['plan_title'] ?? j['planTitle']),
-      userFullName: parseNullableString(j['user_full_name'] ?? j['userFullName']),
+      userFullName: parseNullableString(
+        j['user_full_name'] ?? j['userFullName'],
+      ),
       userPhone: parseNullableString(j['user_phone'] ?? j['userPhone']),
       status: parseString(j['status']),
-      activityName: parseNullableString(j['activity_name'] ?? j['activityName']),
+      activityName: parseNullableString(
+        j['activity_name'] ?? j['activityName'],
+      ),
       activityDescription: parseNullableString(
         j['activity_description'] ?? j['activityDescription'],
       ),
-      contactPhone: parseNullableString(j['contact_phone'] ?? j['contactPhone']),
+      contactPhone: parseNullableString(
+        j['contact_phone'] ?? j['contactPhone'],
+      ),
       notes: parseNullableString(j['notes']),
       requestMeta: j['request_meta_json'] is Map
           ? Map<String, dynamic>.from(j['request_meta_json'] as Map)
           : j['requestMeta'] is Map
-              ? Map<String, dynamic>.from(j['requestMeta'] as Map)
-              : const <String, dynamic>{},
+          ? Map<String, dynamic>.from(j['requestMeta'] as Map)
+          : const <String, dynamic>{},
       monthlyFeeIqd: parseDouble(j['monthly_fee_iqd'] ?? j['monthlyFeeIqd']),
       currency: parseString(j['currency'], fallback: 'IQD'),
       reviewNote: parseNullableString(j['review_note'] ?? j['reviewNote']),
@@ -221,22 +227,33 @@ class PaidUpgradesSummaryModel {
         .toList(growable: false);
     final requests = List<dynamic>.from(j['requests'] as List? ?? const [])
         .whereType<Map>()
-        .map((e) => PaidUpgradeRequestModel.fromJson(Map<String, dynamic>.from(e)))
+        .map(
+          (e) => PaidUpgradeRequestModel.fromJson(Map<String, dynamic>.from(e)),
+        )
         .toList(growable: false);
-    final subscriptions = List<dynamic>.from(j['subscriptions'] as List? ?? const [])
-        .whereType<Map>()
-        .map((e) => PaidUpgradeSubscriptionModel.fromJson(Map<String, dynamic>.from(e)))
-        .toList(growable: false);
-    final activeSubscriptions = List<dynamic>.from(
-      j['activeSubscriptions'] as List? ?? const [],
-    )
-        .whereType<Map>()
-        .map((e) => PaidUpgradeSubscriptionModel.fromJson(Map<String, dynamic>.from(e)))
-        .toList(growable: false);
-    final activePlanCodes = List<dynamic>.from(j['activePlanCodes'] as List? ?? const [])
-        .map((e) => '$e')
-        .where((e) => e.trim().isNotEmpty)
-        .toList(growable: false);
+    final subscriptions =
+        List<dynamic>.from(j['subscriptions'] as List? ?? const [])
+            .whereType<Map>()
+            .map(
+              (e) => PaidUpgradeSubscriptionModel.fromJson(
+                Map<String, dynamic>.from(e),
+              ),
+            )
+            .toList(growable: false);
+    final activeSubscriptions =
+        List<dynamic>.from(j['activeSubscriptions'] as List? ?? const [])
+            .whereType<Map>()
+            .map(
+              (e) => PaidUpgradeSubscriptionModel.fromJson(
+                Map<String, dynamic>.from(e),
+              ),
+            )
+            .toList(growable: false);
+    final activePlanCodes =
+        List<dynamic>.from(j['activePlanCodes'] as List? ?? const [])
+            .map((e) => '$e')
+            .where((e) => e.trim().isNotEmpty)
+            .toList(growable: false);
     final premiumBadge = j['premiumBadge'] is Map
         ? Map<String, dynamic>.from(j['premiumBadge'] as Map)
         : const <String, dynamic>{};

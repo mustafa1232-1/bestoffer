@@ -136,7 +136,10 @@ class TeamCodeRoomController extends StateNotifier<TeamCodeRoomState>
   /// Accepts server state unless it is older than what is already shown (a
   /// slow GET can land after a newer action response), then re-applies any
   /// local intent the server has not confirmed yet.
-  void _applyServerSnapshot(Map<String, dynamic> snapshot, {bool acting = false}) {
+  void _applyServerSnapshot(
+    Map<String, dynamic> snapshot, {
+    bool acting = false,
+  }) {
     if (_version(snapshot) < _version(state.snapshot)) return;
     state = state.copyWith(
       snapshot: _withOptimistic(_stampSnapshot(snapshot)),
@@ -231,8 +234,12 @@ class TeamCodeRoomController extends StateNotifier<TeamCodeRoomState>
   void _rerender() {
     final snapshot = state.snapshot;
     if (_disposed || snapshot == null) return;
-    state = state.copyWith(snapshot: _withOptimistic(snapshot), clearError: true);
+    state = state.copyWith(
+      snapshot: _withOptimistic(snapshot),
+      clearError: true,
+    );
   }
+
   Future<void> launch() => _run(() => api.start(roomId));
   Future<void> attempt(String code) => _run(
     () => api.attempt(roomId, code: code, commandId: commandId('attempt')),
@@ -274,6 +281,7 @@ class TeamCodeRoomController extends StateNotifier<TeamCodeRoomState>
       }
     }
   }
+
   Future<void> continueSolo() => _run(() => api.continueSolo(roomId));
 
   Future<void> sendMessage(String text) async {
@@ -310,7 +318,9 @@ class TeamCodeRoomController extends StateNotifier<TeamCodeRoomState>
         }
         _pendingMessages.remove(local);
         _rerender();
-        state = state.copyWith(error: 'لم تُرسل الرسالة. تحقق من الاتصال وأعد المحاولة.');
+        state = state.copyWith(
+          error: 'لم تُرسل الرسالة. تحقق من الاتصال وأعد المحاولة.',
+        );
         return;
       }
     }

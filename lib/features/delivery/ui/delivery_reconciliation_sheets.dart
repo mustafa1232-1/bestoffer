@@ -364,3 +364,30 @@ Future<CourierDeliveryCashInput?> showCourierDeliveryCashSheet(
   controller.dispose();
   return result;
 }
+
+/// Prepaid (paid electronically in the app): the courier collects NOTHING.
+/// Returns true when the courier confirms the hand-over.
+Future<bool> confirmPrepaidDelivery(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('الطلب مدفوع إلكترونياً ✅'),
+      content: const Text(
+        'الزبون دافع الطلب بالتطبيق (FIB).\nلا تستلم منه أي مبلغ — سلّمه الطلب فقط.',
+        textDirection: TextDirection.rtl,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('رجوع'),
+        ),
+        FilledButton(
+          key: const ValueKey('prepaid-delivered-confirm'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('تم التسليم بدون استلام مبلغ'),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}

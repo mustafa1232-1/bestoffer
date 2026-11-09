@@ -56,16 +56,6 @@ class ReceiptBuilder {
       }
     }
 
-    void pushPair(String label, String value, {bool strong = false}) {
-      final cleanValue = _normalizeSpaces(value);
-      if (cleanValue.isEmpty) return;
-      final key = strong ? '*$label' : label;
-      final inline = '$key: $cleanValue';
-      for (final line in _wrap(inline, options.lineWidth)) {
-        out.add(_sanitizeForTarget(line, asciiSafe: options.asciiSafe));
-      }
-    }
-
     void pushMoney(String label, num value, {bool strong = false}) {
       final text = '${_money(value)} ${data.totals.currency}';
       final key = strong ? '*$label' : label;
@@ -205,16 +195,6 @@ class ReceiptBuilder {
     final clean = _normalizeSpaces(value);
     if (clean.length >= width) return clean.substring(0, width);
     return clean.padRight(width);
-  }
-
-  String _dateTime(DateTime value) {
-    final local = value.toLocal();
-    final y = local.year.toString().padLeft(4, '0');
-    final m = local.month.toString().padLeft(2, '0');
-    final d = local.day.toString().padLeft(2, '0');
-    final hh = local.hour.toString().padLeft(2, '0');
-    final mm = local.minute.toString().padLeft(2, '0');
-    return '$y-$m-$d $hh:$mm';
   }
 
   String _money(num value) => value.toDouble().toStringAsFixed(0);

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/i18n/app_localizations_context.dart';
 import '../../../../core/i18n/locale_text.dart';
 import '../../../../core/settings/app_settings_controller.dart';
+import '../../../../core/performance/app_performance_profile.dart';
 
 class SettingsAppearanceScreen extends ConsumerWidget {
   const SettingsAppearanceScreen({super.key});
@@ -36,17 +37,97 @@ class SettingsAppearanceScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(12),
           children: [
             Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      _ar(context) ? 'أداء التطبيق' : 'App performance',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _ar(context)
+                          ? 'تم اقتراح الوضع الأنسب للجهاز تلقائياً، ويمكنك تغييره في أي وقت.'
+                          : 'The best mode was suggested for this device. You can change it any time.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 12),
+                    for (final mode in AppPerformanceMode.values)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        onTap: () => ref
+                            .read(appSettingsControllerProvider.notifier)
+                            .setPerformanceMode(mode),
+                        leading: Icon(switch (mode) {
+                          AppPerformanceMode.lite =>
+                            Icons.battery_saver_outlined,
+                          AppPerformanceMode.balanced => Icons.tune_rounded,
+                          AppPerformanceMode.full => Icons.auto_awesome_rounded,
+                        }),
+                        title: Text(switch (mode) {
+                          AppPerformanceMode.lite =>
+                            _ar(context) ? 'خفيف جداً' : 'Lite',
+                          AppPerformanceMode.balanced =>
+                            _ar(context) ? 'متوازن' : 'Balanced',
+                          AppPerformanceMode.full =>
+                            _ar(context) ? 'كامل' : 'Full',
+                        }),
+                        subtitle: Text(switch (mode) {
+                          AppPerformanceMode.lite =>
+                            _ar(context)
+                                ? 'بدون حركات أو مؤثرات، ومناسب للأجهزة الضعيفة.'
+                                : 'No motion or effects; best for low-end devices.',
+                          AppPerformanceMode.balanced =>
+                            _ar(context)
+                                ? 'تجربة مسلكي الطبيعية مع تقليل المؤثرات غير الضرورية.'
+                                : 'The normal experience with fewer decorative effects.',
+                          AppPerformanceMode.full =>
+                            _ar(context)
+                                ? 'كل الحركات والمؤثرات للأجهزة القوية.'
+                                : 'All motion and effects for capable devices.',
+                        }),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (settings.recommendedPerformanceMode == mode)
+                              Chip(
+                                label: Text(
+                                  _ar(context) ? 'مقترح' : 'Suggested',
+                                ),
+                              ),
+                            Icon(
+                              settings.performanceMode == mode
+                                  ? Icons.check_circle_rounded
+                                  : Icons.circle_outlined,
+                              color: settings.performanceMode == mode
+                                  ? Theme.of(context).colorScheme.primary
+                                  : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
               child: Column(
                 children: [
                   SwitchListTile(
-                    value: settings.animationsEnabled,
+                    value: settings.effectiveAnimationsEnabled,
                     title: Text(l10n.settingsAnimation),
                     subtitle: Text(l10n.settingsAnimationHint),
-                    onChanged: (value) {
-                      ref
-                          .read(appSettingsControllerProvider.notifier)
-                          .setAnimationsEnabled(value);
-                    },
+                    onChanged:
+                        settings.performanceMode == AppPerformanceMode.lite
+                        ? null
+                        : (value) {
+                            ref
+                                .read(appSettingsControllerProvider.notifier)
+                                .setAnimationsEnabled(value);
+                          },
                   ),
                   const Divider(height: 1),
                   SwitchListTile(
@@ -87,14 +168,17 @@ class SettingsAppearanceScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   SwitchListTile(
-                    value: settings.weatherEffectsEnabled,
+                    value: settings.effectiveWeatherEffectsEnabled,
                     title: Text(l10n.settingsWeatherEffects),
                     subtitle: Text(l10n.settingsWeatherEffectsHint),
-                    onChanged: (value) {
-                      ref
-                          .read(appSettingsControllerProvider.notifier)
-                          .setWeatherEffectsEnabled(value);
-                    },
+                    onChanged:
+                        settings.performanceMode != AppPerformanceMode.full
+                        ? null
+                        : (value) {
+                            ref
+                                .read(appSettingsControllerProvider.notifier)
+                                .setWeatherEffectsEnabled(value);
+                          },
                   ),
                   const Divider(height: 1),
                   ListTile(

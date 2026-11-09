@@ -13,6 +13,8 @@ import '../models/job_models.dart';
 import 'package:maslaki/core/media/cached_app_image.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 final jobAdminReaderApiProvider = Provider<JobsApi>((ref) {
   final dio = ref.read(dioClientProvider).dio;
@@ -275,7 +277,7 @@ class _JobAdminJobsReaderScreenState
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        color: Colors.white.withValues(alpha: 0.08),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
         border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
       ),
       child: Text(
@@ -637,9 +639,13 @@ class _JobRecommendationComposerSheetState
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        color: Colors.white.withValues(alpha: 0.05),
+                        color: context.maslakiTokens.textPrimary.withValues(
+                          alpha: 0.05,
+                        ),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.12),
+                          color: context.maslakiTokens.textPrimary.withValues(
+                            alpha: 0.12,
+                          ),
                         ),
                       ),
                       child: Text(
@@ -670,9 +676,12 @@ class _JobRecommendationComposerSheetState
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.12),
+                              color: context.maslakiTokens.textPrimary
+                                  .withValues(alpha: 0.12),
                             ),
-                            color: Colors.white.withValues(alpha: 0.04),
+                            color: context.maslakiTokens.textPrimary.withValues(
+                              alpha: 0.04,
+                            ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,

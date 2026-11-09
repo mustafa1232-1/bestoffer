@@ -16,8 +16,9 @@ import {
   readId,
   request,
 } from "./e2eTestUtils.js";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -253,7 +254,9 @@ async function cleanupArtifacts({
 
 async function main() {
   validateRuntimeEnv();
-  const { baseUrl, runTag } = parseArgs();
+  const parsedArgs = parseArgs();
+  const baseUrl = assertSafeE2EBaseUrl(parsedArgs.baseUrl, { scriptName: "real-estate-e2e" });
+  const { runTag } = parsedArgs;
 
   console.log(`[phase2b:real-estate] baseUrl=${baseUrl}`);
   console.log(`[phase2b:real-estate] runTag=${runTag}`);

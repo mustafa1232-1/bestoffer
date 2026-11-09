@@ -1,7 +1,8 @@
 /* eslint-disable no-console */
 import "dotenv/config";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 const DEFAULT_USERS = 1000;
 const DEFAULT_CONCURRENCY = 1000;
 const DEFAULT_TIMEOUT_MS = 20000;
@@ -388,6 +389,7 @@ function serializeCounterMap(map) {
 
 async function main() {
   const cfg = parseArgs();
+  cfg.baseUrl = assertSafeE2EBaseUrl(cfg.baseUrl, { scriptName: "live-module-stress" });
   RUN_SEED = cfg.runSeed;
   const startedAt = Date.now();
   const stats = {

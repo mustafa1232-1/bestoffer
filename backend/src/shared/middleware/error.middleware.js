@@ -112,8 +112,11 @@ export function errorHandler(err, req, res, next) {
       normalized
     );
   } else {
-    console.warn(
-      `[warn] id=${req.requestId || "n/a"} ${req.method} ${req.originalUrl} -> ${status} ${normalized.message}`
+    // Client/auth/business rejections stay visible in structured logs without
+    // being promoted to Railway's error stream merely because console.warn
+    // writes to stderr.
+    console.log(
+      `[client] id=${req.requestId || "n/a"} ${req.method} ${req.originalUrl} -> ${status} ${normalized.message}`
     );
   }
 

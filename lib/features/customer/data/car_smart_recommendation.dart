@@ -1,38 +1,12 @@
-enum CarBodyType {
-  any,
-  sedan,
-  suv,
-  crossover,
-  hatchback,
-  pickup,
-  van,
-}
+enum CarBodyType { any, sedan, suv, crossover, hatchback, pickup, van }
 
-enum CarUsage {
-  taxi,
-  personal,
-  work,
-  mixed,
-}
+enum CarUsage { taxi, personal, work, mixed }
 
-enum CarCondition {
-  any,
-  newCar,
-  used,
-}
+enum CarCondition { any, newCar, used }
 
-enum FuelPreference {
-  any,
-  economy,
-  hybrid,
-  electric,
-}
+enum FuelPreference { any, economy, hybrid, electric }
 
-enum TransmissionPref {
-  any,
-  automatic,
-  manual,
-}
+enum TransmissionPref { any, automatic, manual }
 
 enum PriorityGoal {
   balanced,
@@ -282,14 +256,16 @@ List<SmartCarRecommendation> getSmartCarRecommendations(
         !spec.hasAutomatic) {
       continue;
     }
-    if (criteria.transmissionPref == TransmissionPref.manual && !spec.hasManual) {
+    if (criteria.transmissionPref == TransmissionPref.manual &&
+        !spec.hasManual) {
       continue;
     }
 
     if (criteria.fuelPreference == FuelPreference.hybrid && !spec.hasHybrid) {
       continue;
     }
-    if (criteria.fuelPreference == FuelPreference.electric && !spec.isElectric) {
+    if (criteria.fuelPreference == FuelPreference.electric &&
+        !spec.isElectric) {
       continue;
     }
     if (criteria.fuelPreference == FuelPreference.economy &&

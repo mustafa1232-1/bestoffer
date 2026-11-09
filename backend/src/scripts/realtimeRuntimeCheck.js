@@ -22,8 +22,9 @@ import {
   request,
 } from "./e2eTestUtils.js";
 import { assertSafeE2EDatabaseTarget } from "./e2eDbSafety.js";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 
 function readString(value) {
   return String(value ?? "").trim();
@@ -195,7 +196,9 @@ async function verifySharedTopicMembershipIfAvailable(readiness, superAdminUserI
 }
 
 async function main() {
-  const baseUrl = readString(process.env.E2E_BASE_URL || DEFAULT_BASE_URL);
+  const baseUrl = assertSafeE2EBaseUrl(process.env.E2E_BASE_URL || DEFAULT_BASE_URL, {
+    scriptName: "realtime-runtime-check",
+  });
   const runTag = buildRunTag("realtime-runtime");
 
   console.log(`[realtime-runtime-check] baseUrl=${baseUrl}`);

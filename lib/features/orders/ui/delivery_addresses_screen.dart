@@ -11,7 +11,9 @@ import '../../../core/forms/form_field_error_resolver.dart';
 import '../../../core/forms/form_scroll_coordinator.dart';
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/i18n/locale_text.dart';
+import '../../auth/presentation/login_screen.dart';
 import '../../auth/presentation/widgets/basmaya_address_selector.dart';
+import '../../auth/state/auth_controller.dart';
 import '../models/delivery_address_model.dart';
 import '../state/delivery_address_controller.dart';
 
@@ -38,7 +40,10 @@ class _DeliveryAddressesScreenState
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(deliveryAddressControllerProvider);
+    final auth = ref.watch(authControllerProvider);
     final l10n = context.l10n;
+    final canManageAddresses =
+        auth.isAuthed && auth.isCustomer && !auth.isGuest;
 
     ref.listen<DeliveryAddressState>(deliveryAddressControllerProvider, (
       prev,
@@ -55,105 +60,123 @@ class _DeliveryAddressesScreenState
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.deliveryAddressesTitle)),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed: state.saving ? null : () => _openAddressForm(),
-        icon: const Icon(Icons.add_location_alt_outlined),
-        label: Text(l10n.deliveryAddressesAdd),
-      ),
+      floatingActionButton: canManageAddresses
+          ? FloatingActionButton.extended(
+              heroTag: null,
+              onPressed: state.saving ? null : () => _openAddressForm(),
+              icon: const Icon(Icons.add_location_alt_outlined),
+              label: Text(l10n.deliveryAddressesAdd),
+            )
+          : null,
       body: SafeArea(
         top: false,
-        child: RefreshIndicator(
-          onRefresh: () =>
-              ref.read(deliveryAddressControllerProvider.notifier).bootstrap(),
-          child: state.loading
-              ? const Center(child: CircularProgressIndicator())
-              : state.addresses.isEmpty
-              ? ListView(
-                  children: [
-                    const SizedBox(height: 180),
-                    Center(child: Text(l10n.deliveryAddressesEmpty)),
-                  ],
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
-                  itemCount: state.addresses.length,
-                  itemBuilder: (context, index) {
-                    final address = state.addresses[index];
-                    final selected = state.selectedAddressId == address.id;
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: ListTile(
-                        onTap: () {
-                          ref
-                              .read(deliveryAddressControllerProvider.notifier)
-                              .selectAddress(address.id);
-                          if (widget.selectOnTap) {
-                            Navigator.of(context).pop(true);
-                          }
+        child: auth.isSessionRecoveryInProgress
+            ? const Center(child: CircularProgressIndicator())
+            : !canManageAddresses
+            ? _AddressSignInRequired(onSignIn: _signInAndReload)
+            : RefreshIndicator(
+                onRefresh: () => ref
+                    .read(deliveryAddressControllerProvider.notifier)
+                    .bootstrap(),
+                child: state.loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : state.addresses.isEmpty
+                    ? ListView(
+                        children: [
+                          const SizedBox(height: 180),
+                          Center(child: Text(l10n.deliveryAddressesEmpty)),
+                        ],
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+                        itemCount: state.addresses.length,
+                        itemBuilder: (context, index) {
+                          final address = state.addresses[index];
+                          final selected =
+                              state.selectedAddressId == address.id;
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: ListTile(
+                              onTap: () {
+                                ref
+                                    .read(
+                                      deliveryAddressControllerProvider
+                                          .notifier,
+                                    )
+                                    .selectAddress(address.id);
+                                if (widget.selectOnTap) {
+                                  Navigator.of(context).pop(true);
+                                }
+                              },
+                              title: Text(address.label),
+                              subtitle: Text(address.shortText),
+                              leading: Radio<int>(
+                                value: address.id,
+                                groupValue: state.selectedAddressId,
+                                onChanged: (value) {
+                                  if (value == null) return;
+                                  ref
+                                      .read(
+                                        deliveryAddressControllerProvider
+                                            .notifier,
+                                      )
+                                      .selectAddress(value);
+                                  if (widget.selectOnTap) {
+                                    Navigator.of(context).pop(true);
+                                  }
+                                },
+                              ),
+                              trailing: Wrap(
+                                spacing: 2,
+                                children: [
+                                  if (!address.isDefault)
+                                    IconButton(
+                                      tooltip: l10n.deliveryAddressesSetDefault,
+                                      onPressed: state.saving
+                                          ? null
+                                          : () => ref
+                                                .read(
+                                                  deliveryAddressControllerProvider
+                                                      .notifier,
+                                                )
+                                                .setDefaultAddress(address.id),
+                                      icon: const Icon(
+                                        Icons.star_outline_rounded,
+                                      ),
+                                    ),
+                                  IconButton(
+                                    tooltip: l10n.commonEdit,
+                                    onPressed: state.saving
+                                        ? null
+                                        : () => _openAddressForm(
+                                            address: address,
+                                          ),
+                                    icon: const Icon(Icons.edit_outlined),
+                                  ),
+                                  IconButton(
+                                    tooltip: l10n.commonDelete,
+                                    onPressed: state.saving
+                                        ? null
+                                        : () => _confirmDelete(address.id),
+                                    icon: const Icon(Icons.delete_outline),
+                                  ),
+                                  if (selected)
+                                    const Padding(
+                                      padding: EdgeInsetsDirectional.only(
+                                        start: 4,
+                                      ),
+                                      child: Icon(
+                                        Icons.check_circle,
+                                        color: Colors.green,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
                         },
-                        title: Text(address.label),
-                        subtitle: Text(address.shortText),
-                        leading: Radio<int>(
-                          value: address.id,
-                          groupValue: state.selectedAddressId,
-                          onChanged: (value) {
-                            if (value == null) return;
-                            ref
-                                .read(
-                                  deliveryAddressControllerProvider.notifier,
-                                )
-                                .selectAddress(value);
-                            if (widget.selectOnTap) {
-                              Navigator.of(context).pop(true);
-                            }
-                          },
-                        ),
-                        trailing: Wrap(
-                          spacing: 2,
-                          children: [
-                            if (!address.isDefault)
-                              IconButton(
-                                tooltip: l10n.deliveryAddressesSetDefault,
-                                onPressed: state.saving
-                                    ? null
-                                    : () => ref
-                                          .read(
-                                            deliveryAddressControllerProvider
-                                                .notifier,
-                                          )
-                                          .setDefaultAddress(address.id),
-                                icon: const Icon(Icons.star_outline_rounded),
-                              ),
-                            IconButton(
-                              tooltip: l10n.commonEdit,
-                              onPressed: state.saving
-                                  ? null
-                                  : () => _openAddressForm(address: address),
-                              icon: const Icon(Icons.edit_outlined),
-                            ),
-                            IconButton(
-                              tooltip: l10n.commonDelete,
-                              onPressed: state.saving
-                                  ? null
-                                  : () => _confirmDelete(address.id),
-                              icon: const Icon(Icons.delete_outline),
-                            ),
-                            if (selected)
-                              const Padding(
-                                padding: EdgeInsetsDirectional.only(start: 4),
-                                child: Icon(
-                                  Icons.check_circle,
-                                  color: Colors.green,
-                                ),
-                              ),
-                          ],
-                        ),
                       ),
-                    );
-                  },
-                ),
-        ),
+              ),
       ),
     );
   }
@@ -184,12 +207,79 @@ class _DeliveryAddressesScreenState
   }
 
   Future<void> _openAddressForm({DeliveryAddressModel? address}) async {
+    if (!await _ensureAddressSession(context, ref)) return;
+    if (!mounted) return;
     await showMaslakiBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (_) => _AddressFormSheet(address: address),
     );
   }
+
+  Future<void> _signInAndReload() async {
+    if (!await _ensureAddressSession(context, ref)) return;
+    if (!mounted) return;
+    await ref.read(deliveryAddressControllerProvider.notifier).bootstrap();
+  }
+}
+
+class _AddressSignInRequired extends StatelessWidget {
+  const _AddressSignInRequired({required this.onSignIn});
+
+  final VoidCallback onSignIn;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.lock_person_outlined, size: 58),
+            const SizedBox(height: 16),
+            Text(
+              context.lt(
+                ar: 'سجّل الدخول لإدارة عناوين التوصيل',
+                en: 'Sign in to manage delivery addresses',
+              ),
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              context.lt(
+                ar: 'سنحفظ العنوان في حسابك ليكون جاهزاً عند الطلب.',
+                en: 'The address will be saved to your account for checkout.',
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: onSignIn,
+              icon: const Icon(Icons.login_rounded),
+              label: Text(context.lt(ar: 'تسجيل الدخول', en: 'Sign in')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<bool> _ensureAddressSession(BuildContext context, WidgetRef ref) async {
+  var auth = ref.read(authControllerProvider);
+  if (auth.isAuthed && auth.isCustomer && !auth.isGuest) return true;
+
+  final loggedIn = await Navigator.of(context, rootNavigator: true).push<bool>(
+    MaterialPageRoute(builder: (_) => const LoginScreen(popOnSuccess: true)),
+  );
+  if (!context.mounted || loggedIn != true) return false;
+
+  auth = ref.read(authControllerProvider);
+  return auth.isAuthed && auth.isCustomer && !auth.isGuest;
 }
 
 class _AddressFormSheet extends ConsumerStatefulWidget {
@@ -622,6 +712,18 @@ class _AddressFormSheetState extends ConsumerState<_AddressFormSheet> {
       await _focusFirstError();
       return;
     }
+
+    if (!await _ensureAddressSession(context, ref)) {
+      if (!mounted) return;
+      setState(() {
+        _formError = context.lt(
+          ar: 'سجّل الدخول للمتابعة. بقيت بيانات العنوان محفوظة في النموذج.',
+          en: 'Sign in to continue. Your address details are still in the form.',
+        );
+      });
+      return;
+    }
+    if (!mounted) return;
 
     final controller = ref.read(deliveryAddressControllerProvider.notifier);
     if (widget.address == null) {

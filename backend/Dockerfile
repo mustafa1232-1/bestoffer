@@ -7,6 +7,7 @@ RUN npm ci --omit=dev --no-audit --no-fund
 
 COPY src ./src
 COPY sql ./sql
+COPY mimo-sql ./mimo-sql
 COPY sql_supabase ./sql_supabase
 RUN mkdir -p uploads && chown -R node:node /app
 

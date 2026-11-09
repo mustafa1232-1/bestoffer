@@ -61,7 +61,8 @@ class MaslakiWordmark extends StatelessWidget {
                   height: 1.02,
                   letterSpacing: 0,
                 )
-              : GoogleFonts.cairo(
+              : TextStyle(
+                  fontFamily: 'TajawalLocal',
                   color: arColor,
                   fontSize: arabicSize,
                   fontWeight: arabicWeight,
@@ -76,7 +77,8 @@ class MaslakiWordmark extends StatelessWidget {
             textDirection: TextDirection.rtl,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.tajawal(
+            style: TextStyle(
+              fontFamily: 'TajawalLocal',
               color: enColor.withValues(alpha: 0.88),
               fontSize: latinSize,
               fontWeight: FontWeight.w700,

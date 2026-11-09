@@ -3,6 +3,18 @@
 
 // Bump this query whenever the web release changes so installed PWAs cannot
 // keep executing an older main.dart.js from the browser cache.
-_flutter.loader.load({
-  entrypointUrl: 'main.dart.js?v=1.0.15+61-web-20261018-session1',
-});
+function startMaslakiFlutter() {
+  _flutter.loader.load({
+    entrypointUrl: 'main.dart.js?v=1.0.15+64-web-20261106-phone-verify',
+  });
+}
+
+const cacheCleanup = window.__MASLAKI_WEB_CACHE_CLEANUP__;
+if (cacheCleanup && typeof cacheCleanup.then === 'function') {
+  Promise.race([
+    cacheCleanup,
+    new Promise((resolve) => setTimeout(resolve, 2000)),
+  ]).then(startMaslakiFlutter, startMaslakiFlutter);
+} else {
+  startMaslakiFlutter();
+}

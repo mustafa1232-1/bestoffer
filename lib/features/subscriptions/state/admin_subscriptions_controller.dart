@@ -42,14 +42,15 @@ class AdminSubscriptionsState {
 }
 
 final adminSubscriptionsControllerProvider =
-    StateNotifierProvider<AdminSubscriptionsController, AdminSubscriptionsState>(
-  (ref) => AdminSubscriptionsController(ref),
-);
+    StateNotifierProvider<
+      AdminSubscriptionsController,
+      AdminSubscriptionsState
+    >((ref) => AdminSubscriptionsController(ref));
 
 class AdminSubscriptionsController
     extends StateNotifier<AdminSubscriptionsState> {
   AdminSubscriptionsController(this.ref)
-      : super(const AdminSubscriptionsState());
+    : super(const AdminSubscriptionsState());
 
   final Ref ref;
 
@@ -61,9 +62,9 @@ class AdminSubscriptionsController
       .toList(growable: false);
 
   String _friendly(Object e) => mapAnyErrorL10n(
-        e,
-        fallbackBuilder: (_) => 'تعذّر تنفيذ العملية. حاول مرة أخرى.',
-      );
+    e,
+    fallbackBuilder: (_) => 'تعذّر تنفيذ العملية. حاول مرة أخرى.',
+  );
 
   Future<void> bootstrap({String? status}) async {
     state = state.copyWith(loading: true, error: null);
@@ -119,7 +120,10 @@ class AdminSubscriptionsController
     try {
       await _api.adminWaive(invoiceId: invoiceId, reason: reason);
       await bootstrap();
-      state = state.copyWith(saving: false, successMessage: 'تم إعفاء الفاتورة.');
+      state = state.copyWith(
+        saving: false,
+        successMessage: 'تم إعفاء الفاتورة.',
+      );
     } catch (e) {
       state = state.copyWith(saving: false, error: _friendly(e));
     }

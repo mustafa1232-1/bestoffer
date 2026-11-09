@@ -12,10 +12,10 @@ import {
 } from "./e2eTestUtils.js";
 import {
   cleanupSocialArtifacts,
-  DEFAULT_BASE_URL,
   registerActor,
   requestMultipartForm,
 } from "./socialE2EHelpers.js";
+import { assertSafeE2EBaseUrl, PRODUCTION_BASE_URL } from "./e2eTargetSafety.js";
 
 const STORY_SETTING_KEYS = [
   "allowLikes",
@@ -75,7 +75,7 @@ function resolveBaseUrl() {
   const raw = String(
     process.env.SOCIAL_RECOVERY_BASE_URL ||
       process.env.BASE_URL ||
-      DEFAULT_BASE_URL
+      PRODUCTION_BASE_URL
   )
     .trim()
     .replace(/\/+$/, "");
@@ -86,7 +86,9 @@ function resolveBaseUrl() {
     false,
     "Railway smoke BASE_URL must be remote"
   );
-  return parsed.toString().replace(/\/$/, "");
+  return assertSafeE2EBaseUrl(parsed.toString(), {
+    scriptName: "social-recovery-railway-smoke",
+  });
 }
 
 function expectedGitSha() {

@@ -29,7 +29,7 @@ if (-not $K6Path -or -not (Test-Path $K6Path)) {
 
 Push-Location $backendDir
 try {
-  $seedJson = & railway run --service bestoffer node src/scripts/seedLoadFixtures.js --customer-pool $CustomerPool `
+  $seedJson = & railway run --service bestoffer node src/scripts/seedLoadFixtures.js --base-url $BaseUrl --allow-production --customer-pool $CustomerPool `
     2>$null | Select-Object -Last 1
 }
 finally {
@@ -99,7 +99,7 @@ try {
     try {
       $env:STRESS_AUTH_TOKENS_FILE = $authTokensFile
       $env:LOAD_RUN_TAG = $runTag
-      node src/scripts/sseStreamStress.js --base-url $BaseUrl --users $stage --observe-ms 8000
+      node src/scripts/sseStreamStress.js --base-url $BaseUrl --allow-production --users $stage --observe-ms 8000
     }
     finally {
       Remove-Item Env:STRESS_AUTH_TOKENS_FILE -ErrorAction SilentlyContinue
@@ -111,7 +111,7 @@ try {
 finally {
   Push-Location $backendDir
   try {
-    & railway run --service bestoffer node src/scripts/cleanupLoadFixtures.js --run-tag $runTag
+    & railway run --service bestoffer node src/scripts/cleanupLoadFixtures.js --base-url $BaseUrl --allow-production --run-tag $runTag
   }
   finally {
     Pop-Location

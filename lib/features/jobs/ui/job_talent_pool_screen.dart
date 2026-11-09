@@ -7,6 +7,8 @@ import '../../auth/state/auth_controller.dart';
 import '../models/job_models.dart';
 import '../job_portal_text.dart';
 import 'job_applications_screen.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class JobTalentPoolScreen extends ConsumerStatefulWidget {
   const JobTalentPoolScreen({super.key});
@@ -79,12 +81,7 @@ class _JobTalentPoolScreenState extends ConsumerState<JobTalentPoolScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
-      _snack(
-        mapAnyError(
-          e,
-          fallback: context.l10n.jobTalentPoolLoadFailed,
-        ),
-      );
+      _snack(mapAnyError(e, fallback: context.l10n.jobTalentPoolLoadFailed));
     }
   }
 
@@ -104,11 +101,7 @@ class _JobTalentPoolScreenState extends ConsumerState<JobTalentPoolScreen> {
     final l10n = context.l10n;
     if (!_canOpen) {
       return Scaffold(
-        body: Center(
-          child: Text(
-            l10n.jobTalentPoolManagementOnly,
-          ),
-        ),
+        body: Center(child: Text(l10n.jobTalentPoolManagementOnly)),
       );
     }
 
@@ -123,117 +116,116 @@ class _JobTalentPoolScreenState extends ConsumerState<JobTalentPoolScreen> {
           ),
         ],
       ),
-      body: SafeArea(top: false, child: Directionality(
-        textDirection: Directionality.of(context),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _searchCtrl,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: l10n.jobTalentPoolSearchHint,
-                        prefixIcon: const Icon(Icons.search_rounded),
+      body: SafeArea(
+        top: false,
+        child: Directionality(
+          textDirection: Directionality.of(context),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _searchCtrl,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: l10n.jobTalentPoolSearchHint,
+                          prefixIcon: const Icon(Icons.search_rounded),
+                        ),
+                        onSubmitted: (_) => _load(),
                       ),
-                      onSubmitted: (_) => _load(),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: _load,
-                    child: Text(l10n.commonSearch),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: _load,
+                      child: Text(l10n.commonSearch),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _groups.isEmpty
-                  ? Center(
-                      child: Text(
-                        l10n.jobTalentPoolEmpty,
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(12),
-                      itemCount: _groups.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final group = _groups[index];
-                        return Card(
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () => _openGroup(group),
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    '${_taxonomyLabel(group.activityType)} / ${_taxonomyLabel(group.department)}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 15,
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _groups.isEmpty
+                    ? Center(child: Text(l10n.jobTalentPoolEmpty))
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: _groups.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final group = _groups[index];
+                          return Card(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () => _openGroup(group),
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      '${_taxonomyLabel(group.activityType)} / ${_taxonomyLabel(group.department)}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 15,
+                                      ),
+                                      textAlign: TextAlign.right,
                                     ),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: [
-                                      _chip(
-                                        '${l10n.jobTalentPoolApplications}: ${group.totalApplications}',
-                                      ),
-                                      _chip(
-                                        '${l10n.jobTalentPoolApplicants}: ${group.uniqueApplicants}',
-                                      ),
-                                      _chip(
-                                        '${jobApplicationStatusGroupLabel(context, 'shortlisted')}: ${group.shortlistedCount}',
-                                      ),
-                                      _chip(
-                                        '${jobApplicationStatusGroupLabel(context, 'rejected')}: ${group.rejectedCount}',
-                                      ),
-                                      _chip(
-                                        '${jobApplicationStatusGroupLabel(context, 'hired')}: ${group.hiredCount}',
-                                      ),
-                                      _chip(
-                                        '${jobApplicationStatusGroupLabel(context, 'withdrawn')}: ${group.withdrawnCount}',
-                                      ),
-                                      _chip(
-                                        '${jobApplicationStatusGroupLabel(context, 'dismissed_after_hire')}: ${group.dismissedAfterHireCount}',
-                                      ),
-                                      _chip(
-                                        '${jobApplicationStatusGroupLabel(context, 'archived')}: ${group.archivedCount}',
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    group.lastApplicationAt == null
-                                        ? '${l10n.jobTalentPoolLastApplication}: -'
-                                        : '${l10n.jobTalentPoolLastApplication}: ${'${group.lastApplicationAt!.toLocal()}'.split('.').first}',
-                                    textAlign: TextAlign.right,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                                ],
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: [
+                                        _chip(
+                                          '${l10n.jobTalentPoolApplications}: ${group.totalApplications}',
+                                        ),
+                                        _chip(
+                                          '${l10n.jobTalentPoolApplicants}: ${group.uniqueApplicants}',
+                                        ),
+                                        _chip(
+                                          '${jobApplicationStatusGroupLabel(context, 'shortlisted')}: ${group.shortlistedCount}',
+                                        ),
+                                        _chip(
+                                          '${jobApplicationStatusGroupLabel(context, 'rejected')}: ${group.rejectedCount}',
+                                        ),
+                                        _chip(
+                                          '${jobApplicationStatusGroupLabel(context, 'hired')}: ${group.hiredCount}',
+                                        ),
+                                        _chip(
+                                          '${jobApplicationStatusGroupLabel(context, 'withdrawn')}: ${group.withdrawnCount}',
+                                        ),
+                                        _chip(
+                                          '${jobApplicationStatusGroupLabel(context, 'dismissed_after_hire')}: ${group.dismissedAfterHireCount}',
+                                        ),
+                                        _chip(
+                                          '${jobApplicationStatusGroupLabel(context, 'archived')}: ${group.archivedCount}',
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      group.lastApplicationAt == null
+                                          ? '${l10n.jobTalentPoolLastApplication}: -'
+                                          : '${l10n.jobTalentPoolLastApplication}: ${'${group.lastApplicationAt!.toLocal()}'.split('.').first}',
+                                      textAlign: TextAlign.right,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
         ),
-      )),
+      ),
     );
   }
 
@@ -242,8 +234,10 @@ class _JobTalentPoolScreenState extends ConsumerState<JobTalentPoolScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        color: Colors.white.withValues(alpha: 0.08),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.12),
+        ),
       ),
       child: Text(
         label,

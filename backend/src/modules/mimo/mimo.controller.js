@@ -1,6 +1,6 @@
 import { env } from "../../config/env.js";
 import { runMimoTurn } from "./mimo.agent.js";
-import { findGuide } from "./mimo.appguide.js";
+import { findGuide, resolveMimoGuideLocally } from "./mimo.appguide.js";
 import { buildDashboard, createDefaultDashboardDeps, estimateCost } from "./mimo.dashboard.js";
 import { loadDirectory } from "./mimo.directory.js";
 import { createMimoGateway, meterLlm } from "./mimo.llm.js";
@@ -8,18 +8,29 @@ import { createDefaultProactiveDeps, pickNudge } from "./mimo.proactive.js";
 import { createDefaultKnowledgeDeps } from "./mimo.knowledge.js";
 import { resolveMimoCatalogLocally } from "./mimo.catalog.js";
 import { createDefaultMemoryDeps, loadMimoMemory } from "./mimo.memory.js";
+import { resolveMimoMathLocally } from "./mimo.math.js";
 import { createDefaultSupportDeps, learnPlaybook } from "./mimo.support.js";
 import { createMimoToolbox } from "./mimo.tools.js";
 import { classifyMimoIntent, MIMO_INTENTS } from "./mimo.intent.js";
 import { mimoEmbedder } from "./mimo.embedding.js";
+import { resolveMimoFoundation } from "./mimo.foundation.js";
+import { analyzeMimoLearning, mimoLearningScope } from "./mimo.learning.js";
+import { mimoLearningWorkerStatus } from "./mimo.learning.worker.js";
 import {
   beginMimoTurn,
   findMimoCachedAnswer,
   finishMimoTurn,
   isMimoCacheEligible,
+  listMimoAnswerMemory,
+  listMimoKnowledgeGaps,
   mimoProviderHealthRows,
+  reviewMimoAnswerMemory,
+  reviewMimoKnowledgeGap,
+  deleteMimoAnswerMemory,
   rateMimoCachedAnswer,
+  recordMimoKnowledgeGap,
   recordMimoProviderEvent,
+  sanitizeMimoCacheUi,
 } from "./mimo.store.js";
 
 let sharedLlm = null;
@@ -132,13 +143,23 @@ export async function feedback(req, res, next) {
       return res.status(400).json({ message: "VALIDATION_ERROR", fields: { rating: "INVALID" } });
     }
     const memory = await loadMimoMemory(mem(), req.userId).catch(() => null);
+    const allowedReasons = new Set([
+      "incorrect",
+      "misunderstood",
+      "outdated",
+      "unclear",
+      "not_completed",
+    ]);
+    const reason = allowedReasons.has(String(body.reason || ""))
+      ? String(body.reason)
+      : null;
     await mem().logEvent({
       userId: memory?.improveOn === false ? null : req.userId,
       kind: up ? "feedback_up" : "feedback_down",
       text: String(body.answer || "").slice(0, 600),
       detail: {
         question: String(body.question || "").slice(0, 400),
-        reason: String(body.reason || "").slice(0, 200),
+        reason,
         refs: String(body.refs || "").slice(0, 300),
       },
     });
@@ -146,6 +167,8 @@ export async function feedback(req, res, next) {
       userId: req.userId,
       question: String(body.question || "").slice(0, 1200),
       rating: body.rating,
+      cacheId: body.cacheId,
+      reason,
     }).catch(() => {});
     return res.json({ ok: true });
   } catch (error) {
@@ -308,7 +331,7 @@ export async function adminDashboard(req, res, next) {
     const runtime = typeof llm().status === "function" ? llm().status() : [];
     return res.json({
       ...report,
-      aiGateway: { runtime, ...stored },
+      aiGateway: { runtime, ...stored, learningWorker: mimoLearningWorkerStatus() },
     });
   } catch (error) {
     return next(error);
@@ -361,6 +384,81 @@ export async function adminProviders(req, res, next) {
     const stored = await mimoProviderHealthRows().catch(() => ({ database: null, providers: [], stats: {} }));
     return res.json({ runtime, ...stored });
   } catch (error) {
+    return next(error);
+  }
+}
+
+/** GET /api/mimo/admin/answer-memory — redacted auto-learned answers. */
+export async function adminAnswerMemory(req, res, next) {
+  try {
+    return res.json({
+      items: await listMimoAnswerMemory({
+        status: typeof req.query?.status === "string" ? req.query.status : null,
+        sourceKind: typeof req.query?.source === "string" ? req.query.source : null,
+        search: typeof req.query?.q === "string" ? req.query.q : null,
+        limit: req.query?.limit,
+        offset: req.query?.offset,
+      }),
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/** PATCH /api/mimo/admin/answer-memory/:id {status?, answer?}. */
+export async function adminReviewAnswerMemory(req, res, next) {
+  try {
+    const status = req.body?.status ?? null;
+    const answer = req.body?.answer ?? null;
+    if (status == null && answer == null) return res.status(400).json({ message: "VALIDATION_ERROR" });
+    const item = await reviewMimoAnswerMemory(req.params.id, { status, answer });
+    return item ? res.json({ item }) : res.status(404).json({ message: "NOT_FOUND" });
+  } catch (error) {
+    if (/^INVALID_MIMO_ANSWER/.test(String(error?.message || ""))) {
+      return res.status(400).json({ message: "VALIDATION_ERROR" });
+    }
+    return next(error);
+  }
+}
+
+/** DELETE /api/mimo/admin/answer-memory/:id. */
+export async function adminDeleteAnswerMemory(req, res, next) {
+  try {
+    const deleted = await deleteMimoAnswerMemory(req.params.id);
+    return deleted ? res.json({ ok: true }) : res.status(404).json({ message: "NOT_FOUND" });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/** GET /api/mimo/admin/knowledge-gaps — frequent unanswered or uncertain questions. */
+export async function adminKnowledgeGaps(req, res, next) {
+  try {
+    return res.json({
+      items: await listMimoKnowledgeGaps({
+        status: typeof req.query?.status === "string" ? req.query.status : null,
+        search: typeof req.query?.q === "string" ? req.query.q : null,
+        limit: req.query?.limit,
+        offset: req.query?.offset,
+      }),
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/** PATCH /api/mimo/admin/knowledge-gaps/:id {status, answer?}. */
+export async function adminReviewKnowledgeGap(req, res, next) {
+  try {
+    const item = await reviewMimoKnowledgeGap(req.params.id, {
+      status: req.body?.status,
+      answer: req.body?.answer ?? null,
+    });
+    return item ? res.json({ item }) : res.status(404).json({ message: "NOT_FOUND" });
+  } catch (error) {
+    if (/^INVALID_MIMO_GAP/.test(String(error?.message || ""))) {
+      return res.status(400).json({ message: "VALIDATION_ERROR" });
+    }
     return next(error);
   }
 }
@@ -568,6 +666,82 @@ export async function chat(req, res, next) {
       return undefined;
     }
 
+    const localMath = resolveMimoMathLocally(question);
+    if (localMath) {
+      emit("delta", { text: localMath.text });
+      emit("ui", { type: "mood", mood: "happy" });
+      emit("done", { text: localMath.text, ui: ["mood"], refs: "", localMath: true });
+      const turn = await storedTurn;
+      if (turn) {
+        await finishMimoTurn({
+          turn,
+          userId: req.userId,
+          question,
+          answer: localMath.text,
+          lang,
+          source: "local_math",
+          ui: [{ type: "mood", mood: "happy" }],
+          metadata: { operation: localMath.operation, result: localMath.result },
+        }).catch(() => {});
+      }
+      return undefined;
+    }
+
+    const foundation = resolveMimoFoundation(question);
+    if (foundation) {
+      emit("delta", { text: foundation.text });
+      emit("ui", { type: "mood", mood: "happy" });
+      emit("done", {
+        text: foundation.text,
+        ui: ["mood"],
+        refs: "",
+        localFoundation: true,
+        topic: foundation.topic,
+        match: foundation.match,
+      });
+      const turn = await storedTurn;
+      if (turn) {
+        await finishMimoTurn({
+          turn,
+          userId: req.userId,
+          question,
+          answer: foundation.text,
+          lang,
+          source: "curated_foundation",
+          ui: [{ type: "mood", mood: "happy" }],
+          metadata: { topic: foundation.topic, match: foundation.match, confidence: foundation.confidence },
+        }).catch(() => {});
+      }
+      return undefined;
+    }
+
+    const localGuide = resolveMimoGuideLocally(question);
+    if (localGuide) {
+      emit("delta", { text: localGuide.text });
+      for (const event of localGuide.ui) emit("ui", event);
+      emit("done", {
+        text: localGuide.text,
+        ui: localGuide.ui.map((item) => item.type),
+        refs: "",
+        localGuide: true,
+        topic: localGuide.topic,
+      });
+      const turn = await storedTurn;
+      if (turn) {
+        await finishMimoTurn({
+          turn,
+          userId: req.userId,
+          question,
+          answer: localGuide.text,
+          lang,
+          source: "app_guide",
+          ui: localGuide.ui,
+          metadata: { topic: localGuide.topic, guideIds: localGuide.guideIds },
+        }).catch(() => {});
+      }
+      return undefined;
+    }
+
     if (cacheEligible) {
       let cached = await within(
         findMimoCachedAnswer({ question, userId: req.userId, lang }).catch(() => null),
@@ -603,6 +777,7 @@ export async function chat(req, res, next) {
           cached: true,
           cacheMatch: cached.match,
           cacheScore: Math.round(Number(cached.score || 0) * 1000) / 1000,
+          cacheId: Number(cached.id),
         });
         const turn = await storedTurn;
         if (turn) {
@@ -686,9 +861,8 @@ export async function chat(req, res, next) {
     });
     const turn = await storedTurn;
     if (turn && result?.text) {
-      const safeUi = (result.ui || []).every((item) =>
-        ["open_section", "replies", "mood"].includes(String(item?.type || ""))
-      );
+      const sanitizedCacheUi = sanitizeMimoCacheUi(result.ui || []);
+      const safeUi = sanitizedCacheUi.length === (result.ui || []).length;
       const safeTools = (finishInfo?.tools || []).every((name) =>
         ["think_deeply", "web_search", "recall_knowledge"].includes(String(name))
       );
@@ -698,6 +872,45 @@ export async function chat(req, res, next) {
         : null;
       const lastCall = meter.calls.at(-1) || {};
       const personalized = Boolean(memory?.profile || memory?.memories?.length || (firstName && result.text.includes(firstName)));
+      const learning = analyzeMimoLearning({
+        question,
+        answer: result.text,
+        lang,
+        source: "live",
+        tools: finishInfo?.tools || [],
+        sources: sanitizedCacheUi
+          .filter((item) => item.type === "sources")
+          .flatMap((item) => item.items || []),
+      });
+      if (learning.evidence.length) {
+        learning.evidenceCheckedAt = new Date().toISOString();
+      }
+      if (cacheEligible) {
+        if (!learning.reusable) {
+          void recordMimoKnowledgeGap({
+            question,
+            lang,
+            errorCode: learning.uncertain ? "UNCERTAIN_ANSWER" : "NON_REUSABLE_ANSWER",
+            candidateAnswer: result.text,
+            candidateSource: learning.sourceKind,
+          }).catch(() => {});
+        } else if (learning.globallyShareable === true) {
+          void recordMimoKnowledgeGap({
+            question,
+            lang,
+            candidateAnswer: result.text,
+            candidateSource: learning.sourceKind,
+            resolved: true,
+          }).catch(() => {});
+        } else {
+          void recordMimoKnowledgeGap({
+            question,
+            lang,
+            candidateAnswer: result.text,
+            candidateSource: learning.sourceKind,
+          }).catch(() => {});
+        }
+      }
       await finishMimoTurn({
         turn,
         userId: req.userId,
@@ -708,10 +921,10 @@ export async function chat(req, res, next) {
         model: lastCall.model || null,
         source: "live",
         ui: result.ui,
-        cache: shouldCache,
-        cacheScope: personalized ? "user" : "global",
+        cache: shouldCache && learning.reusable,
+        cacheScope: mimoLearningScope(learning, { personalized }),
         embedding,
-        ttlDays: 14,
+        learning,
         metadata: {
           steps: result.steps,
           tools: finishInfo?.tools || [],
@@ -754,6 +967,13 @@ export async function chat(req, res, next) {
       emit("delta", { text: fb.text });
       for (const event of fb.ui) emit("ui", event);
       emit("done", { text: fb.text, fallback: true, reason: error?.code || "MIMO_FAILED" });
+      if (cacheEligible) {
+        void recordMimoKnowledgeGap({
+          question,
+          lang,
+          errorCode: error?.code || error?.message || "MIMO_FAILED",
+        }).catch(() => {});
+      }
       const turn = await storedTurn;
       if (turn) {
         await finishMimoTurn({

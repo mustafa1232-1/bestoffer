@@ -1,6 +1,13 @@
 /* eslint-disable no-console */
 import { spawn } from "node:child_process";
 
+import { isProductionAllowed, PRODUCTION_BASE_URL } from "./e2eTargetSafety.js";
+
+// Runtime release checks target the live Railway service only on explicit
+// opt-in (--allow-production or ALLOW_E2E_PRODUCTION_TARGET=true); being
+// inside `railway run` alone is not enough.
+const productionAllowed = isProductionAllowed();
+
 const steps = [
   { label: "realtime-runtime", script: "realtime:runtime:check" },
   { label: "security", script: "security:runtime:check" },
@@ -47,9 +54,11 @@ function runStep(step) {
       cwd: process.cwd(),
       env: {
         ...process.env,
-        ...(process.env.RAILWAY_SERVICE_NAME ||
-        process.env.RAILWAY_ENVIRONMENT_NAME
-          ? { ALLOW_E2E_PRODUCTION_TARGET: "true" }
+        ...(productionAllowed
+          ? {
+              ALLOW_E2E_PRODUCTION_TARGET: "true",
+              E2E_BASE_URL: process.env.E2E_BASE_URL || PRODUCTION_BASE_URL,
+            }
           : {}),
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -80,6 +89,15 @@ function runStep(step) {
 }
 
 async function main() {
+  if (
+    !productionAllowed &&
+    (process.env.RAILWAY_SERVICE_NAME || process.env.RAILWAY_ENVIRONMENT_NAME)
+  ) {
+    throw new Error(
+      "Running inside Railway without production opt-in. Use `npm run verify:release:runtime:prod` " +
+        "(or pass --allow-production) to run the runtime checks against production."
+    );
+  }
   for (const step of steps) {
     let attempt = 1;
     const maxAttempts = 3;

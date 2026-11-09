@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import { requireAuth } from "../../shared/middleware/auth.middleware.js";
+import { requireAdmin } from "../../shared/middleware/admin.middleware.js";
 import * as c from "./notifications.controller.js";
 
 /**
@@ -30,5 +31,12 @@ notificationsRouter.get("/push-status", c.pushStatus);
 notificationsRouter.post("/push-token", c.registerPushToken);
 notificationsRouter.post("/actions/track", c.trackAction);
 notificationsRouter.delete("/push-token", c.unregisterPushToken);
+notificationsRouter.get("/admin/campaigns", requireAdmin, c.listMarketingCampaigns);
+notificationsRouter.post("/admin/campaigns", requireAdmin, c.createMarketingCampaign);
+notificationsRouter.patch(
+  "/admin/campaigns/:campaignId/status",
+  requireAdmin,
+  c.updateMarketingCampaignStatus
+);
 notificationsRouter.patch("/:notificationId/read", c.markRead);
 notificationsRouter.patch("/read-all", c.markAllRead);

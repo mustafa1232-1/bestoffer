@@ -92,6 +92,10 @@ function normalizeOrderRow(row) {
     couponCode: row.coupon_code || null,
     couponDiscountTotal: Number(row.coupon_discount_total || 0),
     status: String(row.status || ""),
+    orderGroupId:
+      row.order_group_id == null ? null : Number(row.order_group_id),
+    orderScope: String(row.order_scope || "single"),
+    storeSequence: Number(row.store_sequence || 1),
   };
 }
 
@@ -103,7 +107,10 @@ export async function getOrderIncentiveSnapshotTx(client, orderId) {
        coupon_id,
        coupon_code,
        coupon_discount_total,
-       status
+       status,
+       order_group_id,
+       order_scope,
+       store_sequence
      FROM customer_order
      WHERE id = $1
      LIMIT 1`,
@@ -225,7 +232,7 @@ export async function syncCouponRedemptionForOrderStatusTx(
   client,
   { orderId, nextStatus, reason = null }
 ) {
-  const order = await getOrderIncentiveSnapshotTx(client, orderId);
+  let order = await getOrderIncentiveSnapshotTx(client, orderId);
   // A coupon may be attribution-only (zero discount) — still manage its
   // redemption through the order lifecycle. Only skip when there is no coupon.
   if (
@@ -236,7 +243,46 @@ export async function syncCouponRedemptionForOrderStatusTx(
     return { changed: false, couponId: order?.couponId || null };
   }
 
-  const shouldVoid = isCancelledOrderStatus(nextStatus);
+  let effectiveNextStatus = nextStatus;
+  if (order.orderScope === "group_child" && order.orderGroupId != null) {
+    // A multi-store checkout is one coupon use. Keep one canonical redemption
+    // and void it only after every child order has been cancelled.
+    const groupResult = await client.query(
+      `SELECT
+         id,
+         customer_user_id,
+         coupon_id,
+         coupon_code,
+         coupon_discount_total,
+         status,
+         order_group_id,
+         order_scope,
+         store_sequence
+       FROM customer_order
+       WHERE order_group_id = $1
+         AND coupon_id = $2
+       ORDER BY store_sequence ASC, id ASC
+       FOR UPDATE`,
+      [Number(order.orderGroupId), Number(order.couponId)],
+    );
+    const groupedOrders = groupResult.rows.map(normalizeOrderRow);
+    if (groupedOrders.length > 0) {
+      const canonical = groupedOrders[0];
+      canonical.couponDiscountTotal = groupedOrders.reduce(
+        (sum, child) => sum + Number(child.couponDiscountTotal || 0),
+        0,
+      );
+      order = canonical;
+      const allCancelled = groupedOrders.every((child) =>
+        isCancelledOrderStatus(
+          Number(child.id) === Number(orderId) ? nextStatus : child.status,
+        ),
+      );
+      effectiveNextStatus = allCancelled ? "cancelled" : "active";
+    }
+  }
+
+  const shouldVoid = isCancelledOrderStatus(effectiveNextStatus);
   const result = await client.query(
     `SELECT id, is_void
      FROM coupon_redemption

@@ -69,8 +69,7 @@ class _AdminInfluencerReferralsScreenState
       await _showGeneratedCode(
         title: 'تم إنشاء المؤثر ورمز الإحالة',
         code: '${influencer['trackingCode'] ?? ''}',
-        description:
-            'هذا رمز إحالة وتتبع فقط، ويُدخل أثناء إنشاء حساب المستخدم. لا يمنح خصمًا.',
+        description: 'هذا رمز إحالة وتتبع فقط، ويُدخل أثناء إنشاء حساب المستخدم. لا يمنح خصمًا.',
       );
       await _load();
     } catch (error) {
@@ -103,8 +102,7 @@ class _AdminInfluencerReferralsScreenState
       await _showGeneratedCode(
         title: 'تم إنشاء كوبون التسويق',
         code: '${coupon['code'] ?? ''}',
-        description:
-            'هذا كوبون خصم مستقل عن رمز الإحالة، ويمكن لكل مستخدم استعماله مرة واحدة فقط.',
+        description: 'هذا كوبون خصم مستقل عن رمز الإحالة، ويمكن لكل مستخدم استعماله مرة واحدة فقط.',
       );
       await _load();
     } catch (error) {
@@ -816,9 +814,15 @@ class _CreateInfluencerCouponDialogState
                   controller: _prefix,
                   textDirection: TextDirection.ltr,
                   textCapitalization: TextCapitalization.characters,
+                  maxLength: 3,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+                    LengthLimitingTextInputFormatter(3),
+                  ],
                   decoration: const InputDecoration(
-                    labelText: 'بادئة الكوبون (اختياري)',
-                    helperText: 'الخادم يولد الكوبون تلقائيًا.',
+                    labelText: 'بادئة قصيرة (اختياري)',
+                    helperText:
+                        'حتى 3 أحرف؛ الرمز النهائي 5 خانات فقط، مثال AL123.',
                   ),
                 ),
                 DropdownButtonFormField<String>(

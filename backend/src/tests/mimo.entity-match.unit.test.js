@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { mimoEntitySimilarity, rankMimoEntities } from "../modules/mimo/mimo.entity-match.js";
+import { mimoEntitySimilarity, mimoWordSimilarity, rankMimoEntities } from "../modules/mimo/mimo.entity-match.js";
+
+test("adjacent-letter mobile typos stay close without accepting unrelated words", () => {
+  assert.equal(mimoWordSimilarity("كليو", "كيلو"), 0.9);
+  assert.ok(mimoWordSimilarity("هاتف", "سيارة") < 0.5);
+});
 
 test("generic entity matching repairs Arabic product typos", () => {
   const names = ["ماء معدني", "حليب كامل الدسم", "شاحن سامسونج", "حفاضات أطفال"];

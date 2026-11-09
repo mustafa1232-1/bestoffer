@@ -11,7 +11,9 @@ bool isStoryScopeUnavailableError(Object? error) {
   final response = error.response;
   final data = response?.data;
   final code = data is Map
-      ? (data['message'] ?? data['code'] ?? (data['error'] is Map ? data['error']['code'] : null))
+      ? (data['message'] ??
+            data['code'] ??
+            (data['error'] is Map ? data['error']['code'] : null))
       : null;
   return '$code' == kStoryScopeUnavailableCode;
 }

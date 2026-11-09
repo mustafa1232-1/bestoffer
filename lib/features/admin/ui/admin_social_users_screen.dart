@@ -363,74 +363,77 @@ class _AdminSocialUsersScreenState
           widget.selectionMode ? 'اختيار مستخدم' : 'إدارة مستخدمي السوشل',
         ),
       ),
-      body: SafeArea(top: false, child: RefreshIndicator(
-        onRefresh: () => _load(refresh: true),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: context.l10n.commonSearch,
-                  onPressed: () => _load(refresh: true),
-                  icon: const Icon(Icons.search_rounded),
-                ),
-                Expanded(
-                  child: TextField(
-                    controller: _searchCtrl,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (_) => _load(refresh: true),
-                    decoration: InputDecoration(
-                      labelText: context.l10n.commonSearch,
-                      hintText: 'ID / @username / الاسم / الهاتف',
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: () => _load(refresh: true),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: context.l10n.commonSearch,
+                    onPressed: () => _load(refresh: true),
+                    icon: const Icon(Icons.search_rounded),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _searchCtrl,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => _load(refresh: true),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.commonSearch,
+                        hintText: 'ID / @username / الاسم / الهاتف',
+                      ),
                     ),
                   ),
+                ],
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  textDirection: Directionality.of(context),
                 ),
               ],
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _error!,
-                textAlign: TextAlign.center,
-                textDirection: Directionality.of(context),
-              ),
-            ],
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.only(top: 100),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 100),
-                child: Center(child: Text('لا يوجد مستخدمون مطابقون للبحث.')),
-              )
-            else ...[
-              const SizedBox(height: 10),
-              ..._items.map(_buildUserCard),
-              if (_nextCursor != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: OutlinedButton.icon(
-                    onPressed: _loadingMore
-                        ? null
-                        : () => _load(refresh: false),
-                    icon: _loadingMore
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.expand_more_rounded),
-                    label: const Text('تحميل المزيد'),
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.only(top: 100),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_items.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 100),
+                  child: Center(child: Text('لا يوجد مستخدمون مطابقون للبحث.')),
+                )
+              else ...[
+                const SizedBox(height: 10),
+                ..._items.map(_buildUserCard),
+                if (_nextCursor != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: OutlinedButton.icon(
+                      onPressed: _loadingMore
+                          ? null
+                          : () => _load(refresh: false),
+                      icon: _loadingMore
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.expand_more_rounded),
+                      label: const Text('تحميل المزيد'),
+                    ),
                   ),
-                ),
+              ],
             ],
-          ],
+          ),
         ),
-      )),
+      ),
     );
   }
 }

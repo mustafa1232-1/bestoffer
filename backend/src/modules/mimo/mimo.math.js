@@ -112,3 +112,55 @@ export function calculateMimoIqd(input = {}) {
   }
 }
 
+const localizeDigits = (value) => String(value ?? "")
+  .replace(/[٠-٩]/gu, (digit) => String(ARABIC_DIGITS.indexOf(digit)))
+  .replace(/[۰-۹]/gu, (digit) => String(PERSIAN_DIGITS.indexOf(digit)));
+
+const formatNumber = (value) => new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 6,
+}).format(value);
+
+function evaluateBasicExpression(expression) {
+  const source = String(expression || "").replace(/,/g, "").replace(/×/g, "*").replace(/÷/g, "/").trim();
+  if (!source || source.length > 160 || !/^[\d+\-*/().\s]+$/u.test(source)) return null;
+  if (/\*\*|\/\*|\/\/|\.\./u.test(source)) return null;
+  try {
+    // The strict allow-list excludes identifiers, strings and statements.
+    const result = Function(`"use strict"; return (${source});`)(); // eslint-disable-line no-new-func
+    return Number.isFinite(result) && Math.abs(result) <= Number.MAX_SAFE_INTEGER ? result : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Deterministic provider-free arithmetic for one self-contained query. */
+export function resolveMimoMathLocally(question) {
+  const text = localizeDigits(question).trim();
+  // Live commerce totals must use quote_order and the backend fee rules.
+  if (/(?:سله|سلة|طلب|توصيل|كوبون|خصم التطبيق|متجر|مطعم|اجور|أجور|cart|order|delivery|coupon)/iu.test(text)) return null;
+
+  const percent = text.match(/(?:شكد|كم|احسب)?\s*([+-]?\d[\d,]*(?:\.\d+)?)\s*%\s*(?:من|of)\s*([+-]?\d[\d,]*(?:\.\d+)?)/iu);
+  if (percent) {
+    const rate = Number(percent[1].replace(/,/g, ""));
+    const base = Number(percent[2].replace(/,/g, ""));
+    if (!Number.isFinite(rate) || !Number.isFinite(base) || Math.abs(rate) > 1_000_000 || Math.abs(base) > Number.MAX_SAFE_INTEGER) return null;
+    const result = base * rate / 100;
+    if (!Number.isFinite(result)) return null;
+    return {
+      text: `${formatNumber(rate)}% من ${formatNumber(base)} تساوي ${formatNumber(result)}.`,
+      operation: "percentage",
+      result,
+    };
+  }
+
+  if (!/(?:شكد|كم|احسب|ناتج|يساوي|calculate|what is)/iu.test(text)) return null;
+  const expression = text
+    .replace(/^.*?(?:شكد|كم|احسب|ناتج|يساوي|calculate|what is)\s*/iu, "")
+    .replace(/[؟?]/gu, "")
+    .trim();
+  if (!expression) return null;
+  const result = evaluateBasicExpression(expression);
+  if (result == null) return null;
+  return { text: `الناتج ${formatNumber(result)}.`, operation: "arithmetic", result };
+}
+

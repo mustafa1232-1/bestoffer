@@ -23,11 +23,14 @@ class AiDevSupportDashboardScreen extends ConsumerWidget {
     if (!auth.isSuperAdmin) {
       return Scaffold(
         appBar: AppBar(title: const Text('AI DEV SUPPORT')),
-        body: const SafeArea(top: false, child: OpsFeedbackState(
-          icon: Icons.lock_outline_rounded,
-          title: 'Access denied',
-          message: 'This workspace is available to the super admin only.',
-        )),
+        body: const SafeArea(
+          top: false,
+          child: OpsFeedbackState(
+            icon: Icons.lock_outline_rounded,
+            title: 'Access denied',
+            message: 'This workspace is available to the super admin only.',
+          ),
+        ),
       );
     }
 
@@ -48,16 +51,19 @@ class AiDevSupportDashboardScreen extends ConsumerWidget {
             ],
           ),
         ),
-        body: const SafeArea(top: false, child: TabBarView(
-          children: [
-            _OverviewTab(),
-            _IncidentsTab(),
-            PendingApprovalsScreen(),
-            CodeFixRequestsScreen(),
-            _NotificationsTab(),
-            AiDevSupportSettingsScreen(),
-          ],
-        )),
+        body: const SafeArea(
+          top: false,
+          child: TabBarView(
+            children: [
+              _OverviewTab(),
+              _IncidentsTab(),
+              PendingApprovalsScreen(),
+              CodeFixRequestsScreen(),
+              _NotificationsTab(),
+              AiDevSupportSettingsScreen(),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -193,8 +199,8 @@ class _OverviewTabState extends ConsumerState<_OverviewTab> {
                   Text(
                     'Integrations',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text('Sentry: ${integrationState('sentry')}'),
@@ -247,7 +253,9 @@ class _IncidentsTabState extends ConsumerState<_IncidentsTab> {
       _error = null;
     });
     try {
-      final incidents = await ref.read(aiDevSupportApiProvider).incidents(
+      final incidents = await ref
+          .read(aiDevSupportApiProvider)
+          .incidents(
             severity: _severity,
             status: _status,
             source: _source,
@@ -295,7 +303,10 @@ class _IncidentsTabState extends ConsumerState<_IncidentsTab> {
                   initialValue: _severity,
                   decoration: const InputDecoration(labelText: 'Severity'),
                   items: const [
-                    DropdownMenuItem(value: 'all', child: Text('All severities')),
+                    DropdownMenuItem(
+                      value: 'all',
+                      child: Text('All severities'),
+                    ),
                     DropdownMenuItem(value: 'SEV1', child: Text('SEV1')),
                     DropdownMenuItem(value: 'SEV2', child: Text('SEV2')),
                     DropdownMenuItem(value: 'SEV3', child: Text('SEV3')),
@@ -315,10 +326,22 @@ class _IncidentsTabState extends ConsumerState<_IncidentsTab> {
                   items: const [
                     DropdownMenuItem(value: 'all', child: Text('All statuses')),
                     DropdownMenuItem(value: 'open', child: Text('Open')),
-                    DropdownMenuItem(value: 'investigating', child: Text('Investigating')),
-                    DropdownMenuItem(value: 'waiting_approval', child: Text('Waiting approval')),
-                    DropdownMenuItem(value: 'in_progress', child: Text('In progress')),
-                    DropdownMenuItem(value: 'resolved', child: Text('Resolved')),
+                    DropdownMenuItem(
+                      value: 'investigating',
+                      child: Text('Investigating'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'waiting_approval',
+                      child: Text('Waiting approval'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'in_progress',
+                      child: Text('In progress'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'resolved',
+                      child: Text('Resolved'),
+                    ),
                   ],
                   onChanged: (value) {
                     setState(() => _status = value ?? 'all');
@@ -336,7 +359,10 @@ class _IncidentsTabState extends ConsumerState<_IncidentsTab> {
                     DropdownMenuItem(value: 'sentry', child: Text('Sentry')),
                     DropdownMenuItem(value: 'datadog', child: Text('Datadog')),
                     DropdownMenuItem(value: 'railway', child: Text('Railway')),
-                    DropdownMenuItem(value: 'github_actions', child: Text('GitHub Actions')),
+                    DropdownMenuItem(
+                      value: 'github_actions',
+                      child: Text('GitHub Actions'),
+                    ),
                     DropdownMenuItem(value: 'manual', child: Text('Manual')),
                   ],
                   onChanged: (value) {
@@ -384,7 +410,8 @@ class _IncidentsTabState extends ConsumerState<_IncidentsTab> {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => IncidentDetailsScreen(incidentId: incident.id),
+                    builder: (_) =>
+                        IncidentDetailsScreen(incidentId: incident.id),
                   ),
                 );
               },
@@ -458,8 +485,8 @@ class _NotificationsTabState extends ConsumerState<_NotificationsTab> {
                 child: Text(
                   'Recent ops notifications and audit events',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               FilledButton.icon(
@@ -468,13 +495,15 @@ class _NotificationsTabState extends ConsumerState<_NotificationsTab> {
                     await ref.read(aiDevSupportApiProvider).incidents();
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Notification test completed')),
+                      const SnackBar(
+                        content: Text('Notification test completed'),
+                      ),
                     );
                   } catch (e) {
                     if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('$e')),
-                    );
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text('$e')));
                   }
                 },
                 icon: const Icon(Icons.notifications_active_outlined),

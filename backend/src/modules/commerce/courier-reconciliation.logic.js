@@ -25,6 +25,9 @@ export function calculateCourierOrderReconciliation({
   deliveryFee,
   merchantPaidActual,
   customerReceivedActual,
+  // Paid electronically in the app: nothing is expected from the customer at
+  // the door, so 0 received is not a "collection difference".
+  customerPrepaid = false,
 }) {
   const invoiceTotal = nonNegative(totalAmount);
   const expectedStoreAmount = nonNegative(productSubtotal);
@@ -35,7 +38,8 @@ export function calculateCourierOrderReconciliation({
   const customerReceived = nonNegative(customerReceivedActual);
 
   const purchaseDifference = money(expectedStoreAmount - merchantPaid);
-  const collectionDifference = money(customerReceived - invoiceTotal);
+  const expectedCustomerCash = customerPrepaid ? 0 : invoiceTotal;
+  const collectionDifference = money(customerReceived - expectedCustomerCash);
   // This cash identity is deliberately the source of truth. It naturally
   // charges app-funded coupons to the app while preserving the courier's
   // delivery fee: cash collected - cash paid to store - courier fee.

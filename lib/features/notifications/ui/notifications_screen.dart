@@ -562,7 +562,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       case NotificationsRealtimeStatus.connecting:
         return const Color(0xFF60A5FA);
       case NotificationsRealtimeStatus.offline:
-        return const Color(0xFF94A3B8);
+        return const Color(0xFF64748B);
     }
   }
 

@@ -1,8 +1,8 @@
 import { AppError } from "../../shared/utils/errors.js";
-import { hashPin } from "../../shared/utils/hash.js";
 import * as feedService from "../feed/feed.service.js";
-import { purgeMimoUserData } from "../mimo/mimo.store.js";
 import * as repo from "./users.repo.js";
+import { env } from "../../config/env.js";
+import * as otpSecurity from "../auth/otp.service.js";
 
 function withLegacyUserAlias(payload) {
   if (!payload || typeof payload !== "object" || !payload.profile) return payload;
@@ -61,8 +61,8 @@ export async function updateMyProfile(userId, dto) {
 
 export async function deleteMyAccount(
   userId,
-  { note = null } = {},
-  { authSessionId = null, purgeMimo = purgeMimoUserData } = {}
+  { note = null, otpProof = null } = {},
+  { authSessionId = null, deviceFingerprint = null } = {}
 ) {
   if (!Number.isInteger(Number(authSessionId)) || Number(authSessionId) <= 0) {
     throw new AppError("RECENT_AUTH_REQUIRED", { status: 401 });
@@ -73,28 +73,28 @@ export async function deleteMyAccount(
     throw new AppError("SUPER_ADMIN_SELF_DISABLE_NOT_ALLOWED", { status: 403 });
   }
 
-  // This runs before the primary account transaction. If the dedicated Mimo
-  // database is unavailable, deletion does not claim success while personal
-  // assistant data remains stranded in a database the main transaction cannot
-  // reach. Retrying is safe because the purge is idempotent.
-  const mimoDeleted = await purgeMimo(Number(userId));
-
-  const result = await repo.deleteMyAccountData({
+  if (me.role !== "user") {
+    throw new AppError("OTP_USER_ACCOUNTS_ONLY", { status: 403 });
+  }
+  const proofPayload = await otpSecurity.assertOtpProof({
+    proof: otpProof,
+    phone: me.phone,
+    purpose: "delete_account",
     userId: Number(userId),
-    note: note || "Account permanently deleted by user request",
-    anonymizedPinHash: await hashPin(
-      `deleted:${Number(userId)}:${Date.now()}:${Math.random()}`
-    ),
+    deviceFingerprint,
+  });
+  const result = await repo.scheduleMyAccountDeletion({
+    userId: Number(userId),
+    note: note || "Account deletion requested by verified user",
+    graceDays: env.otpAccountDeletionGraceDays,
   });
   if (!result) throw new AppError("USER_NOT_FOUND", { status: 404 });
-
-  await repo.revokeAllMySessions(Number(userId), "account_deleted");
+  await otpSecurity.consumeOtpProof(proofPayload, "delete_account");
+  await repo.revokeAllMySessions(Number(userId), "account_deletion_pending");
   return {
     success: true,
-    status: result.alreadyDeleted ? "already_deleted" : "deleted",
-    sessionsRevoked: Number(result.sessionsRevoked || 0),
-    pushTokensInvalidated: Number(result.pushTokensInvalidated || 0),
-    mimoDeleted,
+    status: "pending_deletion",
+    recoverableUntil: result.account_deletion_scheduled_at,
   };
 }
 

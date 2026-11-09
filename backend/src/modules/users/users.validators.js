@@ -13,11 +13,14 @@ export function validateDeleteMyAccount(body = {}) {
   if (note != null && note.length > 500) {
     errors.push("note");
   }
+  const otpProof = String(body.otpProof || "").trim();
+  if (!otpProof) errors.push("otpProof");
   return {
     ok: errors.length === 0,
     errors,
     value: {
       note,
+      otpProof,
     },
   };
 }

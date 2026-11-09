@@ -1212,6 +1212,74 @@ class AdminApi {
     await dio.delete('/api/mimo/admin/knowledge/$id');
   }
 
+  /// ذاكرة الأجوبة التي ولدها ميمو أو استرجعها، بعد تنقيح البيانات الحساسة.
+  Future<List<Map<String, dynamic>>> mimoAnswerMemory({
+    String? status,
+    String? source,
+    String? query,
+    int offset = 0,
+  }) async {
+    final response = await dio.get(
+      '/api/mimo/admin/answer-memory',
+      queryParameters: {
+        'status': ?status,
+        'source': ?source,
+        'q': ?query,
+        'offset': offset,
+      },
+    );
+    final raw = (response.data as Map)['items'];
+    return [
+      for (final e in (raw is List ? raw : const []))
+        if (e is Map) Map<String, dynamic>.from(e),
+    ];
+  }
+
+  Future<Map<String, dynamic>> reviewMimoAnswerMemory(
+    int id, {
+    String? status,
+    String? answer,
+  }) async {
+    final response = await dio.patch(
+      '/api/mimo/admin/answer-memory/$id',
+      data: {'status': ?status, 'answer': ?answer},
+    );
+    return Map<String, dynamic>.from((response.data as Map)['item'] as Map);
+  }
+
+  Future<void> deleteMimoAnswerMemory(int id) async {
+    await dio.delete('/api/mimo/admin/answer-memory/$id');
+  }
+
+  /// الأسئلة المتكررة التي لم يجد ميمو لها جواباً موثوقاً بعد.
+  Future<List<Map<String, dynamic>>> mimoKnowledgeGaps({
+    String? status,
+    String? query,
+    int offset = 0,
+  }) async {
+    final response = await dio.get(
+      '/api/mimo/admin/knowledge-gaps',
+      queryParameters: {'status': ?status, 'q': ?query, 'offset': offset},
+    );
+    final raw = (response.data as Map)['items'];
+    return [
+      for (final e in (raw is List ? raw : const []))
+        if (e is Map) Map<String, dynamic>.from(e),
+    ];
+  }
+
+  Future<Map<String, dynamic>> reviewMimoKnowledgeGap(
+    int id, {
+    required String status,
+    String? answer,
+  }) async {
+    final response = await dio.patch(
+      '/api/mimo/admin/knowledge-gaps/$id',
+      data: {'status': status, 'answer': ?answer},
+    );
+    return Map<String, dynamic>.from((response.data as Map)['item'] as Map);
+  }
+
   /// يعلّم ميمو حل مشكلة تذكرة رفعها هو، ليحلها بنفسه في المرات القادمة.
   Future<Map<String, dynamic>> teachMimoFromTicket(
     int ticketId, {
@@ -3149,6 +3217,50 @@ class AdminApi {
     final response = await dio.get(
       '/api/admin/ops/notifications/overview',
       queryParameters: {'windowHours': windowHours},
+    );
+    return _safeMapResponse(response.data);
+  }
+
+  Future<List<Map<String, dynamic>>> marketingNotificationCampaigns() async {
+    final response = await dio.get('/api/notifications/admin/campaigns');
+    final map = _safeMapResponse(response.data);
+    return List<dynamic>.from(map['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+  }
+
+  Future<Map<String, dynamic>> createMarketingNotificationCampaign({
+    required String title,
+    required String body,
+    required String target,
+    required String cadence,
+    required DateTime scheduledAt,
+    int? merchantId,
+    int? productId,
+  }) async {
+    final response = await dio.post(
+      '/api/notifications/admin/campaigns',
+      data: {
+        'title': title,
+        'body': body,
+        'target': target,
+        'cadence': cadence,
+        'scheduledAt': scheduledAt.toUtc().toIso8601String(),
+        'merchantId': ?merchantId,
+        'productId': ?productId,
+      },
+    );
+    return _safeMapResponse(response.data);
+  }
+
+  Future<Map<String, dynamic>> updateMarketingNotificationCampaignStatus(
+    int campaignId,
+    String status,
+  ) async {
+    final response = await dio.patch(
+      '/api/notifications/admin/campaigns/$campaignId/status',
+      data: {'status': status},
     );
     return _safeMapResponse(response.data);
   }

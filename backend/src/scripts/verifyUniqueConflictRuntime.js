@@ -4,10 +4,12 @@ import { pool } from "../config/db.js";
 import { env } from "../config/env.js";
 import { MASLAKI_SERVICES_OPERATOR_PHONE } from "../modules/services/services.catalog.js";
 import { createActor, request } from "./e2eTestUtils.js";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const baseUrl = String(
-  process.env.RUNTIME_BASE_URL || "https://bestoffer-production.up.railway.app",
-).replace(/\/$/, "");
+const baseUrl = assertSafeE2EBaseUrl(
+  process.env.RUNTIME_BASE_URL || localDefaultBaseUrl(),
+  { scriptName: "unique-conflict-runtime" },
+);
 const runTag = `unique-conflict-${Date.now().toString(36)}`;
 const provider = createActor("services-operator", runTag, "runtime-conflict/1");
 const admin = createActor("super-admin", runTag, "runtime-conflict/1");

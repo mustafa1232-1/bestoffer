@@ -107,8 +107,9 @@ class _CompanyReportsScreenState extends State<CompanyReportsScreen> {
                           value: sortedByOutstanding.first.name,
                           icon: Icons.warning_amber_rounded,
                           color: Colors.orangeAccent,
-                          subtitle:
-                              formatIqd(sortedByOutstanding.first.outstandingAmount),
+                          subtitle: formatIqd(
+                            sortedByOutstanding.first.outstandingAmount,
+                          ),
                         ),
                       ],
                     ),
@@ -129,9 +130,15 @@ class _CompanyReportsScreenState extends State<CompanyReportsScreen> {
                       scrollDirection: Axis.horizontal,
                       child: DataTable(
                         columns: [
-                          DataColumn(label: Text(l10n.companyReportsTableBranch)),
-                          DataColumn(label: Text(l10n.companyReportsTableOrders)),
-                          DataColumn(label: Text(l10n.companyReportsTableSales)),
+                          DataColumn(
+                            label: Text(l10n.companyReportsTableBranch),
+                          ),
+                          DataColumn(
+                            label: Text(l10n.companyReportsTableOrders),
+                          ),
+                          DataColumn(
+                            label: Text(l10n.companyReportsTableSales),
+                          ),
                           DataColumn(
                             label: Text(l10n.companyReportsTableOutstanding),
                           ),

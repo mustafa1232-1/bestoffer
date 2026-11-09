@@ -65,9 +65,7 @@ class _AiDevSupportSettingsScreenState
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -97,34 +95,36 @@ class _AiDevSupportSettingsScreenState
     }
 
     return Scaffold(
-      body: SafeArea(child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _switchTile('ai_analysis_enabled', 'Enable AI Analysis'),
-          _switchTile('sentry_webhook_enabled', 'Enable Sentry Webhook'),
-          _switchTile('datadog_webhook_enabled', 'Enable Datadog Webhook'),
-          _switchTile(
-            'github_issue_creation_enabled',
-            'Enable GitHub Issue Creation',
-          ),
-          _switchTile('auto_restart_enabled', 'Enable Auto Restart'),
-          _switchTile('auto_rollback_enabled', 'Enable Auto Rollback'),
-          _switchTile(
-            'feature_flag_disable_enabled',
-            'Enable Feature Flag Disable',
-          ),
-          _switchTile(
-            'require_second_approval_for_critical',
-            'Second Approval',
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _save,
-            icon: const Icon(Icons.save_outlined),
-            label: const Text('Save settings'),
-          ),
-        ],
-      )),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _switchTile('ai_analysis_enabled', 'Enable AI Analysis'),
+            _switchTile('sentry_webhook_enabled', 'Enable Sentry Webhook'),
+            _switchTile('datadog_webhook_enabled', 'Enable Datadog Webhook'),
+            _switchTile(
+              'github_issue_creation_enabled',
+              'Enable GitHub Issue Creation',
+            ),
+            _switchTile('auto_restart_enabled', 'Enable Auto Restart'),
+            _switchTile('auto_rollback_enabled', 'Enable Auto Rollback'),
+            _switchTile(
+              'feature_flag_disable_enabled',
+              'Enable Feature Flag Disable',
+            ),
+            _switchTile(
+              'require_second_approval_for_critical',
+              'Second Approval',
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _save,
+              icon: const Icon(Icons.save_outlined),
+              label: const Text('Save settings'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

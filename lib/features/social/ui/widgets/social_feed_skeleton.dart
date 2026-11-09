@@ -66,7 +66,9 @@ class _SocialFeedSkeletonState extends State<SocialFeedSkeleton>
                     AspectRatio(
                       aspectRatio: 1.4,
                       child: ColoredBox(
-                        color: SocialDesignTheme.indigo.withValues(alpha: .1),
+                        color: SocialDesignTheme.indigo(
+                          context,
+                        ).withValues(alpha: .1),
                       ),
                     ),
                   ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../payments/payment_labels.dart';
 import '../models/grouped_delivery_job.dart';
 import '../state/grouped_delivery_controller.dart';
 import 'delivery_reconciliation_sheets.dart';
@@ -181,7 +182,9 @@ class _GroupedJobCard extends ConsumerWidget {
                   if (job.paymentMethod != null)
                     _chip(
                       Icons.payments_outlined,
-                      'الدفع: ${job.paymentMethod}',
+                      isPrepaidPaymentMethod(job.paymentMethod)
+                          ? 'الدفع: ${paymentMethodLabel(job.paymentMethod)} — لا تستلم مبلغ'
+                          : 'الدفع: ${paymentMethodLabel(job.paymentMethod)}',
                     ),
                   _chip(
                     Icons.account_balance_wallet_outlined,
@@ -337,6 +340,12 @@ class GroupedDeliveryDetailsScreen extends ConsumerWidget {
         (saving || !job.canDeliver)
             ? null
             : () async {
+                if (isPrepaidPaymentMethod(job.paymentMethod)) {
+                  // Paid in the app: nothing to collect, no amount to type.
+                  if (!await confirmPrepaidDelivery(context)) return;
+                  await controller.markDelivered(customerReceivedActual: 0);
+                  return;
+                }
                 final input = await showCourierDeliveryCashSheet(
                   context,
                   invoiceTotal: job.amountToCollect,
@@ -524,7 +533,12 @@ class _CustomerDestinationCard extends StatelessWidget {
             const SizedBox(height: 4),
             Row(
               children: [
-                _kv('طريقة الدفع', job.paymentMethod ?? '-'),
+                _kv(
+                  'طريقة الدفع',
+                  job.paymentMethod == null
+                      ? '-'
+                      : paymentMethodLabel(job.paymentMethod),
+                ),
                 const SizedBox(width: 16),
                 _kv('المبلغ المطلوب', job.amountToCollect.toStringAsFixed(0)),
               ],

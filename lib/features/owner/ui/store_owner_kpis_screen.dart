@@ -47,8 +47,9 @@ class _StoreOwnerKpisScreenState extends ConsumerState<StoreOwnerKpisScreen> {
       // (e.g. employee without financial permission) must not break the screen.
       Map<String, dynamic>? subscriptionSummary;
       try {
-        subscriptionSummary =
-            await ref.read(ownerApiProvider).getMonthlySubscriptionSummary();
+        subscriptionSummary = await ref
+            .read(ownerApiProvider)
+            .getMonthlySubscriptionSummary();
       } catch (_) {
         subscriptionSummary = null;
       }
@@ -105,19 +106,20 @@ class _StoreOwnerKpisScreenState extends ConsumerState<StoreOwnerKpisScreen> {
     (sum, invoice) => sum + invoice.storeDeliveryFeeAmount,
   );
 
-  double get _netSalesForStore =>
-      _invoices.fold<double>(
-        0,
-        (sum, invoice) => sum + invoice.effectiveStoreNetReceivedAmount,
-      );
+  double get _netSalesForStore => _invoices.fold<double>(
+    0,
+    (sum, invoice) => sum + invoice.effectiveStoreNetReceivedAmount,
+  );
 
   double get _netDueToApp => _invoices.fold<double>(
     0,
     (sum, invoice) => sum + invoice.effectiveAppDueFromDelivery,
   );
 
-  double get _totalDifference =>
-      _invoices.fold<double>(0, (sum, invoice) => sum + invoice.differenceAmount);
+  double get _totalDifference => _invoices.fold<double>(
+    0,
+    (sum, invoice) => sum + invoice.differenceAmount,
+  );
 
   double get _confirmedPaidAmount => _confirmedStorePayments.fold<double>(
     0,
@@ -283,78 +285,82 @@ class _StoreOwnerKpisScreenState extends ConsumerState<StoreOwnerKpisScreen> {
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
         ],
       ),
-      body: SafeArea(top: false, child: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(12),
-          children: [
-            Card(
-              child: ListTile(
-                title: Text(l10n.ownerStoreKpisSummaryTitle),
-                subtitle: Text(l10n.ownerStoreKpisSummarySubtitle),
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (!_loading) MonthlySubscriptionCard(summary: _subscriptionSummary),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.only(top: 40),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Text(_error!),
-                      const SizedBox(height: 8),
-                      OutlinedButton(
-                        onPressed: _load,
-                        child: Text(l10n.commonRetry),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: cards.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  childAspectRatio: 1.15,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                ),
-                itemBuilder: (context, index) {
-                  final card = cards[index];
-                  return _card(
-                    title: card.title,
-                    value: card.value,
-                    icon: card.icon,
-                    color: card.color,
-                    reportType: card.type,
-                  );
-                },
-              ),
-            if (!_loading) ...[
-              const SizedBox(height: 12),
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(12),
+            children: [
               Card(
                 child: ListTile(
-                  title: Text(l10n.ownerStoreKpisInvoiceCount),
-                  trailing: Text(
-                    '${_invoices.length}',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
+                  title: Text(l10n.ownerStoreKpisSummaryTitle),
+                  subtitle: Text(l10n.ownerStoreKpisSummarySubtitle),
                 ),
               ),
+              const SizedBox(height: 12),
+              if (!_loading)
+                MonthlySubscriptionCard(summary: _subscriptionSummary),
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.only(top: 40),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_error != null)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        Text(_error!),
+                        const SizedBox(height: 8),
+                        OutlinedButton(
+                          onPressed: _load,
+                          child: Text(l10n.commonRetry),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: cards.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 1.15,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                  ),
+                  itemBuilder: (context, index) {
+                    final card = cards[index];
+                    return _card(
+                      title: card.title,
+                      value: card.value,
+                      icon: card.icon,
+                      color: card.color,
+                      reportType: card.type,
+                    );
+                  },
+                ),
+              if (!_loading) ...[
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    title: Text(l10n.ownerStoreKpisInvoiceCount),
+                    trailing: Text(
+                      '${_invoices.length}',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
-      )),
+      ),
     );
   }
 }

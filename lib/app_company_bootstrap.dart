@@ -362,12 +362,27 @@ class _CompanyPortalAppState extends ConsumerState<CompanyPortalApp>
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: AppTheme.themed(settings.maslakiTheme),
-      darkTheme: AppTheme.themed(settings.maslakiTheme),
-      themeMode: ThemeMode.dark,
+      darkTheme: AppTheme.themed(
+        settings.maslakiTheme,
+        brightness: Brightness.dark,
+      ),
+      themeMode: ThemeMode.system,
+      themeAnimationDuration: settings.effectiveAnimationsEnabled
+          ? const Duration(milliseconds: 220)
+          : Duration.zero,
       builder: (context, child) {
         if (child == null) return const SizedBox.shrink();
         return EdgeToEdgeSystemUi(
-          child: AppBackdrop(child: AppResponsiveShell(child: child)),
+          child: AppBackdrop(
+            animationsEnabled: settings.effectiveAnimationsEnabled,
+            weatherEffectsEnabled: settings.effectiveWeatherEffectsEnabled,
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                disableAnimations: !settings.effectiveAnimationsEnabled,
+              ),
+              child: AppResponsiveShell(child: child),
+            ),
+          ),
         );
       },
       home: home,
@@ -608,9 +623,8 @@ class _CompanySidebar extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10n.companyPortalTitle,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w900),
                 ),
               ),
               const NotificationsBellButton(),
@@ -698,9 +712,8 @@ class _CompanySidebar extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(
-              backgroundColor: Theme.of(
-                context,
-              ).colorScheme.primary.withValues(alpha: 0.18),
+              backgroundColor: Theme.of(context).colorScheme.primary
+                  .withValues(alpha: 0.18),
               child: const Icon(Icons.person_rounded),
             ),
             title: Text(

@@ -64,10 +64,7 @@ class StoryMediaSurfaceV3 extends StatelessWidget {
               child: _TransformedStoryMedia(
                 transform: transform,
                 child: _hasFrame
-                    ? _StoryVideo(
-                        controller: controller!,
-                        fit: transform.fit,
-                      )
+                    ? _StoryVideo(controller: controller!, fit: transform.fit)
                     : SocialSafeImage(
                         imageUrl: item.media.posterImageUrl,
                         fit: transform.fit,
@@ -166,18 +163,19 @@ class _TransformedStoryMedia extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 0.0;
-        final height = constraints.maxHeight.isFinite ? constraints.maxHeight : 0.0;
+        final width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 0.0;
+        final height = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : 0.0;
         final dx = (transform.x - 0.5) * width;
         final dy = (transform.y - 0.5) * height;
         return Transform.translate(
           offset: Offset(dx, dy),
           child: Transform.rotate(
             angle: transform.rotation,
-            child: Transform.scale(
-              scale: transform.scale,
-              child: child,
-            ),
+            child: Transform.scale(scale: transform.scale, child: child),
           ),
         );
       },

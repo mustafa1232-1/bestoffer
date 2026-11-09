@@ -185,7 +185,12 @@ class CustomerStyleHubScreen extends StatelessWidget {
           en: 'Boys, girls & baby clothing',
         ),
         searchQuery: '',
-        searchTerms: const ['ملابس اطفال', 'اطفال', 'kids clothing', 'children'],
+        searchTerms: const [
+          'ملابس اطفال',
+          'اطفال',
+          'kids clothing',
+          'children',
+        ],
         icon: Icons.checkroom_rounded,
         colorA: const Color(0xFF4E8D9A),
         colorB: const Color(0xFF2F5A63),
@@ -228,36 +233,41 @@ class CustomerStyleHubScreen extends StatelessWidget {
         title: Text(l10n.customerStyleHubTitle),
         actions: const [AppBarQuickActions()],
       ),
-      body: SafeArea(top: false, child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
-        children: [
-          _HeaderCard(
-            title: l10n.customerStyleHubHeaderTitle,
-            subtitle: l10n.customerStyleHubHeaderSubtitle,
-          ),
-          const SizedBox(height: 12),
-          _SectionTitle(title: l10n.customerStyleHubWomenSection),
-          const SizedBox(height: 8),
-          _TopicGrid(
-            topics: _womenTopics(context),
-            onTap: (topic) => _open(context, topic),
-          ),
-          const SizedBox(height: 14),
-          _SectionTitle(title: l10n.customerStyleHubMenSection),
-          const SizedBox(height: 8),
-          _TopicGrid(
-            topics: _menTopics(context),
-            onTap: (topic) => _open(context, topic),
-          ),
-          const SizedBox(height: 14),
-          _SectionTitle(title: context.lt(ar: 'عالم الأطفال', en: 'Kids World')),
-          const SizedBox(height: 8),
-          _TopicGrid(
-            topics: _kidsTopics(context),
-            onTap: (topic) => _open(context, topic),
-          ),
-        ],
-      )),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
+          children: [
+            _HeaderCard(
+              title: l10n.customerStyleHubHeaderTitle,
+              subtitle: l10n.customerStyleHubHeaderSubtitle,
+            ),
+            const SizedBox(height: 12),
+            _SectionTitle(title: l10n.customerStyleHubWomenSection),
+            const SizedBox(height: 8),
+            _TopicGrid(
+              topics: _womenTopics(context),
+              onTap: (topic) => _open(context, topic),
+            ),
+            const SizedBox(height: 14),
+            _SectionTitle(title: l10n.customerStyleHubMenSection),
+            const SizedBox(height: 8),
+            _TopicGrid(
+              topics: _menTopics(context),
+              onTap: (topic) => _open(context, topic),
+            ),
+            const SizedBox(height: 14),
+            _SectionTitle(
+              title: context.lt(ar: 'عالم الأطفال', en: 'Kids World'),
+            ),
+            const SizedBox(height: 8),
+            _TopicGrid(
+              topics: _kidsTopics(context),
+              onTap: (topic) => _open(context, topic),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

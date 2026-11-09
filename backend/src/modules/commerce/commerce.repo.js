@@ -24,6 +24,7 @@ import { syncOrderIncentiveConsumptionForStatusTx } from "../orders/order-incent
 import { settleGroupedJobIfChildrenTerminalTx } from "../delivery/delivery-job.service.js";
 import { applyFreeDeliveryCampaignToProduct } from "./free-delivery-campaign.js";
 import { calculateCourierOrderReconciliation } from "./courier-reconciliation.logic.js";
+import { assertNoCashForPrepaid, isOrderGroupPrepaidTx } from "../payments/prepaid.js";
 
 const DELIVERY_APPROVED_FILTER = `
   u.role = 'delivery'
@@ -4127,6 +4128,7 @@ export async function courierMarkPickedUp({
       throw new AppError("MERCHANT_PAYMENT_EVIDENCE_REQUIRED", { status: 400 });
     }
 
+    const prepaid = await isOrderGroupPrepaidTx(client, order.order_group_id);
     const reconciliation = calculateCourierOrderReconciliation({
       totalAmount: order.total_amount,
       productSubtotal: order.subtotal,
@@ -4134,7 +4136,8 @@ export async function courierMarkPickedUp({
       serviceFee: order.service_fee,
       deliveryFee: order.delivery_fee,
       merchantPaidActual: paid,
-      customerReceivedActual: order.total_amount,
+      customerReceivedActual: prepaid ? 0 : order.total_amount,
+      customerPrepaid: prepaid,
     });
     const reviewStatus = withoutReceipt ? 'needs_review' : 'pending';
 
@@ -4297,6 +4300,8 @@ export async function courierMarkDelivered({
     if (order.merchant_paid_actual == null) {
       throw new AppError("MERCHANT_PAYMENT_REQUIRED", { status: 409 });
     }
+    const prepaid = await isOrderGroupPrepaidTx(client, order.order_group_id);
+    assertNoCashForPrepaid(prepaid, customerReceivedActual, AppError);
     const reconciliation = calculateCourierOrderReconciliation({
       totalAmount: order.total_amount,
       productSubtotal: order.subtotal,
@@ -4305,6 +4310,7 @@ export async function courierMarkDelivered({
       deliveryFee: order.delivery_fee,
       merchantPaidActual: order.merchant_paid_actual,
       customerReceivedActual,
+      customerPrepaid: prepaid,
     });
 
     await client.query(

@@ -99,7 +99,7 @@ class _ReelCoverSelectorState extends State<ReelCoverSelector> {
               value: _frame,
               min: _minimum,
               max: _maximum > _minimum ? _maximum : _minimum + 1,
-              activeColor: SocialDesignTheme.gold,
+              activeColor: SocialDesignTheme.gold(context),
               semanticFormatterCallback: (v) =>
                   '${(v / 1000).toStringAsFixed(1)} s',
               onChanged: _maximum <= _minimum

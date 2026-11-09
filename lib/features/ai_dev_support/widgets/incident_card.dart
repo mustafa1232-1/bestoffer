@@ -20,16 +20,18 @@ class IncidentCard extends StatelessWidget {
           incident.title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('ID: ${incident.id} • ${incident.source} • ${incident.status}'),
+              Text(
+                'ID: ${incident.id} • ${incident.source} • ${incident.status}',
+              ),
               if ((incident.affectedModule ?? '').isNotEmpty)
                 Text('Module: ${incident.affectedModule}'),
               if (incident.updatedAt != null)

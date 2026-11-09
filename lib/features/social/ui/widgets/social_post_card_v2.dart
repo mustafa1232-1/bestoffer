@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:video_player/video_player.dart';
 
@@ -9,6 +10,7 @@ import '../../../../core/i18n/app_localizations_context.dart';
 import '../../../../core/media/media_cache_models.dart';
 import '../../../../core/media/media_cache_service.dart';
 import '../../../../core/navigation/app_route_observer.dart';
+import '../../../../core/settings/app_settings_controller.dart';
 import '../../models/social_models.dart';
 import '../social_content_navigation.dart';
 import '../social_share_sheet.dart';
@@ -18,8 +20,10 @@ import 'social_post_caption.dart';
 import 'social_post_action.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
-class SocialPostCardV2 extends StatelessWidget {
+class SocialPostCardV2 extends ConsumerWidget {
   final SocialPost post;
   final VoidCallback? onOpenDetails;
   final VoidCallback? onOpenProfile;
@@ -67,7 +71,7 @@ class SocialPostCardV2 extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final dateText = post.createdAt == null
@@ -120,7 +124,7 @@ class SocialPostCardV2 extends StatelessWidget {
     return Theme(
       data: SocialDesignTheme.of(context),
       child: Material(
-        color: Colors.white,
+        color: context.maslakiTokens.cardPrimary,
         borderRadius: BorderRadius.circular(22),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -138,15 +142,15 @@ class SocialPostCardV2 extends StatelessWidget {
                       customBorder: const CircleBorder(),
                       child: CircleAvatar(
                         radius: 22,
-                        backgroundColor: SocialDesignTheme.background,
+                        backgroundColor: SocialDesignTheme.background(context),
                         backgroundImage:
                             (post.author.imageUrl ?? '').trim().isEmpty
                             ? null
                             : appCachedImageProvider(post.author.imageUrl!),
                         child: (post.author.imageUrl ?? '').trim().isEmpty
-                            ? const Icon(
+                            ? Icon(
                                 Icons.person_outline,
-                                color: SocialDesignTheme.indigo,
+                                color: SocialDesignTheme.indigo(context),
                               )
                             : null,
                       ),
@@ -166,8 +170,8 @@ class SocialPostCardV2 extends StatelessWidget {
                                   authorLabel,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: SocialDesignTheme.ink,
+                                  style: TextStyle(
+                                    color: SocialDesignTheme.ink(context),
                                     fontWeight: FontWeight.w700,
                                     fontSize: 15,
                                   ),
@@ -175,9 +179,9 @@ class SocialPostCardV2 extends StatelessWidget {
                               ),
                               if (showPremiumBadge) ...[
                                 const SizedBox(width: 4),
-                                const Icon(
+                                Icon(
                                   Icons.verified_rounded,
-                                  color: SocialDesignTheme.gold,
+                                  color: SocialDesignTheme.gold(context),
                                   size: 17,
                                 ),
                               ],
@@ -190,8 +194,8 @@ class SocialPostCardV2 extends StatelessWidget {
                             ].where((v) => v.isNotEmpty).join(' · '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: SocialDesignTheme.muted,
+                            style: TextStyle(
+                              color: SocialDesignTheme.muted(context),
                               fontSize: 11,
                             ),
                           ),
@@ -204,9 +208,9 @@ class SocialPostCardV2 extends StatelessWidget {
                       ar: 'خيارات المنشور',
                       en: 'Post options',
                     ),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.more_horiz_rounded,
-                      color: SocialDesignTheme.indigo,
+                      color: SocialDesignTheme.indigo(context),
                     ),
                     onSelected: (value) {
                       if (value == 'report') {
@@ -251,8 +255,14 @@ class SocialPostCardV2 extends StatelessWidget {
                   child: _InlineFeedMediaGalleryPreview(
                     items: mediaItems,
                     aspectRatio: ratio,
-                    autoPlay: autoPlayVideoPreview || isReel,
-                    fallbackColor: SocialDesignTheme.background,
+                    autoPlay:
+                        (autoPlayVideoPreview || isReel) &&
+                        ref.watch(
+                          appSettingsControllerProvider.select(
+                            (settings) => settings.mediaAutoplayEnabled,
+                          ),
+                        ),
+                    fallbackColor: SocialDesignTheme.background(context),
                     cacheIdentity: 'post_${post.id}',
                     cacheVersion: post.updatedAt?.toIso8601String(),
                   ),
@@ -325,7 +335,7 @@ class SocialPostCardV2 extends StatelessWidget {
                       i < post.reviewRating!
                           ? Icons.star_rounded
                           : Icons.star_border_rounded,
-                      color: SocialDesignTheme.gold,
+                      color: SocialDesignTheme.gold(context),
                       size: 18,
                     ),
                   ),
@@ -374,8 +384,8 @@ class SocialPostCardV2 extends StatelessWidget {
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: SocialDesignTheme.ink,
+                            style: TextStyle(
+                              color: SocialDesignTheme.ink(context),
                               fontSize: 13,
                             ),
                           ),
@@ -394,8 +404,8 @@ class SocialPostCardV2 extends StatelessWidget {
                       ar: 'عرض جميع التعليقات (${post.commentsCount})',
                       en: 'View all comments (${post.commentsCount})',
                     ),
-                    style: const TextStyle(
-                      color: SocialDesignTheme.muted,
+                    style: TextStyle(
+                      color: SocialDesignTheme.muted(context),
                       fontSize: 12,
                     ),
                   ),
@@ -433,23 +443,23 @@ class _PostAvailabilityNote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: SocialDesignTheme.background,
+        color: SocialDesignTheme.background(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: SocialDesignTheme.muted.withValues(alpha: 0.14),
+          color: SocialDesignTheme.muted(context).withValues(alpha: 0.14),
         ),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: SocialDesignTheme.muted),
+          Icon(icon, size: 16, color: SocialDesignTheme.muted(context)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: SocialDesignTheme.muted,
+              style: TextStyle(
+                color: SocialDesignTheme.muted(context),
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),

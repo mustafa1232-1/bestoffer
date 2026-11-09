@@ -39,6 +39,11 @@ mimoRouter.post(
 );
 mimoRouter.get("/admin/dashboard", requireAuth, requireAdmin, c.adminDashboard);
 mimoRouter.get("/admin/providers", requireAuth, requireAdmin, c.adminProviders);
+mimoRouter.get("/admin/answer-memory", requireAuth, requireAdmin, c.adminAnswerMemory);
+mimoRouter.patch("/admin/answer-memory/:id", requireAuth, requireAdmin, c.adminReviewAnswerMemory);
+mimoRouter.delete("/admin/answer-memory/:id", requireAuth, requireAdmin, c.adminDeleteAnswerMemory);
+mimoRouter.get("/admin/knowledge-gaps", requireAuth, requireAdmin, c.adminKnowledgeGaps);
+mimoRouter.patch("/admin/knowledge-gaps/:id", requireAuth, requireAdmin, c.adminReviewKnowledgeGap);
 mimoRouter.get("/admin/knowledge", requireAuth, requireAdmin, c.adminKnowledge);
 mimoRouter.patch("/admin/knowledge/:id", requireAuth, requireAdmin, c.adminUpdateKnowledge);
 mimoRouter.delete("/admin/knowledge/:id", requireAuth, requireAdmin, c.adminDeleteKnowledge);

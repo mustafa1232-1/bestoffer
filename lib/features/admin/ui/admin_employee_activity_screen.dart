@@ -37,52 +37,57 @@ class _AdminEmployeeActivityScreenState
           IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh)),
         ],
       ),
-      body: SafeArea(top: false, child: FutureBuilder<Map<String, dynamic>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Text('تعذر تحميل نشاط الموظفين: ${snapshot.error}'),
-            );
-          }
-          final items = ((snapshot.data?['items'] as List?) ?? const [])
-              .map((item) => Map<String, dynamic>.from(item as Map))
-              .toList(growable: false);
-          if (items.isEmpty) {
-            return const Center(child: Text('لا توجد نشاطات بعد'));
-          }
-          return RefreshIndicator(
-            onRefresh: () async => _refresh(),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final item = items[index];
-                return Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.history_rounded),
-                    title: Text(_value(item['summary'] ?? item['event_name'])),
-                    subtitle: Text(
-                      [
-                        _value(item['full_name']),
-                        _value(item['phone']),
-                        _value(item['admin_role_key']),
-                        _value(item['source']),
-                        _value(item['created_at']),
-                      ].join(' • '),
+      body: SafeArea(
+        top: false,
+        child: FutureBuilder<Map<String, dynamic>>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(
+                child: Text('تعذر تحميل نشاط الموظفين: ${snapshot.error}'),
+              );
+            }
+            final items = ((snapshot.data?['items'] as List?) ?? const [])
+                .map((item) => Map<String, dynamic>.from(item as Map))
+                .toList(growable: false);
+            if (items.isEmpty) {
+              return const Center(child: Text('لا توجد نشاطات بعد'));
+            }
+            return RefreshIndicator(
+              onRefresh: () async => _refresh(),
+              child: ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  return Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.history_rounded),
+                      title: Text(
+                        _value(item['summary'] ?? item['event_name']),
+                      ),
+                      subtitle: Text(
+                        [
+                          _value(item['full_name']),
+                          _value(item['phone']),
+                          _value(item['admin_role_key']),
+                          _value(item['source']),
+                          _value(item['created_at']),
+                        ].join(' • '),
+                      ),
+                      isThreeLine: true,
                     ),
-                    isThreeLine: true,
-                  ),
-                );
-              },
-            ),
-          );
-        },
-      )),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

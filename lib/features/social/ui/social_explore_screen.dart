@@ -23,6 +23,8 @@ import 'widgets/social_save_sheet.dart';
 import 'package:maslaki/core/media/cached_app_image.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class SocialExploreScreen extends ConsumerStatefulWidget {
   const SocialExploreScreen({super.key});
@@ -545,7 +547,9 @@ class _ExploreHeroCard extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.14),
+                color: context.maslakiTokens.cardPrimary.withValues(
+                  alpha: 0.14,
+                ),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: const Icon(
@@ -837,7 +841,9 @@ class _ReelPreviewCard extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
+                  color: context.maslakiTokens.cardPrimary.withValues(
+                    alpha: 0.18,
+                  ),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(

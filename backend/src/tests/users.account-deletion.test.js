@@ -3,9 +3,10 @@ import { randomInt, randomUUID } from "node:crypto";
 import test from "node:test";
 
 import { app } from "../app.js";
+import { env } from "../config/env.js";
 import { q } from "../config/db.js";
 import { createUser } from "../modules/auth/auth.repo.js";
-import { createProviderProfile } from "../modules/services/services.repo.js";
+import { verifyOtp } from "../modules/auth/otp.service.js";
 import { deleteMyAccount } from "../modules/users/users.service.js";
 import { hashPin } from "../shared/utils/hash.js";
 import {
@@ -17,25 +18,11 @@ import {
 } from "../scripts/e2eTestUtils.js";
 
 function makePhone(prefix = "077") {
-  return `${prefix}${String(randomInt(0, 10_000_000)).padStart(7, "0")}`;
+  return `${prefix}${String(randomInt(0, 100_000_000)).padStart(8, "0")}`;
 }
 
 function makeUsername(prefix) {
   return `${prefix}_${randomUUID().replace(/-/g, "").slice(0, 8)}`.slice(0, 24);
-}
-
-async function firstServiceCategoryId() {
-  const r = await q(
-    `SELECT id
-     FROM service_categories
-     WHERE level = 1
-       AND is_active = TRUE
-     ORDER BY id ASC
-     LIMIT 1`
-  );
-  const id = Number(r.rows[0]?.id || 0);
-  assert.ok(id > 0, "expected a seeded service category");
-  return id;
 }
 
 async function createAuthUser({ role = "user", phone = makePhone(), name }) {
@@ -56,56 +43,35 @@ async function createAuthUser({ role = "user", phone = makePhone(), name }) {
   });
 }
 
-async function createProviderUserFixture() {
-  const user = await createAuthUser({
-    role: "service_provider",
-    phone: makePhone("078"),
-    name: "Provider Delete Test",
-  });
-  const provider = await createProviderProfile({
-    userId: Number(user.id),
-    dto: {
-      businessName: "Visible Provider Before Delete",
-      mainCategoryId: await firstServiceCategoryId(),
-      bio: "provider should disappear after account deletion",
-      phone: user.phone,
-      city: "Baghdad",
-      area: "Karrada",
-      addressLine: "Test address",
-      servesAtHome: true,
-      servesAtShop: false,
-      servesRemote: false,
-      hasEmergencyService: false,
-      bookingPolicy: "approval_required",
-      pricingMode: "mixed",
-      yearsExperience: 3,
-      hasTeam: false,
-      teamSize: 0,
-      acceptsCash: true,
-      acceptsElectronic: false,
-      averageResponseMinutes: 20,
-      available247: false,
-      providerGender: "mixed",
-      languages: ["ar"],
-      areas: [],
-      availabilityRules: [],
-    },
-    moderation: {
-      approvalStatus: "approved",
-      approvalNote: "Approved for deletion test",
-      approvedByUserId: Number(user.id),
-      approvedAt: new Date().toISOString(),
-    },
-  });
-  return { user, provider };
-}
-
 async function cleanupUsers(userIds) {
   const ids = userIds.map(Number).filter((id) => id > 0);
   if (ids.length === 0) return;
   await q(`DELETE FROM app_user WHERE id = ANY($1::bigint[])`, [ids]).catch(
     () => {}
   );
+}
+
+async function issueDeleteProof(_t, user) {
+  const previousFetch = globalThis.fetch;
+  const previousKey = env.baghdadScriptOtpApiKey;
+  env.baghdadScriptOtpApiKey = "account-delete-test-key";
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({ success: true, verified: true, phone: user.phone }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  try {
+    return (await verifyOtp({
+      phone: user.phone,
+      purpose: "delete_account",
+      requestId: `req_${randomUUID().replace(/-/g, "").slice(0, 16)}`,
+      code: "123456",
+      userId: Number(user.id),
+    })).proof;
+  } finally {
+    globalThis.fetch = previousFetch;
+    env.baghdadScriptOtpApiKey = previousKey;
+  }
 }
 
 test("account deletion rejects unauthenticated requests", async () => {
@@ -121,16 +87,15 @@ test("account deletion rejects unauthenticated requests", async () => {
   }
 });
 
-test("account deletion anonymizes profile, revokes sessions and push tokens, blocks login, and hides provider profile", async () => {
+test("verified account deletion schedules the grace period and revokes all sessions", async (t) => {
   const { server, baseUrl } = await startLocalServer(app);
   const runTag = `acct-delete-${Date.now().toString(36)}`;
   const actor = createActor("delete-primary", runTag);
   const second = createActor("delete-secondary", runTag);
   actor.appFlavor = "user";
   second.appFlavor = "user";
-  const fixture = await createProviderUserFixture();
+  const fixture = { user: await createAuthUser({ role: "user" }) };
   const userId = Number(fixture.user.id);
-  const providerId = Number(fixture.provider.id);
 
   try {
     const login = await request(baseUrl, actor, "POST", "/api/auth/login", {
@@ -147,14 +112,6 @@ test("account deletion anonymizes profile, revokes sessions and push tokens, blo
     });
     assertStatus(secondLogin, 200, "secondary login");
     second.token = String(secondLogin.data?.token || "");
-
-    const publicBefore = await request(
-      baseUrl,
-      actor,
-      "GET",
-      `/api/services/public/providers/${providerId}`
-    );
-    assertStatus(publicBefore, 200, "public provider before deletion");
 
     const pushToken = `push-${runTag}`;
     const push = await request(
@@ -174,10 +131,16 @@ test("account deletion anonymizes profile, revokes sessions and push tokens, blo
 
     const deleted = await request(baseUrl, actor, "DELETE", "/api/users/me", {
       note: "test requested deletion",
+      otpProof: await issueDeleteProof(t, fixture.user),
     });
     assertStatus(deleted, 200, "delete account");
     assert.equal(deleted.data?.success, true);
-    assert.equal(deleted.data?.status, "deleted");
+    assert.equal(
+      deleted.data?.status,
+      "pending_deletion",
+      `unexpected deletion payload: ${JSON.stringify(deleted.data)}`,
+    );
+    assert.ok(deleted.data?.recoverableUntil);
 
     const sessionsAfter = await request(
       baseUrl,
@@ -187,43 +150,25 @@ test("account deletion anonymizes profile, revokes sessions and push tokens, blo
     );
     assertStatus(sessionsAfter, 401, "other session revoked after deletion");
 
-    const loginAfter = await request(baseUrl, actor, "POST", "/api/auth/login", {
-      phone: fixture.user.phone,
-      pin: "1234",
-    });
-    assertStatus(loginAfter, 401, "login with deleted phone blocked");
-    assert.equal(loginAfter.data?.message, "INVALID_CREDENTIALS");
-
-    const publicAfter = await request(
-      baseUrl,
-      actor,
-      "GET",
-      `/api/services/public/providers/${providerId}`
-    );
-    assertStatus(publicAfter, 404, "public provider hidden after deletion");
-
     const db = await q(
       `SELECT
          u.full_name,
          u.phone,
          u.is_account_disabled,
          u.account_deleted,
-         u.account_deletion_completed_at,
-         p.is_active AS provider_active,
-         p.provider_approval_status
+         u.account_deletion_status,
+         u.account_deletion_scheduled_at
        FROM app_user u
-       LEFT JOIN service_provider_profiles p ON p.user_id = u.id
        WHERE u.id = $1`,
       [userId]
     );
     const row = db.rows[0];
-    assert.equal(row.full_name, "Deleted account");
-    assert.equal(row.phone, `deleted_${userId}`);
+    assert.equal(row.full_name, fixture.user.full_name);
+    assert.equal(row.phone, fixture.user.phone);
     assert.equal(row.is_account_disabled, true);
-    assert.equal(row.account_deleted, true);
-    assert.ok(row.account_deletion_completed_at);
-    assert.equal(row.provider_active, false);
-    assert.equal(row.provider_approval_status, "suspended");
+    assert.equal(row.account_deleted, false);
+    assert.equal(row.account_deletion_status, "pending");
+    assert.ok(row.account_deletion_scheduled_at);
 
     const pushRows = await q(
       `SELECT is_active, push_token, device_model, locale
@@ -233,35 +178,34 @@ test("account deletion anonymizes profile, revokes sessions and push tokens, blo
     );
     assert.equal(pushRows.rows.length >= 1, true);
     assert.equal(pushRows.rows.every((row) => row.is_active === false), true);
-    assert.equal(
-      pushRows.rows.every((row) => String(row.push_token || "").startsWith("deleted:")),
-      true
-    );
+    assert.equal(pushRows.rows.some((row) => row.push_token === pushToken), true);
   } finally {
     await stopLocalServer(server);
     await cleanupUsers([userId]);
   }
 });
 
-test("account deletion service returns a safe idempotent response when already completed", async () => {
+test("account deletion proof is single-use", async (t) => {
   const user = await createAuthUser({ role: "user", phone: makePhone("079") });
   const userId = Number(user.id);
   try {
+    const proof = await issueDeleteProof(t, user);
     const first = await deleteMyAccount(
       userId,
-      { note: "first delete" },
+      { note: "first delete", otpProof: proof },
       { authSessionId: 1 }
     );
     assert.equal(first.success, true);
-    assert.equal(first.status, "deleted");
+    assert.equal(first.status, "pending_deletion");
 
-    const second = await deleteMyAccount(
-      userId,
-      { note: "second delete" },
-      { authSessionId: 1 }
+    await assert.rejects(
+      () => deleteMyAccount(
+        userId,
+        { note: "second delete", otpProof: proof },
+        { authSessionId: 1 },
+      ),
+      /OTP_PROOF_USED_OR_EXPIRED/,
     );
-    assert.equal(second.success, true);
-    assert.equal(second.status, "already_deleted");
   } finally {
     await cleanupUsers([userId]);
   }

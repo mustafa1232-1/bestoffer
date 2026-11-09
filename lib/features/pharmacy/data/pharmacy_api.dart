@@ -131,7 +131,9 @@ class PharmacyApi {
   }
 
   Future<PharmacyProposedCartModel> acceptCart(int cartId) async {
-    final response = await dio.post('/api/pharmacy/proposed-carts/$cartId/accept');
+    final response = await dio.post(
+      '/api/pharmacy/proposed-carts/$cartId/accept',
+    );
     final data = Map<String, dynamic>.from(response.data as Map);
     return PharmacyProposedCartModel.fromJson(
       Map<String, dynamic>.from(data['cart'] as Map? ?? const {}),
@@ -139,7 +141,9 @@ class PharmacyApi {
   }
 
   Future<PharmacyProposedCartModel> rejectCart(int cartId) async {
-    final response = await dio.post('/api/pharmacy/proposed-carts/$cartId/reject');
+    final response = await dio.post(
+      '/api/pharmacy/proposed-carts/$cartId/reject',
+    );
     final data = Map<String, dynamic>.from(response.data as Map);
     return PharmacyProposedCartModel.fromJson(
       Map<String, dynamic>.from(data['cart'] as Map? ?? const {}),
@@ -152,9 +156,7 @@ class PharmacyApi {
   }) async {
     final response = await dio.post(
       '/api/pharmacy/proposed-carts/$cartId/request-revision',
-      data: {
-        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-      },
+      data: {if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
     );
     final data = Map<String, dynamic>.from(response.data as Map);
     return PharmacyProposedCartModel.fromJson(
@@ -162,15 +164,10 @@ class PharmacyApi {
     );
   }
 
-  Future<int> convertCartToOrder({
-    required int cartId,
-    String? note,
-  }) async {
+  Future<int> convertCartToOrder({required int cartId, String? note}) async {
     final response = await dio.post(
       '/api/pharmacy/proposed-carts/$cartId/convert-to-order',
-      data: {
-        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-      },
+      data: {if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
     );
     final data = Map<String, dynamic>.from(response.data as Map);
     return (data['orderId'] as num?)?.toInt() ?? 0;
@@ -186,7 +183,9 @@ class PharmacyApi {
 
   Future<Map<String, dynamic>> attachmentContent(int attachmentId) async {
     try {
-      final response = await dio.get('/api/pharmacy/attachments/$attachmentId/content');
+      final response = await dio.get(
+        '/api/pharmacy/attachments/$attachmentId/content',
+      );
       return Map<String, dynamic>.from(response.data as Map);
     } on DioException catch (error) {
       if (error.response?.statusCode != 404) rethrow;

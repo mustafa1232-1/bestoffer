@@ -625,8 +625,14 @@ export async function getPublicMerchantProducts(merchantId, options = {}) {
     : filters.sort === 'biggestDiscount' ? `CASE WHEN p.price > 0 AND (${effectivePrice}) > 0
         THEN ROUND(100 * (1 - (${effectivePrice}) / p.price)) ELSE 0 END DESC,
         ${effectivePrice} ASC, p.id DESC`
-    : `COALESCE(c.order_index, c.sort_order, 999999), COALESCE(c.sort_order, 999999),
-       COALESCE(c.id, 0), p.sort_order ASC, p.id DESC`;
+    : filters.categoryId != null
+    ? `p.sort_order ASC, p.id DESC`
+    : `ROW_NUMBER() OVER (
+         PARTITION BY COALESCE(p.category_id, 0)
+         ORDER BY p.sort_order ASC, p.id DESC
+       ) ASC,
+       COALESCE(c.order_index, c.sort_order, 999999),
+       COALESCE(c.sort_order, 999999), COALESCE(c.id, 0), p.id DESC`;
   const needsOffers = filters.onlyOffers || filters.sort !== 'recommended';
   const offerJoin = needsOffers ? `LEFT JOIN LATERAL (
     SELECT mo.* FROM merchant_offer_product mop JOIN merchant_offer mo ON mo.id = mop.offer_id
@@ -644,7 +650,7 @@ export async function getPublicMerchantProducts(merchantId, options = {}) {
 
   const redis = await getRedisClient().catch(() => null);
   const cacheVersion = await getMerchantCatalogVersion(redis, merchantId);
-  const cacheKey = `merchant:products:page2:${Number(merchantId)}:v${cacheVersion}:${JSON.stringify(filters)}:${campaignActive}`;
+  const cacheKey = `merchant:products:page3:${Number(merchantId)}:v${cacheVersion}:${JSON.stringify(filters)}:${campaignActive}`;
   if (redis) {
     try {
       const hit = await redis.get(cacheKey);

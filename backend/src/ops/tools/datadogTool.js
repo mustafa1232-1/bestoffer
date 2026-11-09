@@ -62,7 +62,7 @@ export function attachDatadogRequestMetrics() {
       const durationMs = Date.now() - startedAt;
       const requestId = req.requestId || "n/a";
       const statusCode = Number(res.statusCode || 0);
-      const level = statusCode >= 500 ? "error" : statusCode >= 400 ? "warn" : "info";
+      const level = statusCode >= 500 ? "error" : statusCode >= 400 ? "client" : "info";
 
       const payload = {
         event: "api_request",
@@ -76,8 +76,11 @@ export function attachDatadogRequestMetrics() {
 
       if (level === "error") {
         console.error("[dd]", JSON.stringify(payload));
-      } else if (level === "warn") {
-        console.warn("[dd]", JSON.stringify(payload));
+      } else if (level === "client") {
+        // 4xx responses describe an expected client/auth/business outcome.
+        // Keep them searchable without writing to stderr, which Railway and
+        // Datadog classify as a server error.
+        console.log("[dd-client]", JSON.stringify(payload));
       } else {
         const shouldLogSlow =
           durationMs >= Number(env.ddRequestLogSlowMs || 2500);

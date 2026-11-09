@@ -25,7 +25,17 @@ import {
   isUsernameTaken,
   updateCustomerAddress,
   updateUserAccount,
+  markUserPhoneVerified,
+  restorePendingAccountDeletion,
   createPinResetRequest,
+  findOtherActiveDeviceSession,
+  findDeviceRejectionBlock,
+  createDeviceLoginApproval,
+  getDeviceLoginApproval,
+  listPendingDeviceLoginApprovals,
+  decideDeviceLoginApproval,
+  enableDeviceOtpFallback,
+  completeDeviceLoginApproval,
 } from "./auth.repo.js";
 import { hashPin, verifyPinDetailed } from "../../shared/utils/hash.js";
 import { signAccessToken } from "../../shared/utils/jwt.js";
@@ -37,6 +47,7 @@ import { assertPointInsideServiceArea } from "../../shared/utils/service-area.js
 import {
   deactivatePushTokensForSession,
   deactivatePushTokensForUser,
+  createNotification,
 } from "../notifications/notifications.repo.js";
 import {
   isRoleAllowedForSurface,
@@ -51,12 +62,17 @@ import { extractResidenceCardText } from "./residence-card/ocr.provider.js";
 import { parseResidenceCardText } from "./residence-card/parser.service.js";
 import { validateResidenceCardExtraction } from "./residence-card/validation.service.js";
 import { claimInfluencerCode } from "../coupons/coupons.service.js";
+import * as otpSecurity from "./otp.service.js";
 
 const APP_USER_USERNAME_MAX_LENGTH = 24;
 const USERNAME_SUFFIX_LENGTH = 4;
 const APP_USER_USERNAME_MIN_LENGTH = 4;
 const APP_USER_USERNAME_FORMAT_RE = /^[a-z0-9](?:[a-z0-9._]{2,22})[a-z0-9]$/;
 const REFRESH_PREVIOUS_TOKEN_GRACE_MS = 45_000;
+
+export function isRegistrationOtpRequired() {
+  return env.otpRegistrationRequired === true;
+}
 
 function normalizeDigits(value) {
   return String(value || "")
@@ -233,6 +249,40 @@ function mapUser(u) {
     apartment: u.apartment,
     imageUrl: u.image_url,
     mustChangePin: u.must_change_pin === true,
+    phoneVerified:
+      u.phone_verified_at != null &&
+      Number(u.phone_verification_version || 0) >=
+        Number(env.otpUserVerificationVersion || 1),
+    phoneVerifiedAt: u.phone_verified_at || null,
+    phoneVerificationVersion: Number(u.phone_verification_version || 0),
+    phoneVerificationRequired:
+      env.otpUserVerificationRequired === true && u.role === "user",
+  };
+}
+
+export async function markPhoneVerified(userId, { deviceFingerprint = null } = {}) {
+  return markUserPhoneVerified({
+    userId,
+    version: env.otpUserVerificationVersion,
+    deviceFingerprint,
+  });
+}
+
+export async function getPhoneVerificationStatus(userId) {
+  const user = await findUserByIdWithAuthFields(userId);
+  if (!user) throw new AppError("USER_NOT_FOUND", { status: 404 });
+  const required =
+    env.otpUserVerificationRequired === true && user.role === "user";
+  const verified =
+    user.phone_verified_at != null &&
+    Number(user.phone_verification_version || 0) >=
+      Number(env.otpUserVerificationVersion || 1);
+  return {
+    required,
+    verified,
+    phone: user.phone,
+    version: Number(env.otpUserVerificationVersion || 1),
+    verifiedAt: user.phone_verified_at || null,
   };
 }
 
@@ -410,12 +460,10 @@ export async function register(dto, deviceContext = {}) {
     throw err;
   }
 
-  if (env.serviceAreaRegistrationEnforced === true) {
-    assertPointInsideServiceArea({
-      latitude: dto.latitude,
-      longitude: dto.longitude,
-    });
-  } else if (dto.latitude != null || dto.longitude != null) {
+  // Account creation is location-independent. Location-dependent actions such
+  // as checkout and taxi validate GPS when they are actually used. Older
+  // clients may still send coordinates, so validate those when present.
+  if (dto.latitude != null || dto.longitude != null) {
     assertPointInsideServiceArea({
       latitude: dto.latitude,
       longitude: dto.longitude,
@@ -569,7 +617,11 @@ export async function login({ phone, pin }, deviceContext = {}) {
     throw err;
   }
 
-  if (user.is_account_disabled === true) {
+  const pendingDeletion =
+    user.is_account_disabled === true &&
+    user.account_deletion_scheduled_at &&
+    new Date(user.account_deletion_scheduled_at).getTime() > Date.now();
+  if (user.is_account_disabled === true && !pendingDeletion) {
     const err = new Error("ACCOUNT_DISABLED");
     err.status = 403;
     const note = String(user.account_disabled_note || "").trim();
@@ -596,6 +648,12 @@ export async function login({ phone, pin }, deviceContext = {}) {
     const err = new Error("INVALID_CREDENTIALS");
     err.status = 401;
     throw err;
+  }
+
+  if (pendingDeletion) {
+    const pending = new AppError("ACCOUNT_PENDING_DELETION", { status: 403 });
+    pending.details = { recoverableUntil: user.account_deletion_scheduled_at };
+    throw pending;
   }
 
   if (pinVerification.needsUpgrade) {
@@ -628,6 +686,66 @@ export async function login({ phone, pin }, deviceContext = {}) {
     throw err;
   }
 
+  if (
+    env.otpNewDeviceApprovalRequired === true &&
+    user.role === "user" &&
+    deviceContext.deviceFingerprint
+  ) {
+    const rejection = await findDeviceRejectionBlock(
+      user.id,
+      deviceContext.deviceFingerprint,
+    );
+    if (rejection) {
+      const error = new AppError("DEVICE_LOGIN_REJECTED_BLOCKED", { status: 423 });
+      error.details = { blockedUntil: rejection.rejection_block_until };
+      throw error;
+    }
+    const trustedSession = await findOtherActiveDeviceSession(
+      user.id,
+      deviceContext.deviceFingerprint,
+    );
+    const verifiedDevice = String(
+      user.phone_verification_device_fingerprint || "",
+    ).trim();
+    const knownDeviceMismatch =
+      !trustedSession &&
+      verifiedDevice.length > 0 &&
+      verifiedDevice !== String(deviceContext.deviceFingerprint);
+    if (trustedSession || knownDeviceMismatch) {
+      const publicToken = crypto.randomBytes(36).toString("base64url");
+      const approval = await createDeviceLoginApproval({
+        publicToken,
+        userId: user.id,
+        phone: user.phone,
+        deviceFingerprint: deviceContext.deviceFingerprint,
+        deviceLabel:
+          [deviceContext.model, deviceContext.platform]
+            .filter(Boolean)
+            .join(" - ") || deviceContext.userAgent || "جهاز جديد",
+        ipAddress: deviceContext.ipAddress || null,
+        otpFallbackAllowed: knownDeviceMismatch,
+      });
+      if (trustedSession) {
+        await createNotification({
+          userId: user.id,
+          type: "device_login_approval",
+          title: "محاولة تسجيل دخول من جهاز جديد",
+          body: "هل تحاول تسجيل الدخول إلى حسابك من جهاز جديد؟",
+          payload: {
+            target: "device_login_approval",
+            approvalToken: publicToken,
+          },
+        }).catch(() => null);
+      }
+      return {
+        deviceApprovalRequired: true,
+        approvalToken: publicToken,
+        expiresAt: approval.expires_at,
+        otpFallbackAvailable: knownDeviceMismatch,
+      };
+    }
+  }
+
   await resetLoginProtection(user.id);
   const session = await issueSessionToken(user, deviceContext);
 
@@ -637,19 +755,127 @@ export async function login({ phone, pin }, deviceContext = {}) {
     sessionId: session.sessionId,
     deviceSessionId: session.deviceSessionId,
     deviceRecoverySecret: session.deviceRecoverySecret,
-    user: {
-      id: user.id,
-      fullName: user.full_name,
-      phone: user.phone,
-      role: user.role,
-      isSuperAdmin: resolveSuperAdmin(user),
-      block: user.block,
-      buildingNumber: user.building_number,
-      apartment: user.apartment,
-      imageUrl: user.image_url,
-      mustChangePin: user.must_change_pin === true,
-    },
+    user: mapUser(user),
   };
+}
+
+export async function getPendingDeviceApprovals(userId) {
+  return { approvals: await listPendingDeviceLoginApprovals(userId) };
+}
+
+export async function decidePendingDeviceApproval({
+  userId, sessionId, approvalToken, approve,
+}) {
+  const row = await decideDeviceLoginApproval({
+    publicToken: approvalToken,
+    userId,
+    approve,
+    sessionId,
+    blockMinutes: env.otpDeviceRejectionBlockMinutes,
+  });
+  if (!row) throw new AppError("DEVICE_APPROVAL_NOT_FOUND", { status: 404 });
+  return { status: row.status, blockedUntil: row.rejection_block_until || null };
+}
+
+export async function deviceApprovalStatus(approvalToken) {
+  const row = await getDeviceLoginApproval(approvalToken);
+  if (!row) throw new AppError("DEVICE_APPROVAL_NOT_FOUND", { status: 404 });
+  if (row.status === "pending" && new Date(row.expires_at).getTime() <= Date.now()) {
+    return { status: "expired" };
+  }
+  return {
+    status: row.status,
+    expiresAt: row.expires_at,
+    otpFallbackAllowed: row.otp_fallback_allowed === true,
+    blockedUntil: row.rejection_block_until || null,
+  };
+}
+
+export async function requestDeviceOtpFallback(approvalToken) {
+  const current = await getDeviceLoginApproval(approvalToken);
+  if (!current) throw new AppError("DEVICE_APPROVAL_NOT_FOUND", { status: 404 });
+  if (current.status === "rejected" && current.rejection_block_until &&
+      new Date(current.rejection_block_until).getTime() > Date.now()) {
+    const error = new AppError("DEVICE_LOGIN_REJECTED_BLOCKED", { status: 423 });
+    error.details = { blockedUntil: current.rejection_block_until };
+    throw error;
+  }
+  const row = await enableDeviceOtpFallback(approvalToken);
+  if (!row) throw new AppError("DEVICE_OTP_FALLBACK_NOT_AVAILABLE", { status: 409 });
+  return { allowed: true, phone: row.phone };
+}
+
+export async function completeApprovedDeviceLogin({
+  approvalToken, otpProof = null, deviceContext = {},
+}) {
+  const row = await getDeviceLoginApproval(approvalToken);
+  if (!row) throw new AppError("DEVICE_APPROVAL_NOT_FOUND", { status: 404 });
+  if (String(row.new_device_fingerprint) !== String(deviceContext.deviceFingerprint)) {
+    throw new AppError("DEVICE_APPROVAL_FINGERPRINT_MISMATCH", { status: 403 });
+  }
+  let proofPayload = null;
+  const approved = row.status === "approved";
+  if (!approved) {
+    if (row.status === "rejected" && row.rejection_block_until &&
+        new Date(row.rejection_block_until).getTime() > Date.now()) {
+      throw new AppError("DEVICE_LOGIN_REJECTED_BLOCKED", { status: 423 });
+    }
+    if (row.status !== "pending" || row.otp_fallback_allowed !== true) {
+      throw new AppError("DEVICE_APPROVAL_PENDING", { status: 409 });
+    }
+    proofPayload = await otpSecurity.assertOtpProof({
+      proof: otpProof,
+      phone: row.phone,
+      purpose: "new_device",
+      userId: row.user_id,
+      deviceFingerprint: deviceContext.deviceFingerprint,
+    });
+  }
+  const completed = await completeDeviceLoginApproval(approvalToken);
+  if (!completed) throw new AppError("DEVICE_APPROVAL_ALREADY_USED", { status: 409 });
+  if (proofPayload) await otpSecurity.consumeOtpProof(proofPayload, "new_device");
+  const user = await findUserByIdWithAuthFields(row.user_id);
+  if (!user || user.role !== "user" || user.is_account_disabled === true) {
+    throw new AppError("ACCOUNT_DISABLED", { status: 403 });
+  }
+  await resetLoginProtection(user.id);
+  const session = await issueSessionToken(user, deviceContext);
+  return {
+    token: session.token,
+    refreshToken: session.refreshToken,
+    sessionId: session.sessionId,
+    deviceSessionId: session.deviceSessionId,
+    deviceRecoverySecret: session.deviceRecoverySecret,
+    user: mapUser(user),
+  };
+}
+
+export async function restoreAccountWithVerifiedOtp(
+  phone,
+  proof,
+  { deviceFingerprint = null } = {},
+) {
+  const normalizedPhone = normalizePhone(phone);
+  const user = await findUserByPhone(normalizedPhone);
+  if (
+    !user ||
+    !user.account_deletion_scheduled_at ||
+    new Date(user.account_deletion_scheduled_at).getTime() <= Date.now()
+  ) {
+    throw new AppError("ACCOUNT_RESTORE_NOT_AVAILABLE", { status: 404 });
+  }
+  const payload = await otpSecurity.assertOtpProof({
+    proof,
+    phone: normalizedPhone,
+    purpose: "restore_account",
+    deviceFingerprint,
+  });
+  const restored = await restorePendingAccountDeletion(user.id);
+  if (!restored) {
+    throw new AppError("ACCOUNT_RESTORE_NOT_AVAILABLE", { status: 409 });
+  }
+  await otpSecurity.consumeOtpProof(payload, "restore_account");
+  return { restored: true };
 }
 
 export async function requestPinReset(phone) {
@@ -705,6 +931,32 @@ export async function completeTemporaryPinChange(
     exceptSessionId: currentSessionId,
   });
   return { user: mapUser(updated || user) };
+}
+
+export async function resetPinWithVerifiedOtp(phone, nextPin) {
+  const normalizedPhone = normalizePhone(phone);
+  const normalizedNextPin = normalizePin(nextPin);
+  if (!/^\d{4,8}$/.test(normalizedNextPin) || normalizedNextPin === "1234") {
+    throw new AppError("INVALID_NEW_PIN", { status: 400 });
+  }
+  const user = await findUserByPhone(normalizedPhone);
+  if (!user || user.is_account_disabled === true) {
+    throw new AppError("ACCOUNT_NOT_FOUND", { status: 404 });
+  }
+  await updateUserAccount({
+    id: user.id,
+    pinHash: await hashPin(normalizedNextPin),
+    mustChangePin: false,
+  });
+  await resetLoginProtection(user.id);
+  const revoked = await revokeAllUserSessionsDetailed({
+    userId: user.id,
+    reason: "pin_reset_by_verified_otp",
+  });
+  await markRevokedSessionsInCache(revoked.revokedSessionIds);
+  await deactivatePushTokensForUser(user.id);
+  invalidateSessionAccessCacheForUser({ userId: user.id });
+  return { changed: true };
 }
 
 export async function refreshSession(refreshToken, deviceContext = {}) {
@@ -1010,7 +1262,7 @@ export async function recoverSession(dto = {}, deviceContext = {}) {
 export async function updateAccount(
   userId,
   dto,
-  { currentSessionId = null } = {},
+  { currentSessionId = null, deviceFingerprint = null } = {},
 ) {
   const user = await findUserByIdWithAuthFields(userId);
   if (!user) {
@@ -1063,6 +1315,48 @@ export async function updateAccount(
     throw err;
   }
 
+  const otpPayloads = [];
+  if (user.role === "user" && nextPin) {
+    otpPayloads.push({
+      payload: await otpSecurity.assertOtpProof({
+        proof: dto.otpProof,
+        phone: normalizedCurrentPhone,
+        purpose: "change_pin",
+        userId: user.id,
+        deviceFingerprint,
+      }),
+      action: "change_pin",
+    });
+  }
+  if (
+    user.role === "user" &&
+    nextPhone &&
+    nextPhone !== normalizedCurrentPhone
+  ) {
+    otpPayloads.push(
+      {
+        payload: await otpSecurity.assertOtpProof({
+          proof: dto.oldPhoneOtpProof,
+          phone: normalizedCurrentPhone,
+          purpose: "change_phone_old",
+          userId: user.id,
+          deviceFingerprint,
+        }),
+        action: "change_phone_old",
+      },
+      {
+        payload: await otpSecurity.assertOtpProof({
+          proof: dto.newPhoneOtpProof,
+          phone: nextPhone,
+          purpose: "change_phone_new",
+          userId: user.id,
+          deviceFingerprint,
+        }),
+        action: "change_phone_new",
+      },
+    );
+  }
+
   const pinHash = nextPin
     ? await hashPin(nextPin)
     : currentPinVerification.needsUpgrade
@@ -1074,7 +1368,45 @@ export async function updateAccount(
     pinHash,
   });
 
+  for (const entry of otpPayloads) {
+    await otpSecurity.consumeOtpProof(entry.payload, entry.action);
+  }
+  if (nextPhone && nextPhone !== normalizedCurrentPhone) {
+    await markPhoneVerified(user.id, { deviceFingerprint });
+    const revoked = await revokeAllUserSessionsDetailed({
+      userId: user.id,
+      exceptSessionId: currentSessionId,
+      reason: "phone_changed_after_dual_otp",
+    });
+    await markRevokedSessionsInCache(revoked.revokedSessionIds);
+    invalidateSessionAccessCacheForUser({
+      userId: user.id,
+      exceptSessionId: currentSessionId,
+    });
+  }
+
   return { user: mapUser(updated || user) };
+}
+
+export async function completePhoneVerification(
+  userId,
+  proof,
+  { deviceFingerprint = null } = {},
+) {
+  const user = await findUserByIdWithAuthFields(userId);
+  if (!user || user.role !== "user") {
+    throw new AppError("USER_NOT_FOUND", { status: 404 });
+  }
+  const payload = await otpSecurity.assertOtpProof({
+    proof,
+    phone: user.phone,
+    purpose: "phone_verify",
+    userId: user.id,
+    deviceFingerprint,
+  });
+  await markPhoneVerified(user.id, { deviceFingerprint });
+  await otpSecurity.consumeOtpProof(payload, "phone_verify");
+  return getPhoneVerificationStatus(user.id);
 }
 
 export async function logout(userId, sessionId) {

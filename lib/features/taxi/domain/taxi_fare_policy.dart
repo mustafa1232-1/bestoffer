@@ -39,9 +39,10 @@ class TaxiFarePolicy {
 
     final dynamicBuffer = (lowEstimate * percentRangeBuffer).round();
     var highEstimate = roundUpToStep(
-      lowEstimate + (dynamicBuffer > minimumRangeBufferIqd
-          ? dynamicBuffer
-          : minimumRangeBufferIqd),
+      lowEstimate +
+          (dynamicBuffer > minimumRangeBufferIqd
+              ? dynamicBuffer
+              : minimumRangeBufferIqd),
     );
 
     if (durationSeconds != null && durationSeconds > 0) {

@@ -386,7 +386,9 @@ class KnowledgeMatchController extends ChangeNotifier {
         knowledgeMap(value['match'])['availableDistricts'] as List? ?? [];
     if (selectedDistrict == null && available.isEmpty) {
       selectedDistrict = 'none';
-    } else if (autoSubmit && selectedDistrict == null && available.length == 1) {
+    } else if (autoSubmit &&
+        selectedDistrict == null &&
+        available.length == 1) {
       // Only one possible district: choose it so the answer tap alone sends.
       selectedDistrict = '${knowledgeMap(available.first)['id']}';
     }

@@ -15,6 +15,7 @@ import 'package:maslaki/core/theme/theme_preset.dart';
 import 'package:maslaki/features/admin/ui/admin_dashboard_screen.dart';
 import 'package:maslaki/features/auth/models/user_model.dart';
 import 'package:maslaki/features/auth/presentation/login_screen.dart';
+import 'package:maslaki/features/auth/presentation/mandatory_phone_verification_screen.dart';
 import 'package:maslaki/features/auth/state/auth_controller.dart';
 import 'package:maslaki/features/customer/ui/customer_home_selector_screen.dart';
 import 'package:maslaki/features/customer/ui/maslaki_user_shell.dart';
@@ -146,7 +147,7 @@ class _FakeMaslakiRealtimeService extends MaslakiRealtimeService {
   Future<void> setAppActive(bool active) async {}
 }
 
-UserModel _customerUser() {
+UserModel _customerUser({bool phoneVerified = true}) {
   return UserModel(
     id: 77,
     fullName: 'Customer User',
@@ -160,6 +161,8 @@ UserModel _customerUser() {
     workCompany: null,
     preferredLocale: 'ar',
     isSuperAdmin: false,
+    phoneVerified: phoneVerified,
+    phoneVerificationRequired: false,
   );
 }
 
@@ -328,6 +331,56 @@ void main() {
       // dispose() before the test ends (Flutter 3.47's test binding flags a
       // still-pending timer otherwise).
       await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'unverified customer is blocked by mandatory phone verification after login',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              (ref) => _FakeAuthController(
+                ref,
+                AuthState(
+                  user: _customerUser(phoneVerified: false),
+                  token: 'unverified-user-token',
+                ),
+              ),
+            ),
+            dioClientProvider.overrideWithValue(
+              DioClient(_MemorySecureStore()),
+            ),
+            appStartupControllerProvider.overrideWith(
+              (ref) => _FakeStartupController(),
+            ),
+            appSettingsControllerProvider.overrideWith(
+              (ref) => _FakeSettingsController(),
+            ),
+            sectionAvailabilityControllerProvider.overrideWith(
+              (ref) => _FakeSectionAvailabilityController(ref),
+            ),
+            maslakiRealtimeServiceProvider.overrideWithValue(
+              _FakeMaslakiRealtimeService(),
+            ),
+            localNotificationsProvider.overrideWithValue(
+              _FakeLocalNotificationService(),
+            ),
+            pushNotificationsProvider.overrideWithValue(
+              _FakePushNotificationService(),
+            ),
+          ],
+          child: const MaslakiApp(),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(find.byType(MandatoryPhoneVerificationScreen), findsOneWidget);
+      expect(find.byType(CustomerHomeSelectorScreen), findsNothing);
+      expect(find.byType(MaslakiUserShell), findsNothing);
     },
   );
 

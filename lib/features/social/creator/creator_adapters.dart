@@ -33,9 +33,12 @@ Map<String, dynamic> buildReelStyleFromCreator(CreatorPreviewDraft preview) {
       (clip.duration.inMilliseconds / 1000.0).toStringAsFixed(3),
     ),
     if ((clip.coverFrameMs ?? 0) > 0) 'coverFrameMs': clip.coverFrameMs,
-    if ((clip.timeMoodKey ?? '').trim().isNotEmpty) 'timeMoodKey': clip.timeMoodKey,
-    if ((clip.placePulseLabel ?? '').trim().isNotEmpty) 'placePulseLabel': clip.placePulseLabel,
+    if ((clip.timeMoodKey ?? '').trim().isNotEmpty)
+      'timeMoodKey': clip.timeMoodKey,
+    if ((clip.placePulseLabel ?? '').trim().isNotEmpty)
+      'placePulseLabel': clip.placePulseLabel,
     if (clip.hasMaslakiSeal) 'hasMaslakiSeal': true,
-    if ((clip.maslakiMoodKey ?? '').trim().isNotEmpty) 'maslakiMoodKey': clip.maslakiMoodKey,
+    if ((clip.maslakiMoodKey ?? '').trim().isNotEmpty)
+      'maslakiMoodKey': clip.maslakiMoodKey,
   };
 }

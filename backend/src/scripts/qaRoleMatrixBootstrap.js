@@ -16,8 +16,9 @@ import {
   readId,
   request,
 } from "./e2eTestUtils.js";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 const DEFAULT_OUTPUT_FILE = path.join(
   process.cwd(),
   "qa_artifacts",
@@ -393,6 +394,7 @@ async function createCompanyMatrix(baseUrl, runTag, superAdminActor) {
 
 async function main() {
   const cfg = parseArgs();
+  cfg.baseUrl = assertSafeE2EBaseUrl(cfg.baseUrl, { scriptName: "qa-role-matrix-bootstrap" });
   console.log(`[qa-role-matrix-bootstrap] baseUrl=${cfg.baseUrl}`);
   console.log(`[qa-role-matrix-bootstrap] runTag=${cfg.runTag}`);
 

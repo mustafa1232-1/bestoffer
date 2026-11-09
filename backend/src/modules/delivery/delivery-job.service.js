@@ -1,6 +1,7 @@
 import { AppError } from "../../shared/utils/errors.js";
 import { pool } from "../../config/db.js";
 import { calculateCourierOrderReconciliation } from "../commerce/courier-reconciliation.logic.js";
+import { assertNoCashForPrepaid, isOrderGroupPrepaidTx } from "../payments/prepaid.js";
 import { ensureOrderReceivablesSeededTx } from "../commerce/commerce.repo.js";
 import { onOrderFinallyCompletedTx } from "../commerce/competition.engine.js";
 
@@ -1466,6 +1467,7 @@ export const markStopCollected = withTx(async (client, {
     if (!receiptUrl && withoutReceipt !== true) {
       throw new AppError('MERCHANT_PAYMENT_EVIDENCE_REQUIRED', { status: 400 });
     }
+    const prepaid = await isOrderGroupPrepaidTx(client, job.order_group_id);
     const reconciliation = calculateCourierOrderReconciliation({
       totalAmount: child.total_amount,
       productSubtotal: child.subtotal,
@@ -1473,7 +1475,8 @@ export const markStopCollected = withTx(async (client, {
       serviceFee: child.service_fee,
       deliveryFee: child.delivery_fee,
       merchantPaidActual: paid,
-      customerReceivedActual: child.total_amount,
+      customerReceivedActual: prepaid ? 0 : child.total_amount,
+      customerPrepaid: prepaid,
     });
     await client.query(
       `UPDATE customer_order
@@ -1568,6 +1571,8 @@ export const markGroupedDelivered = withTx(async (client, {
   if (!Number.isFinite(received) || received < 0) {
     throw new AppError('CUSTOMER_COLLECTION_REQUIRED', { status: 400 });
   }
+  const prepaid = await isOrderGroupPrepaidTx(client, job.order_group_id);
+  assertNoCashForPrepaid(prepaid, received, AppError);
   const childOrders = (
     await client.query(
       `SELECT *
@@ -1608,6 +1613,7 @@ export const markGroupedDelivered = withTx(async (client, {
       deliveryFee: order.delivery_fee,
       merchantPaidActual: order.merchant_paid_actual,
       customerReceivedActual: childReceived,
+      customerPrepaid: prepaid,
     });
     await client.query(
       `UPDATE customer_order

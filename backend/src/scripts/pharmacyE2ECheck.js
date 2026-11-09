@@ -13,8 +13,11 @@ import {
   request,
 } from "./e2eTestUtils.js";
 import { q } from "../config/db.js";
+import { env } from "../config/env.js";
+import { assertSafeE2EDatabaseTarget } from "./e2eDbSafety.js";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 
 async function multipartRequest(baseUrl, actor, method, path, formData) {
   const response = await fetch(`${baseUrl}${path}`, {
@@ -65,7 +68,12 @@ async function findUserIdByPhone(phone) {
 }
 
 async function main() {
-  const baseUrl = String(process.env.LOAD_BASE_URL || DEFAULT_BASE_URL).trim().replace(/\/+$/, "");
+  const baseUrl = assertSafeE2EBaseUrl(
+    process.env.E2E_BASE_URL || process.env.LOAD_BASE_URL || DEFAULT_BASE_URL,
+    { scriptName: "pharmacy-e2e" }
+  );
+  // The script reads app_user directly, so the DB must be non-production too.
+  assertSafeE2EDatabaseTarget({ scriptName: "pharmacy-e2e", databaseUrl: env.databaseUrl });
   const runTag = buildRunTag("pharmacy-e2e");
   const seed = Number(String(Date.now()).slice(-8));
 

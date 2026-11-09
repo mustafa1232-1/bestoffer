@@ -45,6 +45,8 @@ class AuthState {
   final String? errorCode;
   final bool sessionRecoveryPending;
   final SessionRestoreStatus? sessionRestoreStatus;
+  final String? pendingDeviceApprovalToken;
+  final DateTime? pendingDeviceApprovalExpiresAt;
 
   const AuthState({
     this.loading = false,
@@ -56,6 +58,8 @@ class AuthState {
     this.errorCode,
     this.sessionRecoveryPending = false,
     this.sessionRestoreStatus,
+    this.pendingDeviceApprovalToken,
+    this.pendingDeviceApprovalExpiresAt,
   });
 
   bool get isAuthed => token != null && token!.isNotEmpty;
@@ -163,6 +167,8 @@ class AuthState {
     bool? loading,
     UserModel? user,
     String? token,
+    bool clearUser = false,
+    bool clearToken = false,
     bool? guestMode,
     String? error,
     ParsedBackendFieldErrors? validationError,
@@ -172,11 +178,14 @@ class AuthState {
     bool clearValidationError = false,
     bool clearErrorCode = false,
     bool clearSessionRestoreStatus = false,
+    String? pendingDeviceApprovalToken,
+    DateTime? pendingDeviceApprovalExpiresAt,
+    bool clearPendingDeviceApproval = false,
   }) {
     return AuthState(
       loading: loading ?? this.loading,
-      user: user ?? this.user,
-      token: token ?? this.token,
+      user: clearUser ? null : user ?? this.user,
+      token: clearToken ? null : token ?? this.token,
       guestMode: guestMode ?? this.guestMode,
       error: error,
       validationError: clearValidationError
@@ -188,6 +197,13 @@ class AuthState {
       sessionRestoreStatus: clearSessionRestoreStatus
           ? null
           : (sessionRestoreStatus ?? this.sessionRestoreStatus),
+      pendingDeviceApprovalToken: clearPendingDeviceApproval
+          ? null
+          : (pendingDeviceApprovalToken ?? this.pendingDeviceApprovalToken),
+      pendingDeviceApprovalExpiresAt: clearPendingDeviceApproval
+          ? null
+          : (pendingDeviceApprovalExpiresAt ??
+                this.pendingDeviceApprovalExpiresAt),
     );
   }
 }
@@ -346,6 +362,8 @@ class AuthController extends StateNotifier<AuthState> {
           // and never a session-recovery attempt.
           state = state.copyWith(
             loading: false,
+            clearUser: true,
+            clearToken: true,
             guestMode: await _readGuestModeOrFalse(store),
             sessionRecoveryPending: false,
             sessionRestoreStatus: SessionRestoreStatus.noStoredSession,
@@ -487,6 +505,11 @@ class AuthController extends StateNotifier<AuthState> {
         clearErrorCode: true,
         clearSessionRestoreStatus: true,
       );
+    } on DeviceApprovalRequiredException catch (e) {
+      state = AuthState(
+        pendingDeviceApprovalToken: e.approvalToken,
+        pendingDeviceApprovalExpiresAt: e.expiresAt,
+      );
     } on DioException catch (e) {
       final parsed = parseBackendFieldErrors(e);
       state = AuthState(
@@ -498,6 +521,28 @@ class AuthController extends StateNotifier<AuthState> {
       state = AuthState(
         error: mapAnyError(e, fallback: 'Login failed. Please try again.'),
       );
+    }
+  }
+
+  Future<bool> completeDeviceLogin({
+    required String approvalToken,
+    String? otpProof,
+  }) async {
+    try {
+      final user = await ref
+          .read(authRepoProvider)
+          .completeDeviceLogin(
+            approvalToken: approvalToken,
+            otpProof: otpProof,
+          );
+      final token = await ref.read(secureStoreProvider).readToken();
+      state = AuthState(user: user, token: token, guestMode: false);
+      return true;
+    } on DioException catch (e) {
+      state = state.copyWith(
+        error: mapDioError(e, fallback: 'تعذر اعتماد الجهاز.'),
+      );
+      return false;
     }
   }
 
@@ -545,6 +590,7 @@ class AuthController extends StateNotifier<AuthState> {
                 ? (dto['longitude'] as num).toDouble()
                 : null,
             referralCode: '${dto['referralCode'] ?? ''}'.trim(),
+            otpProof: '${dto['otpProof'] ?? ''}'.trim(),
             analyticsConsentAccepted: dto['analyticsConsentAccepted'] == true,
             analyticsConsentVersion:
                 '${dto['analyticsConsentVersion'] ?? 'analytics_v1'}',
@@ -753,8 +799,8 @@ class AuthController extends StateNotifier<AuthState> {
 
       state = state.copyWith(
         loading: false,
-        user: null,
-        token: null,
+        clearUser: true,
+        clearToken: true,
         error: null,
         clearValidationError: true,
         clearErrorCode: true,
@@ -892,7 +938,11 @@ class AuthController extends StateNotifier<AuthState> {
 
   /// Permanently deletes the signed-in account, then clears the local session so
   /// the router redirects to login. Returns true on success.
-  Future<bool> deleteAccount({String? reasonCode, String? note}) async {
+  Future<bool> deleteAccount({
+    required String otpProof,
+    String? reasonCode,
+    String? note,
+  }) async {
     state = state.copyWith(
       loading: true,
       error: null,
@@ -901,7 +951,11 @@ class AuthController extends StateNotifier<AuthState> {
     );
     try {
       final api = AuthApi(ref.read(dioClientProvider).dio);
-      await api.deleteMyAccount(reasonCode: reasonCode, note: note);
+      await api.deleteMyAccount(
+        otpProof: otpProof,
+        reasonCode: reasonCode,
+        note: note,
+      );
       await logout();
       return true;
     } on DioException catch (e) {
@@ -927,6 +981,9 @@ class AuthController extends StateNotifier<AuthState> {
     required String currentPin,
     String? newPhone,
     String? newPin,
+    String? otpProof,
+    String? oldPhoneOtpProof,
+    String? newPhoneOtpProof,
   }) async {
     state = state.copyWith(
       loading: true,
@@ -942,6 +999,9 @@ class AuthController extends StateNotifier<AuthState> {
             currentPin: currentPin,
             newPhone: newPhone,
             newPin: newPin,
+            otpProof: otpProof,
+            oldPhoneOtpProof: oldPhoneOtpProof,
+            newPhoneOtpProof: newPhoneOtpProof,
           );
       state = state.copyWith(
         loading: false,
@@ -966,6 +1026,21 @@ class AuthController extends StateNotifier<AuthState> {
         error: mapAnyError(e, fallback: 'Unable to update account details.'),
         clearValidationError: true,
         clearErrorCode: true,
+      );
+      return false;
+    }
+  }
+
+  Future<bool> completePhoneVerification(String proof) async {
+    try {
+      final api = AuthApi(ref.read(dioClientProvider).dio);
+      await api.completePhoneVerification(proof);
+      final refreshed = await ref.read(authRepoProvider).me();
+      state = state.copyWith(user: refreshed, error: null);
+      return refreshed.phoneVerified;
+    } on DioException catch (e) {
+      state = state.copyWith(
+        error: mapDioError(e, fallback: 'تعذر تأكيد رقم الهاتف.'),
       );
       return false;
     }

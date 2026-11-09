@@ -541,7 +541,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('mafia-player-1')));
     await tester.pump();
     final submit = find.byKey(const ValueKey('mafia-submit-action'));
-    await tester.ensureVisible(submit);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -180));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(submit);
     await _pumpAnimatedRoom(tester);
 
@@ -550,31 +551,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('mid-game the host can remove only a disconnected player and cannot cancel', (
-    tester,
-  ) async {
-    final snapshot = _snapshot(status: 'day_discussion', dayNumber: 1);
-    snapshot['players'] = (snapshot['players'] as List).map((item) {
-      final player = Map<String, dynamic>.from(item as Map);
-      return player['playerId'] == 2 ? {...player, 'isConnected': false} : player;
-    }).toList();
-    final api = _FakeMafiaApi(snapshot);
-    await _pumpRoom(tester, api);
+  testWidgets(
+    'mid-game the host can remove only a disconnected player and cannot cancel',
+    (tester) async {
+      final snapshot = _snapshot(status: 'day_discussion', dayNumber: 1);
+      snapshot['players'] = (snapshot['players'] as List).map((item) {
+        final player = Map<String, dynamic>.from(item as Map);
+        return player['playerId'] == 2
+            ? {...player, 'isConnected': false}
+            : player;
+      }).toList();
+      final api = _FakeMafiaApi(snapshot);
+      await _pumpRoom(tester, api);
 
-    await tester.tap(find.byKey(const ValueKey('mafia-host-controls')));
-    await _pumpAnimatedRoom(tester);
-    expect(find.text('إدارة الغرفة'), findsOneWidget);
-    expect(find.byKey(const ValueKey('mafia-close-room')), findsNothing);
-    expect(find.byKey(const ValueKey('mafia-kick-player-3')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('mafia-host-controls')));
+      await _pumpAnimatedRoom(tester);
+      expect(find.text('إدارة الغرفة'), findsOneWidget);
+      expect(find.byKey(const ValueKey('mafia-close-room')), findsNothing);
+      expect(find.byKey(const ValueKey('mafia-kick-player-3')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('mafia-kick-player-2')));
-    await _pumpAnimatedRoom(tester);
-    await tester.tap(find.byKey(const ValueKey('mafia-confirm-kick')));
-    await _pumpAnimatedRoom(tester);
-    expect(api.kickedPlayerId, 2);
-    expect(find.text('لاعب 2'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.tap(find.byKey(const ValueKey('mafia-kick-player-2')));
+      await _pumpAnimatedRoom(tester);
+      await tester.tap(find.byKey(const ValueKey('mafia-confirm-kick')));
+      await _pumpAnimatedRoom(tester);
+      expect(api.kickedPlayerId, 2);
+      expect(find.text('لاعب 2'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('the host can close the room from the lobby', (tester) async {
     final api = _FakeMafiaApi(_snapshot());

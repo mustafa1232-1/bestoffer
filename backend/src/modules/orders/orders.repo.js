@@ -203,7 +203,13 @@ const orderSelect = `
     latest_ca.status AS delivery_assignment_row_status,
     latest_ca.assigned_at AS delivery_assignment_assigned_at,
     latest_ca.ended_at AS delivery_assignment_ended_at,
-    latest_ca.ended_reason AS delivery_assignment_ended_reason
+    latest_ca.ended_reason AS delivery_assignment_ended_reason,
+    -- Payment lives on order_group: prepaid (electronic) orders must show
+    -- "collect nothing" on every courier / customer screen.
+    (SELECT pog.payment_method FROM order_group pog WHERE pog.id = o.order_group_id)
+      AS group_payment_method,
+    (SELECT pog.payment_status FROM order_group pog WHERE pog.id = o.order_group_id)
+      AS group_payment_status
   FROM customer_order o
   JOIN merchant m ON m.id = o.merchant_id
   LEFT JOIN customer_address addr ON addr.id = o.address_id
@@ -2513,6 +2519,75 @@ async function calculateStoreOrderDraft({
   };
 }
 
+async function applyGroupCouponToDrafts({
+  customer,
+  draftedStores,
+  couponId = null,
+  couponCode = null,
+}) {
+  if (!couponId && !couponCode) return null;
+
+  const eligibleTotal = roundMoney(
+    draftedStores.reduce(
+      (sum, entry) =>
+        sum + Number(entry.draft.pricing.subtotalAfterProductDiscounts || 0),
+      0,
+    ),
+  );
+  const result = await validateCouponByIdOrCode(
+    { couponId, code: couponCode },
+    {
+      customerId: Number(customer.id),
+      merchantId: null,
+      orderTotal: eligibleTotal,
+    },
+  );
+  if (!result?.coupon) {
+    const error = new Error(result?.reasonCode || "COUPON_INVALID_OR_EXPIRED");
+    error.status = 400;
+    throw error;
+  }
+
+  const coupon = result.coupon;
+  const totalDiscount = roundMoney(calcDiscount(coupon, eligibleTotal));
+  let allocated = 0;
+  for (let index = 0; index < draftedStores.length; index += 1) {
+    const entry = draftedStores[index];
+    const subtotal = roundMoney(
+      entry.draft.pricing.subtotalAfterProductDiscounts || 0,
+    );
+    const isLast = index === draftedStores.length - 1;
+    const share = isLast
+      ? roundMoney(totalDiscount - allocated)
+      : roundMoney(
+          eligibleTotal <= 0 ? 0 : (totalDiscount * subtotal) / eligibleTotal,
+        );
+    const discount = Math.max(0, Math.min(subtotal, share));
+    allocated = roundMoney(allocated + discount);
+    const subtotalAfterAllDiscounts = roundMoney(subtotal - discount);
+    const couponView = {
+      id: Number(coupon.id),
+      code: coupon.code,
+      discountType: coupon.discount_type,
+      discountValue: Number(coupon.discount_value),
+      discountAmount: discount,
+      description: coupon.description || null,
+    };
+    entry.draft.pricing.couponDiscountTotal = discount;
+    entry.draft.pricing.subtotalAfterAllDiscounts = subtotalAfterAllDiscounts;
+    entry.draft.pricing.totalAmount = roundMoney(
+      subtotalAfterAllDiscounts +
+        Number(entry.draft.pricing.serviceFee || 0) +
+        Number(entry.draft.pricing.deliveryFee || 0),
+    );
+    entry.draft.pricing.coupon = couponView;
+    entry.subtotalAfterAllDiscounts = subtotalAfterAllDiscounts;
+    entry.couponDiscountTotal = discount;
+  }
+
+  return { coupon, totalDiscount };
+}
+
 /**
  * ينشئ الطلب وكل عناصره والخصومات وحجوزات المخزون داخل transaction واحدة.
  *
@@ -2544,6 +2619,10 @@ export async function createOrderWithItems({
   deliveryFeeRaw = null,
   txClient = null,
   suppressNotifications = false,
+  couponOverride = null,
+  couponDiscountOverride = null,
+  consumeCouponRedemption = true,
+  couponRedemptionDiscountOverride = null,
 }) {
   const ownsClient = !txClient;
   const client = txClient || (await pool.connect());
@@ -2837,23 +2916,31 @@ export async function createOrderWithItems({
       }
     }
 
-    const couponResult = await validateCouponByIdOrCode(
-      { couponId, code: couponCode },
-      {
-        customerId: Number(customer.id),
-        merchantId: Number(merchantId),
-        orderTotal: subtotal,
-      },
-    );
-    if ((couponId || couponCode) && !couponResult?.coupon) {
-      const err = new Error(
-        couponResult?.reasonCode || "COUPON_INVALID_OR_EXPIRED",
+    let coupon = couponOverride;
+    if (!coupon) {
+      const couponResult = await validateCouponByIdOrCode(
+        { couponId, code: couponCode },
+        {
+          customerId: Number(customer.id),
+          merchantId: Number(merchantId),
+          orderTotal: subtotal,
+        },
       );
-      err.status = 400;
-      throw err;
+      if ((couponId || couponCode) && !couponResult?.coupon) {
+        const err = new Error(
+          couponResult?.reasonCode || "COUPON_INVALID_OR_EXPIRED",
+        );
+        err.status = 400;
+        throw err;
+      }
+      coupon = couponResult?.coupon || null;
     }
-    const coupon = couponResult?.coupon || null;
-    const couponDiscountTotal = coupon ? calcDiscount(coupon, subtotal) : 0;
+    const couponDiscountTotal =
+      couponDiscountOverride == null
+        ? coupon
+          ? calcDiscount(coupon, subtotal)
+          : 0
+        : Math.max(0, Math.min(subtotal, Number(couponDiscountOverride || 0)));
 
     const billingProfile = await getMerchantBillingProfile(Number(merchantId));
     const effectiveDeliveryFee =
@@ -3126,12 +3213,14 @@ export async function createOrderWithItems({
     // Record the redemption for ANY valid coupon, even a zero-discount one:
     // attribution-only (referral) coupons carry discount 0 but must still be
     // tracked so we know which employee the customer came through.
-    if (coupon) {
+    if (coupon && consumeCouponRedemption) {
       await consumeCouponRedemptionByOrderTx(client, {
         couponId: Number(coupon.id),
         customerId: Number(customer.id),
         orderId: Number(order.id),
-        discountAmount: Number(couponDiscountTotal),
+        discountAmount: Number(
+          couponRedemptionDiscountOverride ?? couponDiscountTotal,
+        ),
       });
     }
 
@@ -3229,6 +3318,8 @@ export async function previewOrderGroup({
   note = null,
   paymentMethod = "cash_on_delivery",
   storeOrders,
+  couponId = null,
+  couponCode = null,
 }) {
   if (!Array.isArray(storeOrders) || storeOrders.length === 0) {
     throw new AppError("ORDER_ITEMS_REQUIRED", { status: 400 });
@@ -3268,6 +3359,12 @@ export async function previewOrderGroup({
         couponDiscountTotal: Number(draft.pricing.couponDiscountTotal || 0),
       });
     }
+    await applyGroupCouponToDrafts({
+      customer,
+      draftedStores,
+      couponId,
+      couponCode,
+    });
     const deliveryPlan = buildGroupedDeliveryFeePlan(draftedStores);
     const stores = draftedStores.map((entry, index) => {
       const feePlan = deliveryPlan.entries[index];
@@ -3336,7 +3433,14 @@ export async function createOrderGroupWithItems({
   deliveryAddress,
   note = null,
   paymentMethod = "cash_on_delivery",
+  // Prepaid (electronic) orders: 'paid' + the payment_checkout that paid it.
+  // payment_checkout_id is UNIQUE on order_group → one order per payment.
+  paymentStatus = "pending_acceptance",
+  paymentCheckoutId = null,
+  expectedTotalAmountIqd = null,
   storeOrders,
+  couponId = null,
+  couponCode = null,
 }) {
   if (!Array.isArray(storeOrders) || storeOrders.length === 0) {
     throw new AppError("ORDER_ITEMS_REQUIRED", { status: 400 });
@@ -3379,6 +3483,12 @@ export async function createOrderGroupWithItems({
         couponDiscountTotal: Number(draft.pricing.couponDiscountTotal || 0),
       });
     }
+    const groupCoupon = await applyGroupCouponToDrafts({
+      customer,
+      draftedStores,
+      couponId,
+      couponCode,
+    });
     const deliveryPlan = buildGroupedDeliveryFeePlan(draftedStores);
     const groupTotals = {
       grossSubtotal: 0,
@@ -3399,6 +3509,16 @@ export async function createOrderGroupWithItems({
       groupTotals.serviceFeeTotal += Number(entry.serviceFee || 0);
       groupTotals.deliveryFeeTotal += Number(entry.allocatedDeliveryFee || 0);
       groupTotals.totalAmount += Number(entry.totalAmount || 0);
+    }
+    if (expectedTotalAmountIqd != null) {
+      const expected = Number(expectedTotalAmountIqd);
+      const actual = Number(groupTotals.totalAmount || 0);
+      if (!Number.isInteger(expected) || Math.abs(actual - expected) > 0.001) {
+        throw new AppError("PAYMENT_AMOUNT_CHANGED", {
+          status: 409,
+          details: { expectedAmountIqd: expected, actualAmountIqd: actual },
+        });
+      }
     }
     const storesCount = storeOrders.length;
     const preview = {
@@ -3427,10 +3547,11 @@ export async function createOrderGroupWithItems({
           total_amount,
           payment_method,
           payment_status,
-          notes
+          notes,
+          payment_checkout_id
         )
        VALUES
-        ($1,$2,'pending',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'pending_acceptance',$13)
+        ($1,$2,'pending',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$14,$13,$15)
        RETURNING *`,
       [
         buildOrderGroupPublicId(),
@@ -3446,6 +3567,8 @@ export async function createOrderGroupWithItems({
         Number(preview.totals.totalAmount || 0),
         paymentMethod || "cash_on_delivery",
         note || null,
+        paymentStatus || "pending_acceptance",
+        paymentCheckoutId == null ? null : Number(paymentCheckoutId),
       ],
     );
     const orderGroup = groupInsert.rows[0];
@@ -3460,8 +3583,12 @@ export async function createOrderGroupWithItems({
         merchantId: Number(entry.storeOrder.merchantId),
         note: entry.storeOrder.note || note || null,
         imageUrl: entry.storeOrder.imageUrl || null,
-        couponId: entry.storeOrder.couponId ?? null,
-        couponCode: entry.storeOrder.couponCode ?? null,
+        couponId: groupCoupon
+          ? Number(groupCoupon.coupon.id)
+          : entry.storeOrder.couponId ?? null,
+        couponCode: groupCoupon
+          ? groupCoupon.coupon.code
+          : entry.storeOrder.couponCode ?? null,
         normalizedItems: entry.storeOrder.normalizedItems,
         orderGroupId: Number(orderGroup.id),
         subOrderId: `${orderGroup.public_id}-${Number(feePlan.checkoutSequence || index + 1)}`,
@@ -3471,6 +3598,15 @@ export async function createOrderGroupWithItems({
         deliveryFeeRaw: Number(feePlan.rawDeliveryFee || 0),
         txClient: client,
         suppressNotifications: true,
+        couponOverride: groupCoupon?.coupon ?? null,
+        couponDiscountOverride: groupCoupon
+          ? Number(entry.couponDiscountTotal || 0)
+          : null,
+        consumeCouponRedemption: !groupCoupon || index === 0,
+        couponRedemptionDiscountOverride:
+          groupCoupon && index === 0
+            ? Number(groupCoupon.totalDiscount || 0)
+            : null,
       });
       childOrders.push(child);
 
@@ -5844,8 +5980,10 @@ function toDeliveryDetailResponse(order, context) {
     rawDeliveryFee: Number(order.delivery_fee_raw || order.delivery_fee || 0),
     couponDiscountTotal: Number(order.coupon_discount_total || 0),
     totalAmount: Number(order.total_amount || 0),
-    paymentMethod: order.payment_method || null,
+    paymentMethod: order.group_payment_method || order.payment_method || null,
     paymentMethodOther: order.payment_method_other || null,
+    paymentStatus: order.group_payment_status || null,
+    prepaid: order.group_payment_status === "paid",
     cashCollectionResponsible:
       Number(order.delivery_user_id || 0) > 0 ? "courier" : null,
   };
@@ -5996,6 +6134,21 @@ export async function getDeliveryOrderDetail({
 
   if (!row) {
     throw new AppError("ORDER_NOT_FOUND", { status: 404 });
+  }
+  // The payment method lives on order_group. A prepaid (electronic) order must
+  // show the courier "collect nothing" on this screen too.
+  if (row.order_group_id) {
+    const g = await q(
+      `SELECT payment_method, payment_status FROM order_group WHERE id = $1`,
+      [Number(row.order_group_id)],
+    );
+    if (g.rows[0]) {
+      row = {
+        ...row,
+        payment_method: row.payment_method || g.rows[0].payment_method,
+        group_payment_status: g.rows[0].payment_status,
+      };
+    }
   }
 
   const withItems = await attachItems([row]);

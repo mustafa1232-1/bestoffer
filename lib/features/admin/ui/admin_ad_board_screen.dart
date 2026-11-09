@@ -14,6 +14,8 @@ import '../state/admin_controller.dart';
 import 'package:maslaki/core/media/cached_app_image.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class AdminAdBoardScreen extends ConsumerStatefulWidget {
   const AdminAdBoardScreen({super.key});
@@ -230,9 +232,8 @@ class _AdminAdBoardScreenState extends ConsumerState<AdminAdBoardScreen> {
       final message = next.error ?? next.success;
       final previous = prev?.error ?? prev?.success;
       if (message != null && message != previous && mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(_mapMessage(message))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_mapMessage(message))));
       }
     });
 
@@ -271,12 +272,10 @@ class _AdminAdBoardScreenState extends ConsumerState<AdminAdBoardScreen> {
                         borderRadius: BorderRadius.circular(18),
                         gradient: LinearGradient(
                           colors: [
-                            Theme.of(
-                              context,
-                            ).colorScheme.primary.withValues(alpha: 0.24),
-                            Theme.of(
-                              context,
-                            ).colorScheme.secondary.withValues(alpha: 0.16),
+                            Theme.of(context).colorScheme.primary
+                                .withValues(alpha: 0.24),
+                            Theme.of(context).colorScheme.secondary
+                                .withValues(alpha: 0.16),
                           ],
                         ),
                       ),
@@ -421,9 +420,9 @@ class _AdminAdBoardScreenState extends ConsumerState<AdminAdBoardScreen> {
                                     _scheduleLabel(item)!,
                                     textDirection: context.appTextDirection,
                                     style: TextStyle(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                                     ),
                                   ),
                                 ],
@@ -558,11 +557,10 @@ class _Chip extends StatelessWidget {
   }
 }
 
-typedef _AdBoardSubmit =
-    Future<void> Function(
-      Map<String, dynamic> payload,
-      LocalImageFile? imageFile,
-    );
+typedef _AdBoardSubmit = Future<void> Function(
+  Map<String, dynamic> payload,
+  LocalImageFile? imageFile,
+);
 
 class _SectionLabel extends StatelessWidget {
   final String text;
@@ -623,12 +621,15 @@ class _AdMobilePreview extends StatelessWidget {
                       const ColoredBox(color: Color(0xFF1A2E59)),
                 )
               else
-                const DecoratedBox(
+                DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
-                      colors: [Color(0xFF1A2E59), Color(0xFF142D51)],
+                      colors: [
+                        const Color(0xFF1A2E59),
+                        context.maslakiTokens.textPrimary,
+                      ],
                     ),
                   ),
                 ),
@@ -705,8 +706,8 @@ class _AdMobilePreview extends StatelessWidget {
                           ),
                           child: Text(
                             ctaLabel,
-                            style: const TextStyle(
-                              color: Color(0xFF142D51),
+                            style: TextStyle(
+                              color: context.maslakiTokens.textPrimary,
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                             ),
@@ -2296,9 +2297,8 @@ class _ImageField extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: Theme.of(
-                context,
-              ).colorScheme.outline.withValues(alpha: 0.28),
+              color: Theme.of(context).colorScheme.outline
+                  .withValues(alpha: 0.28),
             ),
           ),
           child: preview,

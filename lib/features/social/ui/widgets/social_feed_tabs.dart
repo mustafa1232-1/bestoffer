@@ -42,8 +42,8 @@ class SocialFeedTabs extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                         color: active
-                            ? SocialDesignTheme.indigo
-                            : SocialDesignTheme.muted,
+                            ? SocialDesignTheme.indigo(context)
+                            : SocialDesignTheme.muted(context),
                       ),
                     ),
                     const SizedBox(height: 5),
@@ -53,7 +53,7 @@ class SocialFeedTabs extends StatelessWidget {
                       height: 3,
                       decoration: BoxDecoration(
                         color: active
-                            ? SocialDesignTheme.gold
+                            ? SocialDesignTheme.gold(context)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(2),
                       ),

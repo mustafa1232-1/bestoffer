@@ -119,7 +119,6 @@ class MaslakiCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.maslakiTokens;
     final shell = context.maslakiShell;
-    final visual = context.visualTheme;
     return AnimatedContainer(
       duration: context.maslakiMotion.normal,
       curve: context.maslakiMotion.emphasizedCurve,
@@ -133,17 +132,13 @@ class MaslakiCard extends StatelessWidget {
               borderColor ??
               tokens.borderSubtle.withValues(alpha: elevated ? 1 : 0.88),
         ),
-        boxShadow: elevated
+        // Soft shadow in light mode; dark mode relies on surface layering.
+        boxShadow: elevated && !tokens.isDark
             ? [
                 BoxShadow(
-                  color: tokens.textPrimary.withValues(alpha: 0.07),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-                BoxShadow(
-                  color: visual.accentGold.withValues(alpha: 0.08),
-                  blurRadius: 28,
-                  offset: const Offset(0, 14),
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
                 ),
               ]
             : const [],
@@ -311,9 +306,9 @@ class MaslakiSearchField extends StatelessWidget {
     return MaslakiCard(
       elevated: false,
       radius: shell.fieldRadius,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      backgroundColor: tokens.surfacePrimary,
-      borderColor: tokens.borderSubtle.withValues(alpha: 0.95),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      backgroundColor: tokens.cardPrimary,
+      borderColor: tokens.isDark ? tokens.borderSubtle : Colors.transparent,
       child: TextField(
         controller: controller,
         onChanged: onChanged,
@@ -323,21 +318,20 @@ class MaslakiSearchField extends StatelessWidget {
         textDirection: TextDirection.rtl,
         decoration: InputDecoration(
           hintText: hintText,
-          prefixIcon: Icon(Icons.search_rounded, color: tokens.primaryAccent),
+          filled: false,
+          prefixIcon: Icon(Icons.search_rounded, color: tokens.textMuted),
           suffixIcon: trailing,
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
-          hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: tokens.textMuted,
-            fontWeight: FontWeight.w700,
-          ),
+          hintStyle: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: tokens.textMuted),
         ),
-        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-          color: tokens.textPrimary,
-          fontWeight: FontWeight.w700,
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.bodyLarge?.copyWith(color: tokens.textPrimary),
       ),
     );
   }
@@ -807,127 +801,155 @@ class MaslakiBottomNavShell extends StatelessWidget {
     final visual = context.visualTheme;
     final shell = context.maslakiShell;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-    return AnimatedSlide(
-      offset: visible ? Offset.zero : const Offset(0, 1.2),
-      duration: context.maslakiMotion.normal,
-      curve: context.maslakiMotion.emphasizedCurve,
-      child: AnimatedOpacity(
-        opacity: visible ? 1 : 0,
-        duration: context.maslakiMotion.fast,
-        child: Container(
-          height: shell.bottomNavHeight + bottomInset,
-          padding: EdgeInsets.fromLTRB(8, 8, 8, 8 + bottomInset),
-          decoration: BoxDecoration(
-            color: tokens.surfacePrimary.withValues(alpha: 0.985),
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(shell.navRadius),
-              topRight: Radius.circular(shell.navRadius),
-            ),
-            border: Border(
-              top: BorderSide(
-                color: tokens.borderSubtle.withValues(alpha: 0.96),
-              ),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: visual.accentGold.withValues(alpha: 0.08),
-                blurRadius: 22,
-                offset: const Offset(0, -2),
-              ),
-            ],
-          ),
-          child: Row(
-            children: List.generate(items.length, (index) {
-              final item = items[index];
-              final selected = index == currentIndex;
-              return Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(shell.chipRadius),
-                  onTap: () => onTap(index),
-                  child: AnimatedContainer(
-                    duration: context.maslakiMotion.normal,
-                    curve: context.maslakiMotion.emphasizedCurve,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(shell.chipRadius),
-                      gradient: selected
-                          ? LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                tokens.primaryAccent.withValues(alpha: 0.16),
-                                Colors.transparent,
-                              ],
-                            )
-                          : null,
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Icon(
-                              selected ? item.activeIcon : item.icon,
-                              color: selected
-                                  ? tokens.primaryAccent
-                                  : tokens.textMuted,
-                              size: 22,
-                            ),
-                            if (item.badgeCount > 0)
-                              PositionedDirectional(
-                                end: -7,
-                                top: -6,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: tokens.danger,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: tokens.backgroundPrimary,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    item.badgeCount > 99
-                                        ? '99+'
-                                        : '${item.badgeCount}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          color: tokens.textPrimary,
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: selected
-                                    ? tokens.primaryAccent
-                                    : tokens.textMuted,
-                                fontWeight: selected
-                                    ? FontWeight.w900
-                                    : FontWeight.w700,
-                              ),
-                        ),
-                      ],
-                    ),
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final slideDuration = reduceMotion
+        ? Duration.zero
+        : context.maslakiMotion.normal;
+    final fadeDuration = reduceMotion
+        ? Duration.zero
+        : context.maslakiMotion.fast;
+    return IgnorePointer(
+      ignoring: !visible,
+      child: ExcludeSemantics(
+        excluding: !visible,
+        child: AnimatedSlide(
+          offset: visible ? Offset.zero : const Offset(0, 1.2),
+          duration: slideDuration,
+          curve: context.maslakiMotion.emphasizedCurve,
+          child: AnimatedOpacity(
+            opacity: visible ? 1 : 0,
+            duration: fadeDuration,
+            child: Container(
+              height: shell.bottomNavHeight + bottomInset,
+              padding: EdgeInsets.fromLTRB(8, 8, 8, 8 + bottomInset),
+              decoration: BoxDecoration(
+                color: tokens.surfacePrimary.withValues(alpha: 0.985),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(shell.navRadius),
+                  topRight: Radius.circular(shell.navRadius),
+                ),
+                border: Border(
+                  top: BorderSide(
+                    color: tokens.borderSubtle.withValues(alpha: 0.96),
                   ),
                 ),
-              );
-            }),
+                boxShadow: [
+                  BoxShadow(
+                    color: visual.accentGold.withValues(alpha: 0.08),
+                    blurRadius: 22,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: List.generate(items.length, (index) {
+                  final item = items[index];
+                  final selected = index == currentIndex;
+                  return Expanded(
+                    child: Semantics(
+                      selected: selected,
+                      button: true,
+                      label: item.label,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(shell.chipRadius),
+                        onTap: () => onTap(index),
+                        child: AnimatedContainer(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : context.maslakiMotion.normal,
+                          curve: context.maslakiMotion.emphasizedCurve,
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              shell.chipRadius,
+                            ),
+                            gradient: selected
+                                ? LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      tokens.primaryAccent.withValues(
+                                        alpha: 0.16,
+                                      ),
+                                      Colors.transparent,
+                                    ],
+                                  )
+                                : null,
+                          ),
+                          child: ExcludeSemantics(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Icon(
+                                      selected ? item.activeIcon : item.icon,
+                                      color: selected
+                                          ? tokens.primaryAccent
+                                          : tokens.textMuted,
+                                      size: 22,
+                                    ),
+                                    if (item.badgeCount > 0)
+                                      PositionedDirectional(
+                                        end: -7,
+                                        top: -6,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: tokens.danger,
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                            border: Border.all(
+                                              color: tokens.backgroundPrimary,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            item.badgeCount > 99
+                                                ? '99+'
+                                                : '${item.badgeCount}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall
+                                                ?.copyWith(
+                                                  color: tokens.textPrimary,
+                                                  fontSize: 9,
+                                                  fontWeight: FontWeight.w900,
+                                                ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        color: selected
+                                            ? tokens.primaryAccent
+                                            : tokens.textMuted,
+                                        fontWeight: selected
+                                            ? FontWeight.w900
+                                            : FontWeight.w700,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
           ),
         ),
       ),

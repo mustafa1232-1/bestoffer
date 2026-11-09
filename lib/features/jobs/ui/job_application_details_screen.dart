@@ -8,6 +8,8 @@ import '../job_portal_text.dart';
 import '../models/job_models.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 typedef JobApplicationStatusUpdater =
     Future<JobApplicationModel?> Function({
@@ -718,9 +720,11 @@ class _JobApplicationDetailsScreenState
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
-                              color: Colors.white.withValues(alpha: 0.05),
+                              color: context.maslakiTokens.textPrimary
+                                  .withValues(alpha: 0.05),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.08),
+                                color: context.maslakiTokens.textPrimary
+                                    .withValues(alpha: 0.08),
                               ),
                             ),
                             child: Column(

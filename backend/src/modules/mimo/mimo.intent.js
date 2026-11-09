@@ -65,6 +65,14 @@ const RULES = Object.freeze([
     tools: ["app_guide"],
   },
   {
+    // Putting a named item in the cart is a catalog lookup first, not cart
+    // arithmetic. The actual add remains a user-confirmed UI action.
+    intent: MIMO_INTENTS.CATALOG_SEARCH,
+    score: 0.955,
+    pattern: /(?:(?:ضيف|ضيفلي|حط|حطلي|add).{0,55}(?:سله|سلة|cart|basket)|(?:سله|سلة|cart|basket).{0,55}(?:ضيف|ضيفلي|حط|حطلي|add))/u,
+    tools: ["search_products"],
+  },
+  {
     intent: MIMO_INTENTS.CART_DELIVERY_MATH,
     score: 0.94,
     pattern: /(?:احسب|calculate|checkout total|guessed fees|three stores|سله|المجموع|مجموع|توصيل|قسيمه|خصم|قسم|نقسم|تقسيم الحساب|علي \d+|كم يطلع|كم يصير|كم المبلغ|اجور|رسوم|دينار|iqd|الفرق بين خيارين|ثلاثه متاجر)/u,
@@ -73,7 +81,7 @@ const RULES = Object.freeze([
   {
     intent: MIMO_INTENTS.CATALOG_SEARCH,
     score: 0.91,
-    pattern: /(?:ابحث|دور|find me|القي|متجر|محل|مطعم|منتج|سعر|ارخص|اغلي|مقارنه|عروض|متوفر|منيو|وجبه|شاحن|حفاضات|عطر|دواء|غدا|عشا|فطور|اكل|جوعان|حلو|مشاوي|كباب|برگر|برغر|بيتزا|باجه|ملابس|هدية)/u,
+    pattern: /(?:ابحث|دور|find(?: me)?|search(?: for)?|القي|متجر|متاجر|ماركت|سوبرماركت|محل|مطعم|منتج|سعر|ارخص|اغلي|مقارنه|عروض|متوفر|منيو|وجبه|شاحن|حفاضات|عطر|دواء|غدا|عشا|فطور|اكل|جوعان|حلو|مشاوي|كباب|برگر|برغر|بيتزا|باجه|ملابس|هديه|(?:(?:اريد|يوجد|اكو|جيب|جيبلي).{0,45}(?:تماته|طماطه|طماطم|زيت|كوكيز|بسكويت|شوكولاته|بوظه|ايسكريم|معجون|اسنان|صابون|صابونه|تونا|سمج|سمك|معلب|مي صحه|ماء|جبس|چبس)))/u,
     tools: ["search_products", "find_stores", "get_store_menu", "pick_for_me"],
   },
   {
@@ -119,6 +127,7 @@ export function initialMimoToolChoice(value, classification = classifyMimoIntent
   const n = classification.normalized;
   let name = null;
   if (isMimoPlaceQuery(n)) name = "search_places";
+  else if (/(?:(?:الغ|الغي|الغاء|إلغاء|cancel).*(?:طلب|order)|(?:طلب|order).*(?:الغ|الغي|الغاء|إلغاء|cancel))/u.test(n)) name = "my_recent_orders";
   else if (/(?:(?<![\p{L}\p{N}])(?:نفس|كرر|كررلي|تكرار|عيد|عيدلي|رجع|رجعلي|اعد|اعدلي|اعيد|اعيدلي)(?![\p{L}\p{N}]).{0,35}(?:طلبي|الطلب|طلب)|(?:طلبي|الطلب|طلب).{0,35}(?<![\p{L}\p{N}])(?:اريده|رجعه|كرره|عيده|تكرار)(?![\p{L}\p{N}])|last (?:order|طلب).*(?:رجع|repeat)|repeat(?: my)? last (?:order|طلب))/u.test(n)) name = "reorder_last";
   else if (/(?:(?:تكسي|تاكسي|taxi).*(?:محد|ما حد|لا يوجد|ماكو|no).*(?:قبل|سائق|سايق|كابتن|driver|accepted)|(?:محد|ما حد|لا يوجد|ماكو|لم يقبل).*(?:قبل|وافق).*(?:تكسي|تاكسي|taxi|رحله|مشوار|السياره)|(?:محد|ما حد|لا يوجد|ماكو|لم يقبل).*(?:سائق|سايق|كابتن|driver).*(?:تكسي|تاكسي|taxi|رحله|مشوار)|taxi.*no driver.*accepted)/u.test(n)) name = "app_guide";
   else if (classification.intent === MIMO_INTENTS.APP_HELP) name = "app_guide";

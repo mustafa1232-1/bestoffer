@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class CustomerPersonalizationDialog extends StatefulWidget {
   final Future<void> Function({
@@ -145,8 +147,10 @@ class _ChatHintBubble extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: Colors.white.withValues(alpha: 0.08),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.14),
+        ),
       ),
       child: Text(text),
     );

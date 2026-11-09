@@ -739,7 +739,10 @@ export async function courierUpsertPresence(courierUserId, body = {}) {
           .map(Number)
           .filter((id) => Number.isInteger(id) && id > 0),
       );
-      await Promise.all(
+      // SSE delivery happens synchronously inside emitRealtimeToUser. Supabase
+      // publication is best-effort for this ephemeral heartbeat and must not
+      // keep the courier's GPS request open for a remote network round trip.
+      void Promise.all(
         [...viewers].map((viewerUserId) =>
           emitRealtimeToUser(
             viewerUserId,
@@ -750,7 +753,7 @@ export async function courierUpsertPresence(courierUserId, body = {}) {
             },
           ),
         ),
-      );
+      ).catch(() => {});
     }
   }
 

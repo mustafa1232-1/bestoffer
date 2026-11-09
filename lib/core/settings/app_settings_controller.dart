@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../constants/api.dart';
 import '../platform/app_flavor.dart';
+import '../performance/app_performance_profile.dart';
 import '../theme/theme_preset.dart';
 import '../storage/secure_storage.dart';
 
@@ -14,6 +15,9 @@ class AppSettingsState {
   final Locale locale;
   final bool animationsEnabled;
   final bool weatherEffectsEnabled;
+  final AppPerformanceMode performanceMode;
+  final AppPerformanceMode recommendedPerformanceMode;
+  final String performanceRecommendationReason;
 
   /// Mimo, the mascot assistant floating over the customer app.
   final bool mimoEnabled;
@@ -28,6 +32,9 @@ class AppSettingsState {
     required this.locale,
     required this.animationsEnabled,
     required this.weatherEffectsEnabled,
+    required this.performanceMode,
+    required this.recommendedPerformanceMode,
+    required this.performanceRecommendationReason,
     this.mimoEnabled = true,
     this.mimoProactive = true,
     required this.themePreset,
@@ -39,6 +46,9 @@ class AppSettingsState {
     locale: Locale('ar'),
     animationsEnabled: true,
     weatherEffectsEnabled: true,
+    performanceMode: AppPerformanceMode.balanced,
+    recommendedPerformanceMode: AppPerformanceMode.balanced,
+    performanceRecommendationReason: 'pending',
     themePreset: AppThemePreset.midnightBlue,
     maslakiTheme: MaslakiTheme.original,
     loaded: false,
@@ -48,6 +58,9 @@ class AppSettingsState {
     Locale? locale,
     bool? animationsEnabled,
     bool? weatherEffectsEnabled,
+    AppPerformanceMode? performanceMode,
+    AppPerformanceMode? recommendedPerformanceMode,
+    String? performanceRecommendationReason,
     bool? mimoEnabled,
     bool? mimoProactive,
     AppThemePreset? themePreset,
@@ -59,6 +72,12 @@ class AppSettingsState {
       animationsEnabled: animationsEnabled ?? this.animationsEnabled,
       weatherEffectsEnabled:
           weatherEffectsEnabled ?? this.weatherEffectsEnabled,
+      performanceMode: performanceMode ?? this.performanceMode,
+      recommendedPerformanceMode:
+          recommendedPerformanceMode ?? this.recommendedPerformanceMode,
+      performanceRecommendationReason:
+          performanceRecommendationReason ??
+          this.performanceRecommendationReason,
       mimoEnabled: mimoEnabled ?? this.mimoEnabled,
       mimoProactive: mimoProactive ?? this.mimoProactive,
       themePreset: themePreset ?? this.themePreset,
@@ -66,6 +85,12 @@ class AppSettingsState {
       loaded: loaded ?? this.loaded,
     );
   }
+
+  bool get effectiveAnimationsEnabled =>
+      animationsEnabled && performanceMode.allowsMotion;
+  bool get effectiveWeatherEffectsEnabled =>
+      weatherEffectsEnabled && performanceMode.allowsDecorativeMotion;
+  bool get mediaAutoplayEnabled => performanceMode.allowsMediaAutoplay;
 }
 
 final appSettingsControllerProvider =
@@ -101,6 +126,7 @@ class AppSettingsController extends StateNotifier<AppSettingsState> {
   static const _keyMaslakiThemeBase = 'app_maslaki_theme';
   static const _keyMimoBase = 'app_mimo_enabled';
   static const _keyMimoProactiveBase = 'app_mimo_proactive';
+  static const _keyPerformanceModeBase = 'app_performance_mode';
   static const _legacyKeyLocale = _keyLocaleBase;
   static const _legacyKeyAnimations = _keyAnimationsBase;
   static const _legacyKeyWeatherEffects = _keyWeatherEffectsBase;
@@ -129,6 +155,7 @@ class AppSettingsController extends StateNotifier<AppSettingsState> {
   String get _keyMaslakiTheme => '${storageScope}_$_keyMaslakiThemeBase';
   String get _keyMimo => '${storageScope}_$_keyMimoBase';
   String get _keyMimoProactive => '${storageScope}_$_keyMimoProactiveBase';
+  String get _keyPerformanceMode => '${storageScope}_$_keyPerformanceModeBase';
 
   /// يحمّل التفضيلات من التخزين، مع أولوية للقيمة المحفوظة ثم لغة الجهاز
   /// ثم fallback عربي.
@@ -152,6 +179,10 @@ class AppSettingsController extends StateNotifier<AppSettingsState> {
     final maslakiThemeRaw = await store.readString(_keyMaslakiTheme);
     final mimoRaw = await store.readString(_keyMimo);
     final mimoProactiveRaw = await store.readString(_keyMimoProactive);
+    final savedPerformanceMode = AppPerformanceModeX.fromStorage(
+      await store.readString(_keyPerformanceMode),
+    );
+    final recommendation = await const DevicePerformanceProfiler().recommend();
 
     final locale =
         _normalizeLocale(localeRaw) ??
@@ -163,6 +194,9 @@ class AppSettingsController extends StateNotifier<AppSettingsState> {
       weatherEffectsEnabled: weatherRaw ?? true,
       mimoEnabled: mimoRaw != 'false',
       mimoProactive: mimoProactiveRaw != 'false',
+      performanceMode: savedPerformanceMode ?? recommendation.mode,
+      recommendedPerformanceMode: recommendation.mode,
+      performanceRecommendationReason: recommendation.reason,
       themePreset: AppThemePreset.fromStorageValue(themePresetRaw),
       maslakiTheme: MaslakiTheme.fromStorageValue(maslakiThemeRaw),
       loaded: true,
@@ -198,6 +232,11 @@ class AppSettingsController extends StateNotifier<AppSettingsState> {
   Future<void> setAnimationsEnabled(bool value) async {
     state = state.copyWith(animationsEnabled: value);
     await store.writeBool(_keyAnimations, value);
+  }
+
+  Future<void> setPerformanceMode(AppPerformanceMode value) async {
+    state = state.copyWith(performanceMode: value);
+    await store.writeString(_keyPerformanceMode, value.storageValue);
   }
 
   Future<void> setMimoEnabled(bool value) async {

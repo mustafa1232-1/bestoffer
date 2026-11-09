@@ -40,7 +40,9 @@ class CreatorTempMediaService {
     return source.copy(targetPath);
   }
 
-  Future<void> clearAgedFiles({Duration maxAge = const Duration(days: 1)}) async {
+  Future<void> clearAgedFiles({
+    Duration maxAge = const Duration(days: 1),
+  }) async {
     final directory = await ensureDirectory();
     if (!await directory.exists()) return;
     final cutoff = DateTime.now().subtract(maxAge);

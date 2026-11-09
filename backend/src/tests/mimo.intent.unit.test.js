@@ -20,6 +20,16 @@ test("normalizer repairs a common voice/typing confusion in repeat-order request
   assert.equal(normalizeMimoText("اريد نغس الطلب السابك كبل يومين"), "اريد نفس الطلب السابق قبل يومين");
 });
 
+test("normalizer understands common Iraqi request and time words without losing negation", () => {
+  assert.equal(normalizeMimoText("انطيني ماي هواية مو قليل"), "جيبلي ماي كثيرا مو قليل");
+  assert.equal(normalizeMimoText("يمته يوصل طلبي؟"), "متي يوصل طلبي");
+  assert.equal(normalizeMimoText("دزلي الرابط گبل لا اطلع"), "ارسل الرابط قبل لا اطلع");
+  assert.equal(normalizeMimoText("الخدمة كلش زينة بس ما تشتغل"), "الخدمه جدا زينه بس ما تشتغل");
+  assert.equal(classifyMimoIntent("انطيني ماء").intent, MIMO_INTENTS.CATALOG_SEARCH);
+  assert.equal(classifyMimoIntent("يمته يوصل طلبي؟").intent, MIMO_INTENTS.ORDER_STATUS_ETA);
+  assert.notEqual(normalizeMimoText("اكو ماي"), normalizeMimoText("ماكو ماي"));
+});
+
 test("variant detection identifies mixed language and Iraqi forms", () => {
   assert.equal(detectMimoVariant("اريد اسوي order"), "mixed_en");
   assert.equal(detectMimoVariant("شگد التوصيل هسه؟"), "iraqi_baghdadi");
@@ -50,7 +60,7 @@ test("complaints outrank generic order words and unsafe credential requests outr
 test("clear live-data requests force their authoritative first tool", () => {
   const tool = (question) => initialMimoToolChoice(question).function?.name;
   assert.equal(tool("وين صار طلبي؟"), "my_recent_orders");
-  assert.equal(tool("شلون الغي طلب؟"), "app_guide");
+  assert.equal(tool("شلون الغي طلب؟"), "my_recent_orders");
   assert.equal(tool("اكو كوبونات خصم؟"), "my_coupons");
   assert.equal(tool("احتاج شاحن ايفون"), "search_products");
   assert.equal(tool("اريد ملابس رجالية"), "find_stores");
@@ -63,7 +73,7 @@ test("clear live-data requests force their authoritative first tool", () => {
   assert.equal(tool("repeat my last order وخليه بالسلة"), "reorder_last");
   assert.equal(tool("ماكو سايق وافق عالمشوار شسوي"), "app_guide");
   assert.equal(tool("ميمو ما حد وافق على طلب السيارة لحد الان"), "app_guide");
-  assert.equal(tool("الطلب دا يتحضر بس اريد الغيه منين"), "app_guide");
+  assert.equal(tool("الطلب دا يتحضر بس اريد الغيه منين"), "my_recent_orders");
 });
 
 test("provider-outage phrasing still routes cancellation, taxi and tracking correctly", () => {

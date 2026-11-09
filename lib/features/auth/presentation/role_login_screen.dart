@@ -190,7 +190,7 @@ class _RoleLoginScreenState extends ConsumerState<RoleLoginScreen> {
                           color: tokens.cardPrimary.withValues(alpha: 0.96),
                           boxShadow: [
                             BoxShadow(
-                              color: tokens.textPrimary.withValues(alpha: 0.08),
+                              color: Colors.black.withValues(alpha: 0.08),
                               blurRadius: 24,
                               offset: const Offset(0, 12),
                             ),

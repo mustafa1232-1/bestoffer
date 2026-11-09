@@ -1,4 +1,4 @@
-import { pool } from "../../config/db.js";
+import { pool, q } from "../../config/db.js";
 import { listUserActiveSessions, revokeAllUserSessions, revokeUserSession } from "../auth/auth.repo.js";
 import {
   invalidateSessionAccessCacheForSession,
@@ -23,6 +23,60 @@ export async function disableMyAccount({ userId, note = null }) {
     note: note || null,
     actedByUserId: Number(userId),
   });
+}
+
+export async function scheduleMyAccountDeletion({ userId, note, graceDays }) {
+  const result = await q(
+    `UPDATE app_user
+     SET account_deletion_requested_at=NOW(),
+         account_deletion_scheduled_at=NOW() + ($2::text || ' days')::interval,
+         account_deletion_status='pending',
+         account_deletion_note=$3,
+         account_deletion_cancelled_at=NULL,
+         is_account_disabled=TRUE,
+         account_disabled_note='Account deletion pending',
+         account_disabled_at=NOW(),
+         account_disabled_by_user_id=$1
+     WHERE id=$1
+       AND COALESCE(account_deleted,FALSE)=FALSE
+     RETURNING id, account_deletion_scheduled_at`,
+    [Number(userId), Number(graceDays), note || null],
+  );
+  return result.rows[0] || null;
+}
+
+export async function restoreScheduledAccount(userId) {
+  const result = await q(
+    `UPDATE app_user
+     SET account_deletion_status='none',
+         account_deletion_scheduled_at=NULL,
+         account_deletion_cancelled_at=NOW(),
+         is_account_disabled=FALSE,
+         account_disabled_note=NULL,
+         account_disabled_at=NULL,
+         account_disabled_by_user_id=NULL
+     WHERE id=$1
+       AND account_deletion_status='pending'
+       AND account_deletion_scheduled_at > NOW()
+     RETURNING id, phone`,
+    [Number(userId)],
+  );
+  return result.rows[0] || null;
+}
+
+export async function listDueAccountDeletions(limit = 25) {
+  const result = await q(
+    `SELECT id
+     FROM app_user
+     WHERE account_deletion_status='pending'
+       AND account_deletion_scheduled_at IS NOT NULL
+       AND account_deletion_scheduled_at <= NOW()
+       AND COALESCE(account_deleted,FALSE)=FALSE
+     ORDER BY account_deletion_scheduled_at ASC
+     LIMIT $1`,
+    [Math.max(1, Math.min(100, Number(limit) || 25))],
+  );
+  return result.rows;
 }
 
 async function tableExists(client, tableName) {

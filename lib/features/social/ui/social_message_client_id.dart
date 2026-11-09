@@ -6,15 +6,16 @@ import '../../../core/files/local_media_file.dart';
 
 dynamic _normalizeCanonicalValue(dynamic value) {
   if (value is Map) {
-    final entries = value.entries
-        .map(
-          (entry) => MapEntry(
-            entry.key.toString(),
-            _normalizeCanonicalValue(entry.value),
-          ),
-        )
-        .toList(growable: false)
-      ..sort((a, b) => a.key.compareTo(b.key));
+    final entries =
+        value.entries
+            .map(
+              (entry) => MapEntry(
+                entry.key.toString(),
+                _normalizeCanonicalValue(entry.value),
+              ),
+            )
+            .toList(growable: false)
+          ..sort((a, b) => a.key.compareTo(b.key));
     return <String, dynamic>{
       for (final entry in entries) entry.key: entry.value,
     };

@@ -33,14 +33,26 @@ class StoryLayoutTemplate {
 }
 
 /// The supported Maslaki layout templates, ordered from simplest to richest.
-const StoryLayoutTemplate storyLayoutDuo =
-    StoryLayoutTemplate(id: 'duo', columns: 1, rows: 2); // ثنائي
-const StoryLayoutTemplate storyLayoutTrio =
-    StoryLayoutTemplate(id: 'trio', columns: 1, rows: 3); // يومي المصغر
-const StoryLayoutTemplate storyLayoutQuad =
-    StoryLayoutTemplate(id: 'quad', columns: 2, rows: 2); // أربع لقطات
-const StoryLayoutTemplate storyLayoutGrid =
-    StoryLayoutTemplate(id: 'grid', columns: 2, rows: 3); // شبكة اللحظات
+const StoryLayoutTemplate storyLayoutDuo = StoryLayoutTemplate(
+  id: 'duo',
+  columns: 1,
+  rows: 2,
+); // ثنائي
+const StoryLayoutTemplate storyLayoutTrio = StoryLayoutTemplate(
+  id: 'trio',
+  columns: 1,
+  rows: 3,
+); // يومي المصغر
+const StoryLayoutTemplate storyLayoutQuad = StoryLayoutTemplate(
+  id: 'quad',
+  columns: 2,
+  rows: 2,
+); // أربع لقطات
+const StoryLayoutTemplate storyLayoutGrid = StoryLayoutTemplate(
+  id: 'grid',
+  columns: 2,
+  rows: 3,
+); // شبكة اللحظات
 
 const List<StoryLayoutTemplate> storyLayoutTemplates = <StoryLayoutTemplate>[
   storyLayoutDuo,
@@ -61,11 +73,7 @@ class StoryLayoutTile {
   final String? imagePath;
   final StoryTileSource? source;
 
-  const StoryLayoutTile({
-    required this.index,
-    this.imagePath,
-    this.source,
-  });
+  const StoryLayoutTile({required this.index, this.imagePath, this.source});
 
   bool get hasImage => (imagePath ?? '').trim().isNotEmpty;
 

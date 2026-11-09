@@ -38,8 +38,9 @@ class SocialIdentityView extends StatelessWidget {
         : (showRoleFallback ? author.role : '');
 
     return Column(
-      crossAxisAlignment:
-          center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      crossAxisAlignment: center
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(

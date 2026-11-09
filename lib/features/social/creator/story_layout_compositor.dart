@@ -72,21 +72,23 @@ class StoryLayoutCompositor {
       targetHeight / source.height,
     );
     final resizedWidth = math.max(targetWidth, (source.width * scale).round());
-    final resizedHeight =
-        math.max(targetHeight, (source.height * scale).round());
+    final resizedHeight = math.max(
+      targetHeight,
+      (source.height * scale).round(),
+    );
     final resized = img.copyResize(
       source,
       width: resizedWidth,
       height: resizedHeight,
     );
     final cropX = ((resizedWidth - targetWidth) / 2).round().clamp(
-          0,
-          resizedWidth - targetWidth,
-        );
+      0,
+      resizedWidth - targetWidth,
+    );
     final cropY = ((resizedHeight - targetHeight) / 2).round().clamp(
-          0,
-          resizedHeight - targetHeight,
-        );
+      0,
+      resizedHeight - targetHeight,
+    );
     return img.copyCrop(
       resized,
       x: cropX,

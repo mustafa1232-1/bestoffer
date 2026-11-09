@@ -158,10 +158,10 @@ class _ReelPublishScreenState extends State<ReelPublishScreen> {
                   children: [
                     if (published) ...[
                       const SizedBox(height: 32),
-                      const Icon(
+                      Icon(
                         Icons.check_circle_outline,
                         size: 64,
-                        color: SocialDesignTheme.indigo,
+                        color: SocialDesignTheme.indigo(context),
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -355,7 +355,7 @@ class ReelUploadProgress extends StatelessWidget {
             style: TextStyle(
               color: stage == ReelComposerStage.failed
                   ? Theme.of(context).colorScheme.error
-                  : SocialDesignTheme.ink,
+                  : SocialDesignTheme.ink(context),
             ),
           ),
           if (busy || transferring) ...[

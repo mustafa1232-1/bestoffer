@@ -118,6 +118,6 @@ class MerchantSettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SettingsScreen();
+    return const SettingsScreen(showUserDrawer: false);
   }
 }

@@ -104,8 +104,9 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                     decoration: InputDecoration(
                       labelText: l10n.companyBranchRequestName,
                     ),
-                    validator: (value) =>
-                        (value ?? '').trim().isEmpty ? l10n.commonRequiredField : null,
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? l10n.commonRequiredField
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
@@ -161,8 +162,9 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                     decoration: InputDecoration(
                       labelText: l10n.companyBranchRequestOwnerName,
                     ),
-                    validator: (value) =>
-                        (value ?? '').trim().isEmpty ? l10n.commonRequiredField : null,
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? l10n.commonRequiredField
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -171,8 +173,9 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                     decoration: InputDecoration(
                       labelText: l10n.companyBranchRequestOwnerPhone,
                     ),
-                    validator: (value) =>
-                        (value ?? '').trim().isEmpty ? l10n.commonRequiredField : null,
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? l10n.commonRequiredField
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -191,8 +194,9 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                     decoration: InputDecoration(
                       labelText: l10n.companyBranchRequestOwnerBlock,
                     ),
-                    validator: (value) =>
-                        (value ?? '').trim().isEmpty ? l10n.commonRequiredField : null,
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? l10n.commonRequiredField
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -200,8 +204,9 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                     decoration: InputDecoration(
                       labelText: l10n.companyBranchRequestOwnerBuilding,
                     ),
-                    validator: (value) =>
-                        (value ?? '').trim().isEmpty ? l10n.commonRequiredField : null,
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? l10n.commonRequiredField
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -209,8 +214,9 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                     decoration: InputDecoration(
                       labelText: l10n.companyBranchRequestOwnerApartment,
                     ),
-                    validator: (value) =>
-                        (value ?? '').trim().isEmpty ? l10n.commonRequiredField : null,
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? l10n.commonRequiredField
+                        : null,
                   ),
                 ],
               ),
@@ -269,9 +275,7 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
     final l10n = context.l10n;
     if (branches.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(l10n.companyBranchCopyNeedAtLeastTwo),
-            ),
+        SnackBar(content: Text(l10n.companyBranchCopyNeedAtLeastTwo)),
       );
       return;
     }
@@ -550,8 +554,10 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                                           ),
                                         ),
                                         CompanyStatusChip(
-                                          label:
-                                              companyBranchTypeLabel(context, branch.type),
+                                          label: companyBranchTypeLabel(
+                                            context,
+                                            branch.type,
+                                          ),
                                           color: Colors.lightBlueAccent,
                                         ),
                                         const SizedBox(width: 8),
@@ -559,8 +565,8 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                                           label: branch.isDisabled
                                               ? l10n.companyBranchesDisabled
                                               : branch.isApproved
-                                                  ? l10n.companyBranchesActive
-                                                  : l10n.companyBranchesPendingApproval,
+                                              ? l10n.companyBranchesActive
+                                              : l10n.companyBranchesPendingApproval,
                                           color: _branchStateColor(branch),
                                         ),
                                       ],
@@ -570,9 +576,9 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                                       branch.description?.isNotEmpty == true
                                           ? branch.description!
                                           : l10n.companyBranchesNoDescription,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodyMedium,
                                     ),
                                     const SizedBox(height: 12),
                                     Wrap(
@@ -590,9 +596,12 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                                           color: Colors.greenAccent.shade400,
                                         ),
                                         CompanyStatusChip(
-                                          label: l10n.companyBranchesOutstanding(
-                                            formatIqd(branch.outstandingAmount),
-                                          ),
+                                          label: l10n
+                                              .companyBranchesOutstanding(
+                                                formatIqd(
+                                                  branch.outstandingAmount,
+                                                ),
+                                              ),
                                           color: Colors.orangeAccent,
                                         ),
                                         CompanyStatusChip(
@@ -671,14 +680,14 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                                       ),
                                     ),
                                     CompanyStatusChip(
-                                      label:
-                                          companyStatusLabel(context, request.status),
+                                      label: companyStatusLabel(
+                                        context,
+                                        request.status,
+                                      ),
                                       color: request.status == 'approved'
                                           ? Colors.greenAccent.shade400
                                           : request.status == 'rejected'
-                                          ? Theme.of(context)
-                                              .colorScheme
-                                              .error
+                                          ? Theme.of(context).colorScheme.error
                                           : Colors.orangeAccent,
                                     ),
                                   ],
@@ -704,7 +713,8 @@ class _CompanyBranchesScreenState extends State<CompanyBranchesScreen> {
                                     ),
                                   ),
                                 ],
-                                if (request.approvedMerchantName?.isNotEmpty == true) ...[
+                                if (request.approvedMerchantName?.isNotEmpty ==
+                                    true) ...[
                                   const SizedBox(height: 8),
                                   Text(
                                     l10n.companyBranchRequestApprovedBranch(
@@ -741,4 +751,3 @@ class _CompanyBranchesPayload {
     required this.requests,
   });
 }
-

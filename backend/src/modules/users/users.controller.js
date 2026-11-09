@@ -5,6 +5,7 @@ import {
   validateSessionId,
   validateUpdateMyProfile,
 } from "./users.validators.js";
+import { extractDeviceContext } from "../../shared/utils/device-fingerprint.js";
 
 function badRequest(res, fields) {
   return res.status(400).json({
@@ -45,6 +46,7 @@ export async function deleteMyAccount(req, res, next) {
     if (!validation.ok) return badRequest(res, validation.errors);
     const out = await service.deleteMyAccount(req.userId, validation.value, {
       authSessionId: req.authSessionId || null,
+      deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
     });
     return res.json(out);
   } catch (error) {

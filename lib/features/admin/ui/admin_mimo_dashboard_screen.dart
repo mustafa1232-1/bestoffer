@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../mimo/mimo_character.dart';
 import '../state/admin_controller.dart';
+import 'admin_mimo_operations_tab.dart';
 import 'admin_support_tickets_screen.dart';
+
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 const _navy = Color(0xFF0B2440);
 const _green = Color(0xFF2F5E46);
@@ -38,7 +42,7 @@ class _AdminMimoDashboardScreenState
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 5,
+      length: 8,
       child: Scaffold(
         appBar: AppBar(
           title: const Row(
@@ -82,7 +86,10 @@ class _AdminMimoDashboardScreenState
             isScrollable: true,
             tabs: [
               Tab(text: 'نظرة عامة'),
+              Tab(text: 'مساعد العمليات'),
               Tab(text: 'أجوبة ضعيفة'),
+              Tab(text: 'ذاكرة الأجوبة'),
+              Tab(text: 'فجوات المعرفة'),
               Tab(text: 'يطلبون وماكو'),
               Tab(text: 'شنو تعلم'),
               Tab(text: 'تذاكر ميمو'),
@@ -104,7 +111,10 @@ class _AdminMimoDashboardScreenState
               return TabBarView(
                 children: [
                   _Overview(data: d),
+                  const AdminMimoOperationsTab(),
                   _BadAnswers(rows: _rows(d['badAnswers'])),
+                  const _AnswerMemoryTab(),
+                  const _KnowledgeGapsTab(),
                   _Demand(demand: _map(d['demand'])),
                   const _KnowledgeTab(),
                   _Tickets(rows: _rows(d['tickets'])),
@@ -231,6 +241,7 @@ class _Overview extends StatelessWidget {
     final providers = _rows(aiGateway['runtime']);
     final database = _map(aiGateway['database']);
     final aiStats = _map(aiGateway['stats']);
+    final learningWorker = _map(aiGateway['learningWorker']);
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [
@@ -263,6 +274,7 @@ class _Overview extends StatelessWidget {
             providers: providers,
             database: database,
             stats: aiStats,
+            learningWorker: learningWorker,
           ),
         ),
         _Section(
@@ -331,11 +343,13 @@ class _ProviderHealth extends StatelessWidget {
     required this.providers,
     required this.database,
     required this.stats,
+    required this.learningWorker,
   });
 
   final List<Map<String, dynamic>> providers;
   final Map<String, dynamic> database;
   final Map<String, dynamic> stats;
+  final Map<String, dynamic> learningWorker;
 
   @override
   Widget build(BuildContext context) {
@@ -372,6 +386,36 @@ class _ProviderHealth extends StatelessWidget {
           style: const TextStyle(color: _muted, fontSize: 12),
         ),
         const SizedBox(height: 10),
+        ListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(
+            learningWorker['lastError'] == null &&
+                    learningWorker['scheduled'] == true
+                ? Icons.sync_rounded
+                : Icons.sync_problem_rounded,
+            color:
+                learningWorker['lastError'] == null &&
+                    learningWorker['scheduled'] == true
+                ? _green
+                : _red,
+          ),
+          title: Text(
+            learningWorker['running'] == true
+                ? 'صيانة معرفة ميمو تعمل الآن'
+                : learningWorker['scheduled'] == true
+                ? 'صيانة معرفة ميمو مجدولة'
+                : 'صيانة معرفة ميمو غير مجدولة',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          subtitle: Text(
+            learningWorker['lastError'] != null
+                ? 'آخر خطأ: ${learningWorker['lastError']}'
+                : learningWorker['lastSuccessAt'] != null
+                ? 'آخر نجاح: ${learningWorker['lastSuccessAt']}'
+                : 'بانتظار أول دورة صيانة',
+          ),
+        ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -379,6 +423,8 @@ class _ProviderHealth extends StatelessWidget {
             _statusChip('محادثات', stats['conversations']),
             _statusChip('رسائل', stats['messages']),
             _statusChip('أجوبة محفوظة', stats['cached_answers']),
+            _statusChip('منهج موثوق', stats['foundation_answers']),
+            _statusChip('تحتاج مراجعة', stats['answers_needing_review']),
             _statusChip('ردود من الذاكرة', stats['cache_hits']),
           ],
         ),
@@ -448,7 +494,7 @@ class _KpiCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.maslakiTokens.cardPrimary,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE6D9BD)),
       ),
@@ -501,7 +547,7 @@ class _Section extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.maslakiTokens.cardPrimary,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFE6D9BD)),
       ),
@@ -674,6 +720,646 @@ class _Demand extends StatelessWidget {
       ],
     );
   }
+}
+
+class _AnswerMemoryTab extends ConsumerStatefulWidget {
+  const _AnswerMemoryTab();
+
+  @override
+  ConsumerState<_AnswerMemoryTab> createState() => _AnswerMemoryTabState();
+}
+
+class _AnswerMemoryTabState extends ConsumerState<_AnswerMemoryTab> {
+  String? _status = 'review';
+  String? _source;
+  String _query = '';
+  late Future<List<Map<String, dynamic>>> _future = _load();
+
+  Future<List<Map<String, dynamic>>> _load() => ref
+      .read(adminApiProvider)
+      .mimoAnswerMemory(
+        status: _status,
+        source: _source,
+        query: _query.isEmpty ? null : _query,
+      );
+
+  void _reload() {
+    setState(() {
+      _future = _load();
+    });
+  }
+
+  Future<void> _review(
+    Map<String, dynamic> item, {
+    String? status,
+    String? answer,
+  }) async {
+    await ref
+        .read(adminApiProvider)
+        .reviewMimoAnswerMemory(
+          (item['id'] as num).toInt(),
+          status: status,
+          answer: answer,
+        );
+    if (mounted) _reload();
+  }
+
+  Future<void> _edit(Map<String, dynamic> item) async {
+    final controller = TextEditingController(text: '${item['answer'] ?? ''}');
+    final answer = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('تعديل جواب ميمو'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${item['question'] ?? ''}'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              minLines: 3,
+              maxLines: 8,
+              decoration: const InputDecoration(
+                labelText: 'الجواب المعتمد',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('حفظ واعتماد'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (answer == null || answer.length < 2) return;
+    await _review(item, status: 'active', answer: answer);
+  }
+
+  Future<void> _delete(Map<String, dynamic> item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف الجواب من ذاكرة ميمو؟'),
+        content: Text('${item['question'] ?? ''}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('لا'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _red),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('احذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await ref
+        .read(adminApiProvider)
+        .deleteMimoAnswerMemory((item['id'] as num).toInt());
+    if (mounted) _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 300,
+                child: TextField(
+                  decoration: const InputDecoration(
+                    hintText: 'ابحث بالسؤال أو الجواب…',
+                    prefixIcon: Icon(Icons.search_rounded),
+                    isDense: true,
+                    border: OutlineInputBorder(),
+                  ),
+                  onSubmitted: (value) {
+                    _query = value.trim();
+                    _reload();
+                  },
+                ),
+              ),
+              DropdownButton<String?>(
+                value: _status,
+                onChanged: (value) {
+                  _status = value;
+                  _reload();
+                },
+                items: const [
+                  DropdownMenuItem(value: null, child: Text('كل الحالات')),
+                  DropdownMenuItem(
+                    value: 'review',
+                    child: Text('تحتاج مراجعة'),
+                  ),
+                  DropdownMenuItem(value: 'active', child: Text('فعالة')),
+                  DropdownMenuItem(value: 'rejected', child: Text('مرفوضة')),
+                ],
+              ),
+              DropdownButton<String?>(
+                value: _source,
+                onChanged: (value) {
+                  _source = value;
+                  _reload();
+                },
+                items: const [
+                  DropdownMenuItem(value: null, child: Text('كل المصادر')),
+                  DropdownMenuItem(
+                    value: 'curated_foundation',
+                    child: Text('منهج ميمو'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'web_grounded',
+                    child: Text('بحث موثق'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'learned_knowledge',
+                    child: Text('تعليم المستخدمين'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'model_reasoning',
+                    child: Text('نموذج AI'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'admin_reviewed',
+                    child: Text('راجعه الأدمن'),
+                  ),
+                ],
+              ),
+              IconButton(
+                tooltip: 'تحديث ذاكرة الأجوبة',
+                onPressed: _reload,
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: FutureBuilder<List<Map<String, dynamic>>>(
+            future: _future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return _Error(onRetry: _reload);
+              }
+              final items = snapshot.data ?? const [];
+              if (items.isEmpty) {
+                return const Center(child: Text('ماكو أجوبة تحتاج مراجعة'));
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.all(12),
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, index) => _answerCard(items[index]),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _answerCard(Map<String, dynamic> item) {
+    final status = '${item['status'] ?? ''}';
+    final confidence = (_n(item['confidence']) * 100).round();
+    final concepts = [
+      for (final value
+          in (item['concepts'] is List ? item['concepts'] as List : const []))
+        '$value',
+    ];
+    final evidence = [
+      for (final value
+          in (item['evidence'] is List ? item['evidence'] as List : const []))
+        if (value is Map) Map<String, dynamic>.from(value),
+    ];
+    final qualityFlags = [
+      for (final value
+          in (item['quality_flags'] is List
+              ? item['quality_flags'] as List
+              : const []))
+        '$value',
+    ];
+    final answerStructure = [
+      for (final value
+          in (item['answer_structure'] is List
+              ? item['answer_structure'] as List
+              : const []))
+        if (value is Map) Map<String, dynamic>.from(value),
+    ];
+    final feedbackReasons = item['feedback_reasons'] is Map
+        ? Map<String, dynamic>.from(item['feedback_reasons'] as Map)
+        : const <String, dynamic>{};
+    return _Section(
+      title: '${item['question'] ?? ''}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${item['answer'] ?? ''}'),
+          const SizedBox(height: 8),
+          Text(
+            '${item['rationale'] ?? 'لا يوجد سبب مسجل'}',
+            style: const TextStyle(color: _muted, fontSize: 12),
+          ),
+          if (answerStructure.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'بنية الجواب المحفوظة:',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+            ),
+            const SizedBox(height: 4),
+            for (final part in answerStructure)
+              if ('${part['text'] ?? ''}'.trim().isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Text(
+                    '${_answerPartRole('${part['role'] ?? ''}')}: ${part['text']}',
+                    style: const TextStyle(color: _muted, fontSize: 12),
+                  ),
+                ),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Chip(label: Text(_answerStatus(status))),
+              Chip(label: Text(_answerSource('${item['source_kind'] ?? ''}'))),
+              Chip(label: Text(item['scope'] == 'global' ? 'عامة' : 'خاصة')),
+              Chip(label: Text('ثقة $confidence%')),
+              Text(
+                '👍 ${item['feedback_up'] ?? 0}  👎 ${item['feedback_down'] ?? 0}',
+              ),
+              for (final flag in qualityFlags)
+                Chip(label: Text(_qualityFlag(flag))),
+              for (final reason in feedbackReasons.entries)
+                if (_n(reason.value) > 0)
+                  Chip(
+                    avatar: const Icon(Icons.thumb_down_alt_outlined, size: 16),
+                    label: Text(
+                      '${_feedbackReason(reason.key)}: ${_n(reason.value).toInt()}',
+                    ),
+                  ),
+              if (status != 'active')
+                TextButton.icon(
+                  onPressed: () => _review(item, status: 'active'),
+                  icon: const Icon(Icons.verified_rounded),
+                  label: const Text('اعتمد'),
+                ),
+              if (status != 'rejected')
+                TextButton.icon(
+                  onPressed: () => _review(item, status: 'rejected'),
+                  icon: const Icon(Icons.block_rounded),
+                  label: const Text('ارفض'),
+                ),
+              IconButton(
+                tooltip: 'تعديل جواب الذاكرة',
+                onPressed: () => _edit(item),
+                icon: const Icon(Icons.edit_rounded),
+              ),
+              IconButton(
+                tooltip: 'حذف جواب الذاكرة',
+                onPressed: () => _delete(item),
+                icon: const Icon(Icons.delete_outline_rounded, color: _red),
+              ),
+            ],
+          ),
+          if (concepts.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              'المفاهيم: ${concepts.join('، ')}',
+              style: const TextStyle(color: _muted, fontSize: 12),
+            ),
+          ],
+          if (evidence.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'المصادر المحفوظة:',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Chip(
+              avatar: Icon(
+                '${item['evidence_verified']}' == 'true'
+                    ? Icons.verified_rounded
+                    : Icons.fact_check_outlined,
+                size: 18,
+              ),
+              label: Text(
+                '${item['evidence_verified']}' == 'true'
+                    ? 'دليل رسمي أو متعدد المصادر'
+                    : 'مصدر واحد — يحتاج مراجعة',
+              ),
+            ),
+            if ('${item['evidence_checked_at'] ?? ''}'.isNotEmpty)
+              Text(
+                'آخر تحقق: ${item['evidence_checked_at']}',
+                style: const TextStyle(color: _muted, fontSize: 12),
+              ),
+            for (final source in evidence)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: SelectableText(
+                  '• ${source['title'] ?? 'مصدر'} — ${source['url'] ?? ''}',
+                  style: const TextStyle(color: _muted, fontSize: 12),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static String _answerStatus(String value) => switch (value) {
+    'active' => 'فعالة',
+    'review' => 'تحتاج مراجعة',
+    'rejected' => 'مرفوضة',
+    _ => value,
+  };
+
+  static String _answerSource(String value) => switch (value) {
+    'curated_foundation' => 'منهج ميمو',
+    'web_grounded' => 'بحث موثق',
+    'learned_knowledge' => 'معرفة متعلمة',
+    'app_database' => 'بيانات التطبيق',
+    'model_reasoning' => 'نموذج AI',
+    'admin_reviewed' => 'راجعه الأدمن',
+    _ => value,
+  };
+
+  static String _qualityFlag(String value) => switch (value) {
+    'sensitive_data' => 'بيانات حساسة',
+    'time_sensitive' => 'متغيرة زمنياً',
+    'uncertain' => 'صياغة مترددة',
+    'refusal' => 'رفض وليس جواباً',
+    'approximate' => 'إجابة تقريبية',
+    'single_source' => 'مصدر واحد',
+    _ => value,
+  };
+
+  static String _feedbackReason(String value) => switch (value) {
+    'incorrect' => 'معلومة غير صحيحة',
+    'misunderstood' => 'ما فهم السؤال',
+    'outdated' => 'جواب قديم',
+    'unclear' => 'غير واضح أو طويل',
+    'not_completed' => 'لم ينفذ المطلوب',
+    _ => value,
+  };
+
+  static String _answerPartRole(String value) => switch (value) {
+    'conclusion' => 'النتيجة',
+    'support' => 'الدليل المختصر',
+    'action' => 'الخطوة العملية',
+    'caveat' => 'تنبيه أو شرط',
+    'detail' => 'تفصيل',
+    _ => 'جزء',
+  };
+}
+
+class _KnowledgeGapsTab extends ConsumerStatefulWidget {
+  const _KnowledgeGapsTab();
+
+  @override
+  ConsumerState<_KnowledgeGapsTab> createState() => _KnowledgeGapsTabState();
+}
+
+class _KnowledgeGapsTabState extends ConsumerState<_KnowledgeGapsTab> {
+  String? _status = 'open';
+  String _query = '';
+  late Future<List<Map<String, dynamic>>> _future = _load();
+
+  Future<List<Map<String, dynamic>>> _load() => ref
+      .read(adminApiProvider)
+      .mimoKnowledgeGaps(
+        status: _status,
+        query: _query.isEmpty ? null : _query,
+      );
+
+  void _reload() {
+    setState(() {
+      _future = _load();
+    });
+  }
+
+  Future<void> _ignore(Map<String, dynamic> item) async {
+    await ref
+        .read(adminApiProvider)
+        .reviewMimoKnowledgeGap((item['id'] as num).toInt(), status: 'ignored');
+    if (mounted) _reload();
+  }
+
+  Future<void> _answer(Map<String, dynamic> item) async {
+    final controller = TextEditingController(
+      text: '${item['candidate_answer'] ?? ''}',
+    );
+    final answer = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('علّم ميمو الجواب الصحيح'),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${item['question'] ?? ''}'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                minLines: 4,
+                maxLines: 10,
+                decoration: const InputDecoration(
+                  labelText: 'جواب واقعي وواضح باللهجة العراقية',
+                  helperText: 'لا تعتمد معلومة متغيرة أو شخصية من دون مصدر حي.',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            icon: const Icon(Icons.school_rounded),
+            label: const Text('اعتماد وتعليم ميمو'),
+          ),
+        ],
+      ),
+    );
+    if (answer == null || answer.length < 2) return;
+    await ref
+        .read(adminApiProvider)
+        .reviewMimoKnowledgeGap(
+          (item['id'] as num).toInt(),
+          status: 'resolved',
+          answer: answer,
+        );
+    if (mounted) _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 320,
+                child: TextField(
+                  decoration: const InputDecoration(
+                    hintText: 'ابحث بالسؤال أو الجواب المرشح…',
+                    prefixIcon: Icon(Icons.search_rounded),
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onSubmitted: (value) {
+                    _query = value.trim();
+                    _reload();
+                  },
+                ),
+              ),
+              DropdownButton<String?>(
+                value: _status,
+                onChanged: (value) {
+                  _status = value;
+                  _reload();
+                },
+                items: const [
+                  DropdownMenuItem(value: null, child: Text('كل الحالات')),
+                  DropdownMenuItem(value: 'open', child: Text('بلا جواب')),
+                  DropdownMenuItem(
+                    value: 'candidate',
+                    child: Text('جواب مرشح'),
+                  ),
+                  DropdownMenuItem(value: 'resolved', child: Text('تم حلها')),
+                  DropdownMenuItem(value: 'ignored', child: Text('متجاهلة')),
+                ],
+              ),
+              IconButton(
+                tooltip: 'تحديث فجوات المعرفة',
+                onPressed: _reload,
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: FutureBuilder<List<Map<String, dynamic>>>(
+            future: _future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) return _Error(onRetry: _reload);
+              final items = snapshot.data ?? const [];
+              if (items.isEmpty) {
+                return const Center(child: Text('لا توجد أسئلة بهذه الحالة'));
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  final occurrences = _n(item['occurrences']).toInt();
+                  final candidate = '${item['candidate_answer'] ?? ''}'.trim();
+                  final concepts = (item['concepts'] is List)
+                      ? (item['concepts'] as List).join('، ')
+                      : '';
+                  return _Section(
+                    title: '${item['question'] ?? ''}',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            Chip(label: Text('تكرر $occurrences مرة')),
+                            Chip(
+                              label: Text(
+                                _gapStatus('${item['status'] ?? ''}'),
+                              ),
+                            ),
+                            if ('${item['intent'] ?? ''}'.isNotEmpty)
+                              Chip(label: Text('${item['intent']}')),
+                          ],
+                        ),
+                        if (candidate.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text('الجواب المرشح: $candidate'),
+                        ],
+                        if (concepts.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'المفاهيم: $concepts',
+                            style: const TextStyle(color: _muted, fontSize: 12),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => _answer(item),
+                              icon: const Icon(Icons.school_rounded),
+                              label: const Text('اكتب الجواب الصحيح'),
+                            ),
+                            if (item['status'] != 'ignored')
+                              TextButton.icon(
+                                onPressed: () => _ignore(item),
+                                icon: const Icon(Icons.visibility_off_rounded),
+                                label: const Text('تجاهل'),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _gapStatus(String value) => switch (value) {
+    'open' => 'بلا جواب',
+    'candidate' => 'جواب AI بانتظار المراجعة',
+    'resolved' => 'معتمدة',
+    'ignored' => 'متجاهلة',
+    _ => value,
+  };
 }
 
 class _KnowledgeTab extends ConsumerStatefulWidget {

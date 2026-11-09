@@ -4,9 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/i18n/app_localizations_context.dart';
 import '../../../../core/i18n/app_strings.dart';
 import '../../../auth/state/auth_controller.dart';
+import '../../../auth/presentation/otp_proof_dialog.dart';
+import '../../../auth/data/auth_api.dart';
 
 class SettingsAccountScreen extends ConsumerStatefulWidget {
-  const SettingsAccountScreen({super.key});
+  const SettingsAccountScreen({super.key, this.otpProofRequester});
+
+  final Future<String?> Function(String phone, String purpose)?
+  otpProofRequester;
 
   @override
   ConsumerState<SettingsAccountScreen> createState() =>
@@ -19,6 +24,25 @@ class _SettingsAccountScreenState extends ConsumerState<SettingsAccountScreen> {
   final currentPinForPinCtrl = TextEditingController();
   final newPinCtrl = TextEditingController();
   final confirmPinCtrl = TextEditingController();
+  List<Map<String, dynamic>> _deviceApprovals = const [];
+
+  Future<String?> _requestProof(String phone, String purpose, String title) {
+    final injected = widget.otpProofRequester;
+    if (injected != null) return injected(phone, purpose);
+    return showOtpProofDialog(
+      context: context,
+      ref: ref,
+      phone: phone,
+      purpose: purpose,
+      title: title,
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadDeviceApprovals());
+  }
 
   @override
   void dispose() {
@@ -50,6 +74,49 @@ class _SettingsAccountScreenState extends ConsumerState<SettingsAccountScreen> {
                 ),
               )
             else ...[
+              if (_deviceApprovals.isNotEmpty) ...[
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'طلبات دخول من أجهزة جديدة',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        for (final approval in _deviceApprovals)
+                          ListTile(
+                            leading: const Icon(Icons.devices_rounded),
+                            title: Text(
+                              '${approval['new_device_label'] ?? 'جهاز جديد'}',
+                            ),
+                            subtitle: Text(
+                              '${approval['new_device_ip'] ?? ''}',
+                            ),
+                            trailing: Wrap(
+                              children: [
+                                IconButton(
+                                  tooltip: 'رفض',
+                                  onPressed: () =>
+                                      _decideDevice(approval, false),
+                                  icon: const Icon(Icons.close_rounded),
+                                ),
+                                IconButton(
+                                  tooltip: 'موافقة',
+                                  onPressed: () =>
+                                      _decideDevice(approval, true),
+                                  icon: const Icon(Icons.check_rounded),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -135,6 +202,45 @@ class _SettingsAccountScreenState extends ConsumerState<SettingsAccountScreen> {
     );
   }
 
+  Future<void> _loadDeviceApprovals() async {
+    if (!ref.read(authControllerProvider).isAuthed) return;
+    try {
+      final data = await AuthApi(ref.read(dioClientProvider).dio)
+          .pendingDeviceApprovals();
+      final rows = data['approvals'] is List
+          ? data['approvals'] as List
+          : const [];
+      if (mounted) {
+        setState(
+          () => _deviceApprovals = rows
+              .whereType<Map>()
+              .map((row) => Map<String, dynamic>.from(row))
+              .toList(),
+        );
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _decideDevice(
+    Map<String, dynamic> approval,
+    bool approve,
+  ) async {
+    final token = '${approval['public_token'] ?? ''}';
+    if (token.isEmpty) return;
+    try {
+      await AuthApi(ref.read(dioClientProvider).dio)
+          .decideDeviceApproval(token: token, approve: approve);
+      await _loadDeviceApprovals();
+      if (mounted) {
+        _snack(
+          approve ? 'تم اعتماد الجهاز.' : 'تم رفض الجهاز وحظره لمدة ساعة.',
+        );
+      }
+    } catch (_) {
+      if (mounted) _snack('تعذر تنفيذ القرار.');
+    }
+  }
+
   Future<void> _confirmDeleteAccount() async {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
@@ -176,7 +282,16 @@ class _SettingsAccountScreenState extends ConsumerState<SettingsAccountScreen> {
       ),
     );
     if (finalConfirmed != true || !mounted) return;
-    final ok = await ref.read(authControllerProvider.notifier).deleteAccount();
+    final phone = ref.read(authControllerProvider).user?.phone ?? '';
+    final proof = await _requestProof(
+      phone,
+      'delete_account',
+      'تأكيد حذف الحساب',
+    );
+    if (proof == null || !mounted) return;
+    final ok = await ref
+        .read(authControllerProvider.notifier)
+        .deleteAccount(otpProof: proof);
     if (!mounted) return;
     if (ok) {
       // Session cleared → the router redirects to login. Leave the settings stack.
@@ -216,9 +331,28 @@ class _SettingsAccountScreenState extends ConsumerState<SettingsAccountScreen> {
       return;
     }
 
+    final oldPhone = ref.read(authControllerProvider).user?.phone ?? '';
+    final oldProof = await _requestProof(
+      oldPhone,
+      'change_phone_old',
+      'تأكيد الرقم الحالي',
+    );
+    if (oldProof == null || !mounted) return;
+    final newProof = await _requestProof(
+      newPhone,
+      'change_phone_new',
+      'تأكيد الرقم الجديد',
+    );
+    if (newProof == null || !mounted) return;
+
     final ok = await ref
         .read(authControllerProvider.notifier)
-        .updateAccount(currentPin: currentPin, newPhone: newPhone);
+        .updateAccount(
+          currentPin: currentPin,
+          newPhone: newPhone,
+          oldPhoneOtpProof: oldProof,
+          newPhoneOtpProof: newProof,
+        );
     if (!mounted) return;
 
     if (ok) {
@@ -253,9 +387,13 @@ class _SettingsAccountScreenState extends ConsumerState<SettingsAccountScreen> {
       return;
     }
 
+    final phone = ref.read(authControllerProvider).user?.phone ?? '';
+    final proof = await _requestProof(phone, 'change_pin', 'تأكيد تغيير الرمز');
+    if (proof == null || !mounted) return;
+
     final ok = await ref
         .read(authControllerProvider.notifier)
-        .updateAccount(currentPin: currentPin, newPin: newPin);
+        .updateAccount(currentPin: currentPin, newPin: newPin, otpProof: proof);
     if (!mounted) return;
 
     if (ok) {
@@ -273,9 +411,8 @@ class _SettingsAccountScreenState extends ConsumerState<SettingsAccountScreen> {
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

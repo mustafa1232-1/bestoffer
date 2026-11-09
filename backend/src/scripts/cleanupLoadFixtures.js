@@ -2,8 +2,9 @@
 import "dotenv/config";
 
 import { assertStatus, buildRunTag, createActor, request } from "./e2eTestUtils.js";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -29,6 +30,7 @@ function parseArgs() {
 
 async function main() {
   const cfg = parseArgs();
+  cfg.baseUrl = assertSafeE2EBaseUrl(cfg.baseUrl, { scriptName: "load-fixtures-cleanup" });
   const admin = createActor("load-admin-cleanup", cfg.runTag, "load-cleanup/1");
   const login = await request(cfg.baseUrl, admin, "POST", "/api/auth/login", {
     phone: process.env.SUPER_ADMIN_PHONE,

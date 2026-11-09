@@ -67,9 +67,7 @@ class _IncidentDetailsScreenState extends ConsumerState<IncidentDetailsScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -85,9 +83,7 @@ class _IncidentDetailsScreenState extends ConsumerState<IncidentDetailsScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -103,9 +99,7 @@ class _IncidentDetailsScreenState extends ConsumerState<IncidentDetailsScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -119,10 +113,12 @@ class _IncidentDetailsScreenState extends ConsumerState<IncidentDetailsScreen> {
     }
 
     try {
-      await ref.read(aiDevSupportApiProvider).approveAction(
-        incidentId: widget.incidentId,
-        confirmationText: confirmationText,
-      );
+      await ref
+          .read(aiDevSupportApiProvider)
+          .approveAction(
+            incidentId: widget.incidentId,
+            confirmationText: confirmationText,
+          );
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
@@ -130,9 +126,7 @@ class _IncidentDetailsScreenState extends ConsumerState<IncidentDetailsScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -172,9 +166,7 @@ class _IncidentDetailsScreenState extends ConsumerState<IncidentDetailsScreen> {
       await _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
   }
 
@@ -245,107 +237,109 @@ class _IncidentDetailsScreenState extends ConsumerState<IncidentDetailsScreen> {
             icon: const Icon(Icons.copy_all_outlined),
             tooltip: 'Copy report',
           ),
-          IconButton(
-            onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
+          IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
         ],
       ),
-      body: SafeArea(top: false, child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-          ? OpsFeedbackState(
-              icon: Icons.find_in_page_outlined,
-              title: 'Incident details unavailable',
-              message: _error!,
-              actionLabel: 'Retry',
-              onAction: _load,
-            )
-          : item == null
-          ? const OpsFeedbackState(
-              icon: Icons.search_off_rounded,
-              title: 'Incident not found',
-              message:
-                  'The requested incident could not be found or may no longer be accessible.',
-            )
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${item['title'] ?? 'Incident'}',
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w900),
+      body: SafeArea(
+        top: false,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+            ? OpsFeedbackState(
+                icon: Icons.find_in_page_outlined,
+                title: 'Incident details unavailable',
+                message: _error!,
+                actionLabel: 'Retry',
+                onAction: _load,
+              )
+            : item == null
+            ? const OpsFeedbackState(
+                icon: Icons.search_off_rounded,
+                title: 'Incident not found',
+                message:
+                    'The requested incident could not be found or may no longer be accessible.',
+              )
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${item['title'] ?? 'Incident'}',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w900),
+                          ),
                         ),
-                      ),
-                      SeverityBadge(severity: '${item['severity'] ?? 'SEV3'}'),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Status: ${item['status']} • Risk: ${item['risk_level']} • Source: ${item['source']}',
-                  ),
-                  const SizedBox(height: 12),
-                  if ((item['summary'] ?? '').toString().isNotEmpty)
-                    Text('${item['summary']}'),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Probable root cause:\n${item['probable_root_cause'] ?? 'n/a'}',
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Immediate mitigation:\n${item['suggested_mitigation'] ?? 'n/a'}',
-                  ),
-                  const SizedBox(height: 10),
-                  Text('Long-term fix:\n${item['long_term_fix'] ?? 'n/a'}'),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      FilledButton.icon(
-                        onPressed: _createIssue,
-                        icon: const Icon(Icons.bug_report_outlined),
-                        label: const Text('Create GitHub Issue'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: _requestCodeFix,
-                        icon: const Icon(Icons.code_off_outlined),
-                        label: const Text('Request code fix'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: _approveAction,
-                        icon: const Icon(Icons.check_circle_outline),
-                        label: const Text('Approve action'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: _rejectAction,
-                        icon: const Icon(Icons.cancel_outlined),
-                        label: const Text('Reject action'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: _markResolved,
-                        icon: const Icon(Icons.verified_outlined),
-                        label: const Text('Mark resolved'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Audit timeline',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
+                        SeverityBadge(
+                          severity: '${item['severity'] ?? 'SEV3'}',
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  IncidentTimeline(logs: _auditLogs),
-                ],
+                    const SizedBox(height: 8),
+                    Text(
+                      'Status: ${item['status']} • Risk: ${item['risk_level']} • Source: ${item['source']}',
+                    ),
+                    const SizedBox(height: 12),
+                    if ((item['summary'] ?? '').toString().isNotEmpty)
+                      Text('${item['summary']}'),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Probable root cause:\n${item['probable_root_cause'] ?? 'n/a'}',
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Immediate mitigation:\n${item['suggested_mitigation'] ?? 'n/a'}',
+                    ),
+                    const SizedBox(height: 10),
+                    Text('Long-term fix:\n${item['long_term_fix'] ?? 'n/a'}'),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: _createIssue,
+                          icon: const Icon(Icons.bug_report_outlined),
+                          label: const Text('Create GitHub Issue'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _requestCodeFix,
+                          icon: const Icon(Icons.code_off_outlined),
+                          label: const Text('Request code fix'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _approveAction,
+                          icon: const Icon(Icons.check_circle_outline),
+                          label: const Text('Approve action'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _rejectAction,
+                          icon: const Icon(Icons.cancel_outlined),
+                          label: const Text('Reject action'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _markResolved,
+                          icon: const Icon(Icons.verified_outlined),
+                          label: const Text('Mark resolved'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Audit timeline',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    IncidentTimeline(logs: _auditLogs),
+                  ],
+                ),
               ),
-            )),
+      ),
     );
   }
 }

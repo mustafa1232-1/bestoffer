@@ -256,7 +256,9 @@ class _MarketplaceAdTile extends StatelessWidget {
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
           ),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          border: Border.all(
+            color: context.maslakiTokens.textPrimary.withValues(alpha: 0.12),
+          ),
         ),
         child: Stack(
           fit: StackFit.expand,
@@ -357,7 +359,7 @@ class _MarketplaceAdTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Color(0xFF142D51),
+                            color: Color(0xFF121815),
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
                           ),
@@ -414,7 +416,7 @@ class _MarketplaceAdEmptyState extends StatelessWidget {
       padding: margin,
       child: Container(
         height: height,
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           color: const Color(0xFF142D51).withValues(alpha: 0.62),
@@ -455,6 +457,7 @@ class _MarketplaceAdEmptyState extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
+                            color: Colors.white,
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                           ),

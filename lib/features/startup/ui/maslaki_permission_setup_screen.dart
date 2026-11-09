@@ -296,7 +296,7 @@ class _PermissionCard extends StatelessWidget {
         border: Border.all(color: accent.withValues(alpha: 0.30)),
         boxShadow: [
           BoxShadow(
-            color: tokens.textPrimary.withValues(alpha: 0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),

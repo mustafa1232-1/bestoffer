@@ -28,15 +28,15 @@
 This scoreboard reports missing evidence explicitly. A green source review is not a runtime quality claim.
 
 <!-- MIMO_EVAL_START -->
-## Latest deterministic evaluation — 2026-10-23T07:03:47.480Z
+## Latest deterministic evaluation — 2026-10-30T08:02:19.811Z
 
-Dataset: 8 files / 500 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
+Dataset: 8 files / 520 questions. Intent accuracy: **100.00%**. Suggested-tool accuracy: **100.00%**.
 
 | Intent | Cases | Intent | Tool |
 | --- | ---: | ---: | ---: |
 | app_help | 110 | 100.00% | 100.00% |
 | cart_delivery_math | 50 | 100.00% | 100.00% |
-| catalog_search | 70 | 100.00% | 100.00% |
+| catalog_search | 90 | 100.00% | 100.00% |
 | complaint_escalation | 63 | 100.00% | 100.00% |
 | general_question | 46 | 100.00% | 100.00% |
 | greeting_chat | 44 | 100.00% | 100.00% |
@@ -46,10 +46,10 @@ Dataset: 8 files / 500 questions. Intent accuracy: **100.00%**. Suggested-tool a
 Deterministic IQD calculations: **10/10**. Latest full live answer assertions: **42/79 (53.16%)** from 2026-10-21T20:03:22.948Z.
 Live availability: **47/79 (59.49%)**. Answer quality when a response completed: **42/47 (89.36%)**.
 
-Latest-per-case numeric grounding evidence: **0/47 violations (0.00%)** in its stated limited scope. Voice transcripts: **70/70 intent** and **70/70 tool**; physical acoustic latency and STT accuracy remain unmeasured.
+Latest-per-case numeric grounding evidence: **0/47 violations (0.00%)** in its stated limited scope. Voice transcripts: **74/74 intent** and **74/74 tool**; physical acoustic latency and STT accuracy remain unmeasured.
 Injected provider-failure fallback recovery: **2/2 (100.00%)** in its stated limited scope.
 Deterministic provider-outage suite: **33/33 (100.00%)** for contextual text, forbidden claims and section navigation.
 
-History: `docs/mimo/eval_history/2026-10-23T07-03-47-480Z.json`
+History: `docs/mimo/eval_history/2026-10-30T08-02-19-811Z.json`
 <!-- MIMO_EVAL_END -->
 

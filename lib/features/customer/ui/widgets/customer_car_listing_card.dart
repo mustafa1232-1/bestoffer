@@ -321,11 +321,11 @@ Color carListingStatusColor(String status) {
     case 'sold':
       return const Color(0xFF1D4ED8);
     case 'archived':
-      return const Color(0xFF6B7280);
+      return const Color(0xFF64748B);
     case 'hidden_due_subscription_expiry':
       return const Color(0xFFB45309);
     default:
-      return const Color(0xFF374151);
+      return const Color(0xFF475569);
   }
 }
 

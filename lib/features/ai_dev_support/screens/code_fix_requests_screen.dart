@@ -31,7 +31,9 @@ class _CodeFixRequestsScreenState extends ConsumerState<CodeFixRequestsScreen> {
       _error = null;
     });
     try {
-      final incidents = await ref.read(aiDevSupportApiProvider).incidents(status: 'all');
+      final incidents = await ref
+          .read(aiDevSupportApiProvider)
+          .incidents(status: 'all');
       if (!mounted) return;
       setState(() {
         _items = incidents;
@@ -48,11 +50,13 @@ class _CodeFixRequestsScreenState extends ConsumerState<CodeFixRequestsScreen> {
 
   Future<void> _createIssue(int incidentId) async {
     try {
-      await ref.read(aiDevSupportApiProvider).createGithubIssue(incidentId: incidentId);
+      await ref
+          .read(aiDevSupportApiProvider)
+          .createGithubIssue(incidentId: incidentId);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Issue created')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Issue created')));
       await _load();
     } catch (e) {
       if (!mounted) return;
@@ -62,11 +66,13 @@ class _CodeFixRequestsScreenState extends ConsumerState<CodeFixRequestsScreen> {
 
   Future<void> _requestFix(int incidentId) async {
     try {
-      await ref.read(aiDevSupportApiProvider).requestCodeFix(incidentId: incidentId);
+      await ref
+          .read(aiDevSupportApiProvider)
+          .requestCodeFix(incidentId: incidentId);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Code fix requested')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Code fix requested')));
       await _load();
     } catch (e) {
       if (!mounted) return;
@@ -123,11 +129,8 @@ class _CodeFixRequestsScreenState extends ConsumerState<CodeFixRequestsScreen> {
                             Expanded(
                               child: Text(
                                 '${incident.title} (#${incident.id})',
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w800),
                               ),
                             ),
                             SeverityBadge(severity: incident.severity),

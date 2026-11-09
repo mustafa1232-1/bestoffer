@@ -9,9 +9,6 @@ class TaxiSharedRideTrackingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TaxiLiveTrackingScreen(
-      rideId: rideId,
-      sharedReadonly: true,
-    );
+    return TaxiLiveTrackingScreen(rideId: rideId, sharedReadonly: true);
   }
 }

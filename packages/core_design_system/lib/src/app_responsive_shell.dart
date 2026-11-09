@@ -56,8 +56,8 @@ class AppResponsiveShell extends StatelessWidget {
     // Text size is now DEVICE-INDEPENDENT: small/narrow screens no longer shrink
     // the text (they scroll instead), so the UI reads the same for everyone.
     // We only honor the user's own font-size accessibility setting within a
-    // tight range to keep a consistent look.
-    return userScale.clamp(1.0, 1.15);
+    // range wide enough for Dynamic Type users (Apple HIG) yet layout-safe.
+    return userScale.clamp(1.0, 1.3);
   }
 
   static double _maxContentWidth(double width) {

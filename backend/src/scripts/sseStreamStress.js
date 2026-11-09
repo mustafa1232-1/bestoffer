@@ -1,8 +1,9 @@
 /* eslint-disable no-console */
 import "dotenv/config";
 import fs from "node:fs";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 const DEFAULT_USERS = 50;
 const DEFAULT_TIMEOUT_MS = 15000;
 const DEFAULT_OBSERVE_MS = 8000;
@@ -330,6 +331,7 @@ async function runOne(index, cfg, auth) {
 
 async function main() {
   const cfg = parseArgs();
+  cfg.baseUrl = assertSafeE2EBaseUrl(cfg.baseUrl, { scriptName: "sse-stream-stress" });
   const auth = parseTokenPool();
   if (auth.length === 0) {
     throw new Error("AUTH_TOKENS_JSON_REQUIRED");

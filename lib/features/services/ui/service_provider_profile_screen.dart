@@ -15,6 +15,8 @@ import '../../social/ui/social_chat_thread_screen.dart';
 import '../data/services_api.dart';
 import '../models/service_models.dart';
 import 'service_offering_details_screen.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class ServiceProviderProfileScreen extends ConsumerStatefulWidget {
   final int providerId;
@@ -204,7 +206,7 @@ class _ServiceProviderProfileScreenState
                     children: [
                       CircleAvatar(
                         radius: 34,
-                        backgroundColor: Colors.white,
+                        backgroundColor: context.maslakiTokens.cardPrimary,
                         backgroundImage:
                             (profile.logoUrl ?? '').trim().isNotEmpty
                             ? NetworkImage(profile.logoUrl!)

@@ -15,8 +15,7 @@ import {
   stopLocalServer,
 } from "./e2eTestUtils.js";
 import { assertSafeE2EDatabaseTarget } from "./e2eDbSafety.js";
-
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+import { assertSafeE2EBaseUrl, PRODUCTION_BASE_URL } from "./e2eTargetSafety.js";
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -341,12 +340,13 @@ async function main() {
   let localServer = null;
   if (!baseUrl) {
     if (runningInRailway) {
-      baseUrl = DEFAULT_BASE_URL;
+      baseUrl = PRODUCTION_BASE_URL;
     } else {
       localServer = await startLocalServer(app);
       baseUrl = localServer.baseUrl;
     }
   }
+  baseUrl = assertSafeE2EBaseUrl(baseUrl, { scriptName: "store-catalog-coupon-e2e" });
 
   const superAdminPhone = String(process.env.SUPER_ADMIN_PHONE || "").trim();
   const superAdminPin = String(process.env.SUPER_ADMIN_PIN || "").trim();

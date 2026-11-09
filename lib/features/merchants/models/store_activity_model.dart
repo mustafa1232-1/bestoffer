@@ -47,7 +47,8 @@ class StoreActivityModel {
         json['displayNameAr'] ?? json['display_name_ar'],
       ),
       hasDiscoverySubcategories: parseBool(
-        json['hasDiscoverySubcategories'] ?? json['has_discovery_subcategories'],
+        json['hasDiscoverySubcategories'] ??
+            json['has_discovery_subcategories'],
       ),
       supportsChat: parseBool(json['supportsChat'] ?? json['supports_chat']),
       supportsAttachments: parseBool(
@@ -65,7 +66,8 @@ class StoreActivityModel {
               is Map
           ? Map<String, dynamic>.from(
               (json['defaultServiceFlags'] ??
-                      json['default_service_flags_json']) as Map,
+                      json['default_service_flags_json'])
+                  as Map,
             )
           : const <String, dynamic>{},
       defaultBadges: badgesRaw
@@ -75,7 +77,8 @@ class StoreActivityModel {
     );
   }
 
-  String localizedLabel(bool isArabic) => isArabic ? displayNameAr : displayNameEn;
+  String localizedLabel(bool isArabic) =>
+      isArabic ? displayNameAr : displayNameEn;
 }
 
 class StoreDiscoveryOptionModel {

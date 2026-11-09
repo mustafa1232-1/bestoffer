@@ -32,6 +32,21 @@ export async function mq(text, params = []) {
   return mimoPool.query(text, params);
 }
 
+export async function withMimoTransaction(work) {
+  const client = await mimoPool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await work((text, params = []) => client.query(text, params));
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 let readyPromise = null;
 
 export async function ensureMimoStore() {

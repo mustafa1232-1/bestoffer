@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 import "dotenv/config";
+import pg from "pg";
 
 import {
   assertStatus,
@@ -10,9 +11,37 @@ import {
   request,
 } from "./e2eTestUtils.js";
 import { assertSafeE2EDatabaseTarget } from "./e2eDbSafety.js";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 const BISMAYAH_TEST_LOCATION = { latitude: 33.19302, longitude: 44.62071 };
+const { Pool } = pg;
+
+async function markSecurityCustomerPhoneVerified(userId) {
+  const id = Number(userId);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error("SECURITY_CUSTOMER_ID_REQUIRED_FOR_PHONE_VERIFICATION");
+  }
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    const result = await pool.query(
+      `UPDATE app_user
+          SET phone_verified_at = COALESCE(phone_verified_at, NOW()),
+              phone_verification_version = GREATEST(phone_verification_version, 1)
+        WHERE id = $1
+          AND role = 'user'
+          AND full_name LIKE 'Security Customer %'
+          AND analytics_consent_version = 'security_check_v1'
+      RETURNING id`,
+      [id]
+    );
+    if (result.rowCount !== 1) {
+      throw new Error("SECURITY_CUSTOMER_VERIFICATION_SCOPE_MISMATCH");
+    }
+  } finally {
+    await pool.end().catch(() => {});
+  }
+}
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -92,7 +121,9 @@ async function registerCustomer(baseUrl, runTag) {
   });
   assertStatus(out, 201, "register customer");
   actor.token = String(out.data?.token || "");
-  return { actor, phone, userId: readId(out.data?.user) };
+  const userId = readId(out.data?.user);
+  await markSecurityCustomerPhoneVerified(userId);
+  return { actor, phone, userId };
 }
 
 async function registerOwner(baseUrl, runTag) {
@@ -243,6 +274,7 @@ async function cleanup(baseUrl, superAdmin, runTag) {
 
 async function main() {
   const cfg = parseArgs();
+  cfg.baseUrl = assertSafeE2EBaseUrl(cfg.baseUrl, { scriptName: "security-runtime-check" });
   assertSafeE2EDatabaseTarget({
     scriptName: "security-runtime-check",
     databaseUrl: process.env.DATABASE_URL || "",

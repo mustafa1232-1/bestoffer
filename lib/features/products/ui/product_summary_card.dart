@@ -952,7 +952,9 @@ class ProductSummaryCardAppearance {
       borderColor: tokens.borderSubtle.withValues(alpha: 0.4),
       titleColor: tokens.textPrimary,
       bodyColor: tokens.textMuted,
-      chipBackgroundColor: Colors.white.withValues(alpha: 0.06),
+      chipBackgroundColor: context.maslakiTokens.textPrimary.withValues(
+        alpha: 0.06,
+      ),
       chipBorderColor: tokens.borderSubtle.withValues(alpha: 0.24),
       chipTextColor: tokens.textMuted,
       accentColor: visual.accentCyan,
@@ -1890,7 +1892,7 @@ class _ProductSummaryCardState extends State<ProductSummaryCard> {
     ProductSummaryGalleryImageData image,
   ) {
     final fallback = Container(
-      color: Colors.white.withValues(alpha: 0.06),
+      color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.06),
       alignment: Alignment.center,
       child: Icon(Icons.image_outlined, color: appearance.bodyColor, size: 44),
     );

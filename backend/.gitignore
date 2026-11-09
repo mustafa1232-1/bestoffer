@@ -10,3 +10,5 @@ tmp/
 tmp_*
 uploads/
 *.log
+# Deploy-time commit stamp (src/scripts/writeBuildInfo.js)
+src/build-info.json

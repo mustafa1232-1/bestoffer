@@ -17,6 +17,8 @@ import '../state/company_session_controller.dart';
 import 'widgets/company_ui.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class CompanyBranchDetailScreen extends ConsumerStatefulWidget {
   final int companyId;
@@ -828,9 +830,10 @@ class _CompanyBranchDetailScreenState
                                           width: 54,
                                           height: 54,
                                           decoration: BoxDecoration(
-                                            color: Colors.white.withValues(
-                                              alpha: 0.05,
-                                            ),
+                                            color: context
+                                                .maslakiTokens
+                                                .cardPrimary
+                                                .withValues(alpha: 0.05),
                                             borderRadius: BorderRadius.circular(
                                               16,
                                             ),
@@ -1378,7 +1381,9 @@ class _BranchProductCard extends StatelessWidget {
               width: 58,
               height: 58,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
+                color: context.maslakiTokens.cardPrimary.withValues(
+                  alpha: 0.05,
+                ),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: product.imageUrl == null

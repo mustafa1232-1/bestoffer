@@ -792,6 +792,10 @@ class _SocialChatThreadsScreenState
               ? lastBody
               : l10n.socialChatThreadsStartNow;
           final trimmedPeerUsername = thread.peer.username?.trim() ?? '';
+          final avatarName =
+              !thread.isGroup && thread.peer.fullName.trim().isNotEmpty
+              ? thread.peer.fullName.trim()
+              : thread.displayTitle.trim().replaceAll('@', '');
           final remoteDisplayName = thread.isGroup
               ? thread.displayTitle
               : trimmedPeerUsername.isNotEmpty
@@ -806,18 +810,20 @@ class _SocialChatThreadsScreenState
               onLongPress: () => _openThreadActions(thread),
               child: Ink(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [
-                      scheme.surfaceContainerHighest.withValues(alpha: 0.92),
-                      scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-                    ],
-                  ),
-                  border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.4),
-                  ),
+                  borderRadius: BorderRadius.circular(18),
+                  color: context.maslakiTokens.cardPrimary,
+                  border: Theme.of(context).brightness == Brightness.dark
+                      ? Border.all(color: context.maslakiTokens.borderSubtle)
+                      : null,
+                  boxShadow: Theme.of(context).brightness == Brightness.dark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                 ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
@@ -832,7 +838,15 @@ class _SocialChatThreadsScreenState
                           clipBehavior: Clip.none,
                           children: [
                             CircleAvatar(
-                              radius: 24,
+                              radius: 26,
+                              backgroundColor: _avatarTint(
+                                avatarName,
+                                Theme.of(context).brightness,
+                              ).withValues(alpha: 0.18),
+                              foregroundColor: _avatarTint(
+                                avatarName,
+                                Theme.of(context).brightness,
+                              ),
                               backgroundImage:
                                   (thread.displayImageUrl ?? '')
                                       .trim()
@@ -843,11 +857,20 @@ class _SocialChatThreadsScreenState
                                   : null,
                               child:
                                   (thread.displayImageUrl ?? '').trim().isEmpty
-                                  ? Icon(
-                                      thread.isGroup
-                                          ? Icons.group_outlined
-                                          : Icons.person_outline,
-                                    )
+                                  ? (thread.isGroup || avatarName.isEmpty
+                                        ? Icon(
+                                            thread.isGroup
+                                                ? Icons.group_outlined
+                                                : Icons.person_outline,
+                                          )
+                                        : Text(
+                                            avatarName.characters.first
+                                                .toUpperCase(),
+                                            style: const TextStyle(
+                                              fontSize: 19,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ))
                                   : null,
                             ),
                             if (!thread.isGroup &&
@@ -861,7 +884,7 @@ class _SocialChatThreadsScreenState
                                   height: 12,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: Colors.green.shade500,
+                                    color: const Color(0xFF34C759),
                                     border: Border.all(
                                       color: scheme.surface,
                                       width: 2,
@@ -1739,4 +1762,28 @@ class _ChatFilterCard extends StatelessWidget {
 int? _parseInt(dynamic value) {
   if (value == null) return null;
   return int.tryParse('$value');
+}
+
+/// Stable, muted avatar tint per name so initials avatars are easy to tell
+/// apart in the list without loud colours.
+Color _avatarTint(String seed, Brightness brightness) {
+  const light = [
+    Color(0xFF2E6A51),
+    Color(0xFF2F6690),
+    Color(0xFF4F5BA6),
+    Color(0xFF8A5A2B),
+    Color(0xFF1F7A7A),
+    Color(0xFF8C3F5B),
+  ];
+  const dark = [
+    Color(0xFF6CBF97),
+    Color(0xFF86B6DE),
+    Color(0xFF9AA4E6),
+    Color(0xFFD8AE80),
+    Color(0xFF74C7C7),
+    Color(0xFFE29AB5),
+  ];
+  final palette = brightness == Brightness.dark ? dark : light;
+  final hash = seed.codeUnits.fold<int>(0, (a, b) => (a * 31 + b) & 0x7fffffff);
+  return palette[hash % palette.length];
 }

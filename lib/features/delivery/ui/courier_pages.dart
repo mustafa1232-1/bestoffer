@@ -486,6 +486,14 @@ class _CourierOrdersPageState extends ConsumerState<_CourierOrdersPage> {
   }
 
   Future<void> _confirmDelivery(OrderModel order) async {
+    if (order.isPrepaid) {
+      // Paid in the app: collect nothing.
+      if (!await confirmPrepaidDelivery(context) || !mounted) return;
+      await ref
+          .read(deliveryControllerProvider.notifier)
+          .deliveredOrder(order.id, customerReceivedActual: 0);
+      return;
+    }
     final input = await showCourierDeliveryCashSheet(
       context,
       invoiceTotal: order.totalAmount,

@@ -13,6 +13,7 @@ import {
 import { adminRouter } from "./modules/admin/admin.routes.js";
 import { assistantRouter } from "./modules/assistant/assistant.routes.js";
 import { mimoRouter } from "./modules/mimo/mimo.routes.js";
+import { paymentsRouter } from "./modules/payments/payments.routes.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { behaviorRouter } from "./modules/behavior/behavior.routes.js";
 import { getUserPublicById } from "./modules/auth/auth.repo.js";
@@ -105,14 +106,15 @@ export const app = express();
 
 const HEALTH_REALTIME_CACHE_TTL_MS = 2 * 60_000;
 const HEALTH_REALTIME_FAILURE_CACHE_TTL_MS = 15_000;
-const HEALTH_REALTIME_STALE_TTL_MS = 15 * 60_000;
-const HEALTH_REALTIME_INITIAL_WAIT_MS = 1_500;
+const HEALTH_REALTIME_INITIAL_WAIT_MS = 250;
 const HEALTH_REALTIME_REFRESH_DEADLINE_MS = 7_500;
+const HEALTH_REALTIME_PENDING_MAX_AGE_MS =
+  HEALTH_REALTIME_REFRESH_DEADLINE_MS + 1_000;
 let healthRealtimeReadinessValue = null;
 let healthRealtimeReadinessExpiresAt = 0;
-let healthRealtimeReadinessStaleAt = 0;
 let healthRealtimeReadinessUpdatedAt = 0;
 let healthRealtimeReadinessPending = null;
+let healthRealtimeReadinessPendingStartedAt = 0;
 
 function buildRealtimeProbeFailure(reason, error = null) {
   const status = getSupabaseRealtimeStatus();
@@ -139,7 +141,20 @@ function withRealtimeProbeMetadata(value, { cached, stale, refreshing }) {
 }
 
 function startHealthRealtimeReadinessRefresh() {
-  if (healthRealtimeReadinessPending) return healthRealtimeReadinessPending;
+  const startedAt = Date.now();
+  if (
+    healthRealtimeReadinessPending &&
+    startedAt - healthRealtimeReadinessPendingStartedAt <
+      HEALTH_REALTIME_PENDING_MAX_AGE_MS
+  ) {
+    return healthRealtimeReadinessPending;
+  }
+
+  // A provider promise must never pin the cache in `refreshing` forever. The
+  // bounded wrapper below normally settles it, while this guard also recovers
+  // from a stale promise left behind by an interrupted runtime/provider call.
+  healthRealtimeReadinessPending = null;
+  healthRealtimeReadinessPendingStartedAt = startedAt;
 
   // The Supabase readiness probe performs real authorization writes. Keep one
   // probe in flight and cache its result so health endpoints never amplify a
@@ -167,13 +182,13 @@ function startHealthRealtimeReadinessRefresh() {
         (value?.ok === true
           ? HEALTH_REALTIME_CACHE_TTL_MS
           : HEALTH_REALTIME_FAILURE_CACHE_TTL_MS);
-      healthRealtimeReadinessStaleAt = now + HEALTH_REALTIME_STALE_TTL_MS;
       return value;
     });
   healthRealtimeReadinessPending = pending;
   void pending.finally(() => {
     if (healthRealtimeReadinessPending === pending) {
       healthRealtimeReadinessPending = null;
+      healthRealtimeReadinessPendingStartedAt = 0;
     }
   });
   return pending;
@@ -197,7 +212,7 @@ async function waitForInitialRealtimeProbe(pending) {
   }
 }
 
-async function getHealthRealtimeReadiness() {
+async function getHealthRealtimeReadiness({ waitForInitial = true } = {}) {
   const now = Date.now();
   if (
     healthRealtimeReadinessValue != null &&
@@ -210,10 +225,7 @@ async function getHealthRealtimeReadiness() {
     });
   }
 
-  if (
-    healthRealtimeReadinessValue != null &&
-    now < healthRealtimeReadinessStaleAt
-  ) {
+  if (healthRealtimeReadinessValue != null) {
     startHealthRealtimeReadinessRefresh();
     return withRealtimeProbeMetadata(healthRealtimeReadinessValue, {
       cached: true,
@@ -223,6 +235,12 @@ async function getHealthRealtimeReadiness() {
   }
 
   const pending = startHealthRealtimeReadinessRefresh();
+  if (!waitForInitial) {
+    return withRealtimeProbeMetadata(
+      buildRealtimeProbeFailure("realtime_probe_refreshing"),
+      { cached: false, stale: false, refreshing: true }
+    );
+  }
   const result = await waitForInitialRealtimeProbe(pending);
   if (!result.timedOut) {
     return withRealtimeProbeMetadata(result.value, {
@@ -396,6 +414,7 @@ function mountApiSurface(prefix = "/api") {
   app.use(`${prefix}/coupons`, couponsRouter);
   app.use(`${prefix}/assistant`, assistantRouter);
   app.use(`${prefix}/mimo`, mimoRouter);
+  app.use(`${prefix}/payments`, paymentsRouter);
   app.use(`${prefix}/cars`, carsRouter);
   app.use(`${prefix}/behavior`, behaviorRouter);
   app.use(`${prefix}/taxi`, taxiRouter);
@@ -675,7 +694,10 @@ app.get("/ready", async (req, res, next) => {
     const dbResponseMs = Date.now() - dbStartedAt;
     const [redis, realtime, requestSigning] = await Promise.all([
       redisHealthSnapshot(),
-      getHealthRealtimeReadiness(),
+      // Readiness must reflect core dependencies immediately. The external
+      // Realtime provider is refreshed in the background and any structured,
+      // release-blocking result is applied on the next probe.
+      getHealthRealtimeReadiness({ waitForInitial: false }),
       getRequestSigningRuntimeStatus(),
     ]);
     const reasons = [];
@@ -735,6 +757,9 @@ app.get("/version", (req, res) => {
     appVersion: env.appVersion || "unknown",
     appEnv: env.appEnv || env.nodeEnv || "development",
     gitCommitSha: env.gitCommitSha || "unknown",
+    gitCommitSource: env.gitCommitSource || "unknown",
+    gitDirty: env.gitDirty,
+    buildTime: env.buildTime,
     timestamp: new Date().toISOString(),
   });
 });

@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+
 import '../../../core/utils/parsers.dart';
 import 'delivery_assignment_model.dart';
 import 'order_item_presentation_model.dart';
@@ -20,6 +22,12 @@ class OrderModel {
   final String customerBlock;
   final String customerBuildingNumber;
   final String customerApartment;
+
+  /// Payment method of the order's group ('cash_on_delivery', 'fib', …).
+  final String? paymentMethod;
+
+  /// Paid electronically in the app → the courier collects nothing.
+  final bool isPrepaid;
   final double? customerLatitude;
   final double? customerLongitude;
   final String? customerImageUrl;
@@ -130,6 +138,8 @@ class OrderModel {
     required this.deliveredAt,
     required this.customerConfirmedAt,
     required this.items,
+    this.paymentMethod,
+    this.isPrepaid = false,
   }) : _serviceFee = serviceFee;
 
   factory OrderModel.fromJson(Map<String, dynamic> j) {
@@ -175,6 +185,13 @@ class OrderModel {
         j['merchant_activity_type'] ?? j['merchantActivityType'],
       ),
       status: parseString(j['status']),
+      paymentMethod: parseNullableString(
+        j['group_payment_method'] ?? j['paymentMethod'] ?? j['payment_method'],
+      ),
+      isPrepaid:
+          (j['group_payment_status'] ?? j['paymentStatus'])?.toString() ==
+              'paid' ||
+          j['prepaid'] == true,
       customerFullName: parseString(
         j['customer_full_name'] ?? j['customerFullName'],
       ),

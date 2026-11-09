@@ -299,16 +299,16 @@ class SocialMediaPresentation {
       width: width,
       height: height,
       durationMs: asset?.durationMs,
-      processingStatus:
-          SocialProcessingStatusX.parse(asset?.processingStatus),
+      processingStatus: SocialProcessingStatusX.parse(asset?.processingStatus),
     );
   }
 
   /// Builds a presentation for a [SocialPost] (feed / reel item).
   factory SocialMediaPresentation.fromPost(SocialPost post) {
     final kind = _kindFromString(normalizeSocialPostMediaClass(post));
-    final gallery =
-        post.mediaGallery.isNotEmpty ? post.mediaGallery.first : null;
+    final gallery = post.mediaGallery.isNotEmpty
+        ? post.mediaGallery.first
+        : null;
     final asset = gallery?.asset ?? post.asset;
     return SocialMediaPresentation.fromAsset(asset, kind: kind);
   }

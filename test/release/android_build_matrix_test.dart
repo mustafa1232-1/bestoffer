@@ -57,4 +57,54 @@ void main() {
       apps['captain']['applicationId'],
     );
   });
+
+  test('Android 16 edge-to-edge contract stays enabled for every flavor', () {
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    final activity = File(
+      'android/app/src/main/kotlin/com/maslaki/user/MainActivity.kt',
+    ).readAsStringSync();
+    final systemUi = File('lib/core/platform/edge_to_edge_system_ui.dart')
+        .readAsStringSync();
+    final styles = <String>[
+      File('android/app/src/main/res/values/styles.xml').readAsStringSync(),
+      File('android/app/src/main/res/values-night/styles.xml')
+          .readAsStringSync(),
+    ].join('\n');
+
+    expect(gradle, contains('targetSdk = maxOf(flutter.targetSdkVersion, 36)'));
+    expect(activity, contains('WindowCompat.enableEdgeToEdge(window)'));
+    expect(activity, isNot(contains('androidx.activity.enableEdgeToEdge')));
+    expect(systemUi, contains('SystemUiMode.edgeToEdge'));
+    expect(styles, isNot(contains('windowOptOutEdgeToEdgeEnforcement')));
+  });
+
+  test('store Android surface removes the native calling service and permissions', () {
+    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    final storeManifest = File(
+      'android/app/src/store/AndroidManifest.xml',
+    ).readAsStringSync();
+
+    expect(
+      gradle,
+      contains('if (name == "store") "android.app.Application"'),
+    );
+    expect(storeManifest, contains('android.permission.RECORD_AUDIO'));
+    expect(storeManifest, contains('android.permission.MANAGE_OWN_CALLS'));
+    expect(storeManifest, contains('CallkitNotificationService'));
+    expect(
+      RegExp('tools:node="remove"').allMatches(storeManifest).length,
+      greaterThanOrEqualTo(7),
+    );
+  });
+
+  test('delivery and captain keep dedicated call entry points', () {
+    expect(
+      File('lib/main_delivery.dart').readAsStringSync(),
+      contains('runDeliveryAppBootstrap'),
+    );
+    expect(
+      File('lib/main_captain.dart').readAsStringSync(),
+      contains('runTaxiCaptainAppBootstrap'),
+    );
+  });
 }

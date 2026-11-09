@@ -34,11 +34,7 @@ class PaidUpgradesApi {
   }) async {
     final response = await dio.get(
       '/api/paid-upgrades/requests',
-      queryParameters: {
-        'status': status,
-        'limit': limit,
-        'offset': offset,
-      },
+      queryParameters: {'status': status, 'limit': limit, 'offset': offset},
     );
     final raw = response.data;
     if (raw is! List) return const [];
@@ -67,7 +63,8 @@ class PaidUpgradesApi {
       '/api/admin/paid-upgrades/requests',
       queryParameters: {
         'status': status,
-        if (planCode != null && planCode.trim().isNotEmpty) 'planCode': planCode.trim(),
+        if (planCode != null && planCode.trim().isNotEmpty)
+          'planCode': planCode.trim(),
         'limit': limit,
         'offset': offset,
       },
@@ -84,7 +81,8 @@ class PaidUpgradesApi {
     await dio.patch(
       '/api/admin/paid-upgrades/requests/$requestId/approve',
       data: {
-        if ((reviewNote ?? '').trim().isNotEmpty) 'reviewNote': reviewNote!.trim(),
+        if ((reviewNote ?? '').trim().isNotEmpty)
+          'reviewNote': reviewNote!.trim(),
       },
     );
   }
@@ -93,7 +91,8 @@ class PaidUpgradesApi {
     await dio.patch(
       '/api/admin/paid-upgrades/requests/$requestId/reject',
       data: {
-        if ((reviewNote ?? '').trim().isNotEmpty) 'reviewNote': reviewNote!.trim(),
+        if ((reviewNote ?? '').trim().isNotEmpty)
+          'reviewNote': reviewNote!.trim(),
       },
     );
   }

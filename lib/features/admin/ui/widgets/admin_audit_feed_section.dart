@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../models/admin_audit_event_model.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class AdminAuditFeedSection extends StatelessWidget {
   final List<AdminAuditEventModel> items;
@@ -90,7 +92,7 @@ class _AuditEventCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
+        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.03),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: accent.withValues(alpha: 0.24)),
       ),

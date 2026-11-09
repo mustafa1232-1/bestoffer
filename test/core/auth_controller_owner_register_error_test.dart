@@ -109,6 +109,7 @@ class _ThrowingAuthRepo implements AuthRepo {
     double? latitude,
     double? longitude,
     String? referralCode,
+    String? otpProof,
     required bool analyticsConsentAccepted,
     String analyticsConsentVersion = 'analytics_v1',
     LocalImageFile? imageFile,
@@ -163,9 +164,18 @@ class _ThrowingAuthRepo implements AuthRepo {
     required String currentPin,
     String? newPhone,
     String? newPin,
+    String? otpProof,
+    String? oldPhoneOtpProof,
+    String? newPhoneOtpProof,
   }) {
     throw UnimplementedError();
   }
+
+  @override
+  Future<UserModel> completeDeviceLogin({
+    required String approvalToken,
+    String? otpProof,
+  }) => throw UnimplementedError();
 }
 
 void main() {

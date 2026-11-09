@@ -14,6 +14,7 @@ abstract class AuthRepo {
     double? latitude,
     double? longitude,
     String? referralCode,
+    String? otpProof,
     required bool analyticsConsentAccepted,
     String analyticsConsentVersion = 'analytics_v1',
     LocalImageFile? imageFile,
@@ -85,6 +86,10 @@ abstract class AuthRepo {
   });
 
   Future<UserModel> login({required String phone, required String pin});
+  Future<UserModel> completeDeviceLogin({
+    required String approvalToken,
+    String? otpProof,
+  });
   Future<void> requestPinReset({required String phone});
   Future<UserModel> completeTemporaryPinChange({
     required String currentPin,
@@ -97,6 +102,9 @@ abstract class AuthRepo {
     required String currentPin,
     String? newPhone,
     String? newPin,
+    String? otpProof,
+    String? oldPhoneOtpProof,
+    String? newPhoneOtpProof,
   });
 
   Future<void> logout();

@@ -25,6 +25,8 @@ import 'mimo_navigation.dart';
 import 'mimo_perch.dart';
 import 'mimo_typewriter_text.dart';
 import 'mimo_voice.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 /// What Mimo is doing right now.
 @visibleForTesting
@@ -1485,7 +1487,7 @@ class _MimoBubbleState extends State<_MimoBubble>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.maslakiTokens.cardPrimary,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0xFFD9C291)),
           boxShadow: const [
@@ -1503,8 +1505,8 @@ class _MimoBubbleState extends State<_MimoBubble>
             MimoTypewriterText(
               text: widget.text,
               animate: widget.animate,
-              style: const TextStyle(
-                color: Color(0xFF0B2440),
+              style: TextStyle(
+                color: context.maslakiTokens.textPrimary,
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
                 height: 1.4,

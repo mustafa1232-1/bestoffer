@@ -1,10 +1,30 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const packageVersion = String(require("../../package.json")?.version || "").trim();
+
+// Written by src/scripts/writeBuildInfo.js right before `railway up`, which
+// uploads without .git. BUILD_INFO_PATH overrides the location (tests).
+function readBuildInfo() {
+  const filePath =
+    String(process.env.BUILD_INFO_PATH || "").trim() ||
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "build-info.json");
+  try {
+    const parsed = JSON.parse(readFileSync(filePath, "utf8"));
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+const buildInfo = readBuildInfo();
+const buildInfoSha = /^[0-9a-f]{40}$/i.test(String(buildInfo.gitCommitSha || "").trim())
+  ? String(buildInfo.gitCommitSha).trim().toLowerCase()
+  : "";
 
 function readString(name, fallback = "") {
   const value = process.env[name];
@@ -187,10 +207,20 @@ export const env = {
   // is a truthful fallback and avoids reporting a development placeholder from
   // a production container when the override was not configured.
   appVersion: readString("APP_VERSION", packageVersion || "unknown"),
-  gitCommitSha: readString(
-    "GIT_COMMIT_SHA",
-    readString("RAILWAY_GIT_COMMIT_SHA", "")
-  ),
+  // The build-info file is generated at deploy time from the real checkout, so
+  // it wins over GIT_COMMIT_SHA (a hand-set variable that goes stale).
+  gitCommitSha:
+    buildInfoSha ||
+    readString("GIT_COMMIT_SHA", readString("RAILWAY_GIT_COMMIT_SHA", "")),
+  gitCommitSource: buildInfoSha
+    ? "build-info"
+    : readString("GIT_COMMIT_SHA", "")
+      ? "GIT_COMMIT_SHA"
+      : readString("RAILWAY_GIT_COMMIT_SHA", "")
+        ? "RAILWAY_GIT_COMMIT_SHA"
+        : "unknown",
+  gitDirty: buildInfoSha ? buildInfo.gitDirty === true : null,
+  buildTime: buildInfoSha ? String(buildInfo.builtAt || "").trim() || null : null,
   appClusterMode: readString(
     "APP_CLUSTER_MODE",
     "off"
@@ -341,6 +371,34 @@ export const env = {
   jwtIssuer: readString("JWT_ISSUER", ""),
   jwtAudience: readString("JWT_AUDIENCE", ""),
   jwtAccessTtl: readString("JWT_ACCESS_TTL", "7d"),
+  baghdadScriptOtpApiKey: readString("BAGHDAD_SCRIPT_OTP_API_KEY", ""),
+  baghdadScriptOtpBaseUrl: readString(
+    "BAGHDAD_SCRIPT_OTP_BASE_URL",
+    "https://otp.baghdadscript.com/api",
+  ),
+  otpRegistrationRequired: readBoolean("OTP_REGISTRATION_REQUIRED", false),
+  otpUserVerificationRequired: readBoolean(
+    "OTP_USER_VERIFICATION_REQUIRED",
+    false,
+  ),
+  otpUserVerificationVersion: readNumber("OTP_USER_VERIFICATION_VERSION", 1, {
+    min: 1,
+    max: 100,
+  }),
+  otpNewDeviceApprovalRequired: readBoolean(
+    "OTP_NEW_DEVICE_APPROVAL_REQUIRED",
+    false,
+  ),
+  otpDeviceRejectionBlockMinutes: readNumber(
+    "OTP_DEVICE_REJECTION_BLOCK_MINUTES",
+    60,
+    { min: 5, max: 1440 },
+  ),
+  otpAccountDeletionGraceDays: readNumber(
+    "OTP_ACCOUNT_DELETION_GRACE_DAYS",
+    7,
+    { min: 1, max: 30 },
+  ),
   corsOrigins: readCsv("CORS_ORIGINS", ""),
   jsonBodyLimit: readString("JSON_BODY_LIMIT", "10mb"),
   uploadsDir: readString("UPLOADS_DIR", "uploads"),

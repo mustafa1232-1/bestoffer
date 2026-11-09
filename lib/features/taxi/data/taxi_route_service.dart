@@ -130,7 +130,8 @@ class TaxiRouteService {
     return TaxiRoutePreview(
       points: resolvedPoints,
       distanceMeters:
-          _toDouble(first['distance']) ?? polylineDistanceMeters(resolvedPoints),
+          _toDouble(first['distance']) ??
+          polylineDistanceMeters(resolvedPoints),
       durationSeconds: _toInt(first['duration']),
     );
   }

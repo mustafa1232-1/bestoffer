@@ -205,7 +205,9 @@ class InternalPosPrinterAdapter implements ReceiptPrinterAdapter {
                 maxLines: 2,
               ),
             )
-            ..pushStyle(ui.TextStyle(color: const ui.Color(0xFF000000), fontSize: 22))
+            ..pushStyle(
+              ui.TextStyle(color: const ui.Color(0xFF000000), fontSize: 22),
+            )
             ..addText(line);
       final paragraph = pb.build()
         ..layout(ui.ParagraphConstraints(width: paragraphWidth.toDouble()));

@@ -240,19 +240,36 @@ class _MaslakiTaxiCaptainAppState extends ConsumerState<MaslakiTaxiCaptainApp>
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: AppTheme.themed(settings.maslakiTheme),
-      darkTheme: AppTheme.themed(settings.maslakiTheme),
-      themeMode: ThemeMode.dark,
+      darkTheme: AppTheme.themed(
+        settings.maslakiTheme,
+        brightness: Brightness.dark,
+      ),
+      themeMode: ThemeMode.system,
+      themeAnimationDuration: settings.effectiveAnimationsEnabled
+          ? const Duration(milliseconds: 220)
+          : Duration.zero,
       builder: (ctx, child) {
         if (child == null) return const SizedBox.shrink();
         return EdgeToEdgeSystemUi(
           child: AppBackdrop(
-            animationsEnabled: settings.animationsEnabled,
-            weatherEffectsEnabled: settings.weatherEffectsEnabled,
-            child: AppResponsiveShell(child: child),
+            animationsEnabled: settings.effectiveAnimationsEnabled,
+            weatherEffectsEnabled: settings.effectiveWeatherEffectsEnabled,
+            child: MediaQuery(
+              data: MediaQuery.of(ctx).copyWith(
+                disableAnimations: !settings.effectiveAnimationsEnabled,
+              ),
+              child: AppResponsiveShell(child: child),
+            ),
           ),
         );
       },
-      home: !_bootstrapped || auth.isSessionRecoveryInProgress
+      // Keep the splash visible while an initial session check is actively
+      // running, but do not trap the captain on it when recovery has entered
+      // its retry state (for example, when the device is offline). The login
+      // screen can remain usable while the controller retries in background.
+      home:
+          !_bootstrapped ||
+              (auth.isSessionRecoveryInProgress && !auth.sessionRecoveryPending)
           ? const _TaxiCaptainSplashScreen()
           : _hasVerifiedSession(auth) && auth.isTaxiCaptain
           ? const TaxiCaptainDashboardScreen()

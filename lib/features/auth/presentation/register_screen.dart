@@ -2,10 +2,8 @@
 
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 
 import '../../../core/files/image_picker_service.dart';
 import '../../../core/files/local_image_file.dart';
@@ -18,20 +16,20 @@ import '../../../core/i18n/locale_text.dart';
 import '../../../core/network/api_error_mapper.dart';
 import '../../../core/widgets/image_picker_field.dart';
 import '../models/residence_card_extraction.dart';
+import '../data/auth_api.dart';
 import '../state/auth_controller.dart';
 import 'widgets/basmaya_address_selector.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.otpProofRequester});
+
+  final Future<String?> Function(String phone)? otpProofRequester;
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
-  static const double _webFallbackLatitude = 33.19302;
-  static const double _webFallbackLongitude = 44.62071;
-
   final fullNameCtrl = TextEditingController();
   final phoneCtrl = TextEditingController();
   final pinCtrl = TextEditingController();
@@ -48,6 +46,131 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final cardApartmentCtrl = TextEditingController();
   final cardVisibleIdCtrl = TextEditingController();
   final _scrollCoordinator = FormScrollCoordinator();
+  String? _otpProof;
+  String? _otpVerifiedPhone;
+
+  Future<String?> _obtainOtpProof(String phone) async {
+    final injected = widget.otpProofRequester;
+    if (injected != null) return injected(phone);
+    if (_otpProof != null && _otpVerifiedPhone == phone) return _otpProof;
+    final api = AuthApi(ref.read(dioClientProvider).dio);
+    Map<String, dynamic> request;
+    try {
+      request = await api.requestOtp(phone: phone);
+    } catch (error) {
+      if (!mounted) return null;
+      setState(() {
+        _formError = mapAnyError(
+          error,
+          fallback: 'تعذر إرسال رمز التحقق عبر واتساب. حاول مرة أخرى.',
+        );
+      });
+      return null;
+    }
+    final requestId = request['requestId']?.toString() ?? '';
+    if (requestId.isEmpty || !mounted) return null;
+    final codeController = TextEditingController();
+    String? dialogError;
+    bool verifying = false;
+    final proof = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('تأكيد رقم الهاتف'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('أرسلنا رمزًا من 6 أرقام إلى واتساب الرقم $phone'),
+              const SizedBox(height: 14),
+              TextField(
+                controller: codeController,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                textAlign: TextAlign.center,
+                decoration: const InputDecoration(
+                  labelText: 'رمز التحقق',
+                  border: OutlineInputBorder(),
+                  counterText: '',
+                ),
+              ),
+              if (dialogError != null) ...[
+                const SizedBox(height: 8),
+                Text(dialogError!, style: const TextStyle(color: Colors.red)),
+              ],
+              const SizedBox(height: 6),
+              const Text(
+                'الرمز صالح لمدة 5 دقائق. لا تشاركه مع أي شخص.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: verifying ? null : () => Navigator.pop(context),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: verifying
+                  ? null
+                  : () async {
+                      final code = codeController.text.trim();
+                      if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+                        setDialogState(
+                          () => dialogError =
+                              'أدخل رمز التحقق المكون من 6 أرقام.',
+                        );
+                        return;
+                      }
+                      setDialogState(() {
+                        verifying = true;
+                        dialogError = null;
+                      });
+                      try {
+                        final verified = await api.verifyOtp(
+                          phone: phone,
+                          requestId: requestId,
+                          code: code,
+                        );
+                        final value = verified['proof']?.toString();
+                        if (value == null || value.isEmpty) {
+                          throw StateError('OTP_PROOF_MISSING');
+                        }
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext, value);
+                        }
+                      } catch (error) {
+                        setDialogState(() {
+                          verifying = false;
+                          dialogError = mapAnyError(
+                            error,
+                            fallback: 'الرمز غير صحيح أو انتهت صلاحيته.',
+                          );
+                        });
+                      }
+                    },
+              child: verifying
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('تحقق'),
+            ),
+          ],
+        ),
+      ),
+    );
+    codeController.dispose();
+    if (proof != null) {
+      _otpProof = proof;
+      _otpVerifiedPhone = phone;
+    }
+    return proof;
+  }
+
   final Map<String, String> _fieldErrors = <String, String>{};
 
   String? selectedBlock;
@@ -140,6 +263,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
   }
 
+  /* Legacy GPS registration flow removed: account creation is location-free.
   Future<Position?> _captureRegistrationPosition() async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -224,7 +348,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         SnackBar(
           content: Text(message),
           action: SnackBarAction(
-            label: context.localizedText(ar: 'فتح الإعدادات', en: 'Open settings'),
+            label: context.localizedText(
+              ar: 'فتح الإعدادات',
+              en: 'Open settings',
+            ),
             onPressed: () => settingsAction(),
           ),
         ),
@@ -232,6 +359,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
   }
 
+  */
   void _applyExtraction(ResidenceCardExtraction extraction) {
     extractedCard = extraction;
     final d = extraction.extractedData;
@@ -569,27 +697,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       return;
     }
 
-    final position = kIsWeb ? null : await _captureRegistrationPosition();
-    if (position == null && !kIsWeb) {
-      await _focusFirstError();
-      return;
-    }
-    final latitude =
-        position?.latitude ?? (kIsWeb ? _webFallbackLatitude : null);
-    final longitude =
-        position?.longitude ?? (kIsWeb ? _webFallbackLongitude : null);
+    final phone = phoneCtrl.text.trim();
+    final otpProof = await _obtainOtpProof(phone);
+    if (otpProof == null || !mounted) return;
 
     final payload = <String, dynamic>{
       'fullName': fullNameCtrl.text.trim(),
-      'phone': phoneCtrl.text.trim(),
+      'phone': phone,
+      'otpProof': otpProof,
       'pin': pinCtrl.text.trim(),
       'workTitle': workTitleCtrl.text.trim(),
       'workCompany': workCompanyCtrl.text.trim(),
       'block': selectedBlock!,
       'buildingNumber': selectedBuilding!,
       'apartment': selectedApartment!,
-      'latitude': ?latitude,
-      'longitude': ?longitude,
       if (referralCodeCtrl.text.trim().isNotEmpty)
         'referralCode': referralCodeCtrl.text.trim().toUpperCase(),
       'analyticsConsentAccepted': true,
@@ -639,9 +760,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     if (!mounted) return;
     final next = ref.read(authControllerProvider);
     if (next.isAuthed) {
-      // The root auth listener owns the post-register navigation.
-      // Popping from here can race with pushAndRemoveUntil and trigger
-      // transient navigator errors / red screens.
+      // Registration already created and persisted the authenticated session.
+      // Close this pushed route so the root auth gate can reveal the app home.
+      Navigator.of(context).pop(true);
       return;
     }
     if (await _applyBackendErrors(next)) {
@@ -1095,9 +1216,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                           : Text(
                                               _consentError!,
                                               style: TextStyle(
-                                                color: Theme.of(
-                                                  context,
-                                                ).colorScheme.error,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .error,
                                               ),
                                             ),
                                     ),

@@ -91,7 +91,9 @@ class MerchantPaymentSelectionPreviewModel {
     final summaryMap = Map<String, dynamic>.from(
       (json['summary'] as Map?) ?? const {},
     );
-    final invoicesRaw = List<dynamic>.from(json['invoices'] as List? ?? const []);
+    final invoicesRaw = List<dynamic>.from(
+      json['invoices'] as List? ?? const [],
+    );
     final idsRaw = List<dynamic>.from(
       json['selectedInvoiceIds'] as List? ?? const [],
     );
@@ -100,7 +102,9 @@ class MerchantPaymentSelectionPreviewModel {
       requestedAmount: _toNullableDouble(json['requestedAmount']),
       exactMatch: json['exactMatch'] == true,
       requiresAmountConfirmation: json['requiresAmountConfirmation'] == true,
-      confirmedAdjustedAmount: _toNullableDouble(json['confirmedAdjustedAmount']),
+      confirmedAdjustedAmount: _toNullableDouble(
+        json['confirmedAdjustedAmount'],
+      ),
       finalizedAmount: _toNullableDouble(json['finalizedAmount']) ?? 0,
       nearestLowerAmount: _toNullableDouble(json['nearestLowerAmount']) ?? 0,
       nearestHigherAmount: _toNullableDouble(json['nearestHigherAmount']) ?? 0,

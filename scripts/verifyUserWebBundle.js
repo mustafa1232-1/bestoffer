@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const repoRoot = path.resolve(__dirname, '..');
-const bundleRoot = path.join(repoRoot, 'build', 'web_main');
+const bundleRoot = path.join(repoRoot, 'build', process.argv[2] || 'web_main');
 
 function fail(message) {
   throw new Error(`[user-web-bundle] ${message}`);

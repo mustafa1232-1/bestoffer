@@ -678,7 +678,7 @@ class _MaslakiUserAppState extends ConsumerState<MaslakiUserApp>
       localizationsDelegates: CoreAppLocalizations.localizationsDelegates,
       theme: AppTheme.light(preset: settings.themePreset),
       darkTheme: AppTheme.dark(preset: settings.themePreset),
-      themeMode: ThemeMode.dark,
+      themeMode: ThemeMode.system,
       builder: (context, child) {
         if (child == null) return const SizedBox.shrink();
         return AppBackdrop(

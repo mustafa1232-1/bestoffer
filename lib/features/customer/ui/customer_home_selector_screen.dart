@@ -18,7 +18,6 @@ import '../../../core/utils/parsers.dart';
 import '../../../core/widgets/desktop_dashboard_frame.dart';
 import '../../../core/widgets/maslaki_brand_mark.dart';
 import '../../../core/widgets/maslaki_user_drawer.dart';
-import '../../../core/widgets/maslaki_wordmark.dart';
 import '../../../pages/map_page.dart';
 import '../../auth/state/auth_controller.dart';
 import '../../mimo/mimo_navigation.dart';
@@ -1522,40 +1521,41 @@ class HomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final tokens = context.maslakiTokens;
     final visual = context.visualTheme;
     final cityWidth = (MediaQuery.sizeOf(context).width * 0.56)
         .clamp(170.0, 280.0)
         .toDouble();
+    const onHero = Colors.white;
 
+    // Brand hero card: calm emerald with a soft highlight for depth. White
+    // text on #2E6A51 / #1D3F31 stays above WCAG AA in both modes.
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 13, 14, 11),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
         gradient: LinearGradient(
-          stops: const [0, 0.62, 1],
-          colors: [
-            Color.alphaBlend(
-              visual.accentBlue.withValues(alpha: 0.16),
-              tokens.cardPrimary.withValues(alpha: 0.98),
-            ),
-            tokens.cardElevated.withValues(alpha: 0.92),
-            Color.alphaBlend(
-              visual.accentViolet.withValues(alpha: 0.16),
-              tokens.cardPrimary.withValues(alpha: 0.96),
-            ),
-          ],
+          colors: [visual.heroTop, visual.heroBottom],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
         ),
-        border: Border.all(color: tokens.borderSubtle.withValues(alpha: 0.62)),
         boxShadow: [
           BoxShadow(
-            color: visual.accentBlue.withValues(alpha: 0.16),
-            blurRadius: 24,
-            offset: const Offset(0, 11),
+            color: visual.heroBottom.withValues(alpha: 0.28),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
           ),
         ],
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: RadialGradient(
+          center: const Alignment(0.9, -1.1),
+          radius: 1.1,
+          colors: [
+            Colors.white.withValues(alpha: 0.10),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1564,7 +1564,7 @@ class HomeHeader extends StatelessWidget {
             textDirection: TextDirection.rtl,
             children: [
               const _HeaderBrandLogo(compact: true),
-              const SizedBox(width: 11),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -1573,11 +1573,11 @@ class HomeHeader extends StatelessWidget {
                       l10n.appName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: tokens.textPrimary,
-                        fontWeight: FontWeight.w900,
+                      style: const TextStyle(
+                        color: onHero,
+                        fontWeight: FontWeight.w700,
                         fontSize: 24,
-                        height: 1,
+                        height: 1.05,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1586,9 +1586,8 @@ class HomeHeader extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: tokens.textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        color: onHero.withValues(alpha: 0.78),
+                        fontSize: 12.5,
                       ),
                     ),
                   ],
@@ -1598,59 +1597,71 @@ class HomeHeader extends StatelessWidget {
               const MimoToggleButton(),
               const SizedBox(width: 8),
               _HeaderMiniButton(
-                icon: Icons.notifications_outlined,
+                icon: Icons.notifications_none_rounded,
+                tooltip: l10n.notificationsTitle,
                 onTap: onNotificationsTap,
               ),
               if (onMenuTap != null) ...[
                 const SizedBox(width: 8),
-                _HeaderMiniButton(icon: Icons.menu_rounded, onTap: onMenuTap!),
+                _HeaderMiniButton(
+                  icon: Icons.menu_rounded,
+                  tooltip: MaterialLocalizations.of(
+                    context,
+                  ).openAppDrawerTooltip,
+                  onTap: onMenuTap!,
+                ),
               ],
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           Align(
             alignment: Alignment.centerRight,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(999),
-              onTap: onLocationTap,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  color: visual.accentCyan.withValues(alpha: 0.13),
-                  border: Border.all(
-                    color: visual.accentCyan.withValues(alpha: 0.38),
+            child: Material(
+              color: Colors.white.withValues(alpha: 0.14),
+              shape: StadiumBorder(
+                side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
+              ),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: onLocationTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: cityWidth),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    textDirection: TextDirection.rtl,
-                    children: [
-                      Icon(
-                        Icons.location_on_rounded,
-                        color: visual.accentCyan,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          cityLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textDirection: TextDirection.rtl,
-                          style: TextStyle(
-                            color: visual.accentCyan,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: cityWidth),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      textDirection: TextDirection.rtl,
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          color: onHero,
+                          size: 17,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            cityLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: TextDirection.rtl,
+                            style: const TextStyle(
+                              color: onHero,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: onHero.withValues(alpha: 0.8),
+                          size: 18,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1669,99 +1680,57 @@ class _HeaderBrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.maslakiTokens;
-    final visual = context.visualTheme;
-
+    final size = compact ? 50.0 : 58.0;
     return Container(
-      height: compact ? 52 : 60,
-      padding: const EdgeInsets.all(2),
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(19),
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            visual.accentGold.withValues(alpha: 0.72),
-            visual.accentViolet.withValues(alpha: 0.52),
-          ],
-        ),
+        borderRadius: BorderRadius.circular(17),
+        color: const Color(0xFFFBF8F1),
         boxShadow: [
           BoxShadow(
-            color: visual.accentGold.withValues(alpha: 0.20),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(17),
-          color: tokens.cardPrimary.withValues(alpha: 0.92),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          textDirection: TextDirection.rtl,
-          children: [
-            const SizedBox(width: 4),
-            MaslakiBrandMark(
-              size: compact ? 46 : 54,
-              borderRadius: compact ? 14 : 16,
-            ),
-            if (!compact)
-              const Padding(
-                padding: EdgeInsetsDirectional.only(start: 8, end: 14),
-                child: MaslakiWordmark(
-                  arabicSize: 24,
-                  latinSize: 10.5,
-                  latinLetterSpacing: 3.4,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                ),
-              ),
-          ],
-        ),
-      ),
+      child: MaslakiBrandMark(size: size - 6, borderRadius: 14),
     );
   }
 }
 
 class _HeaderMiniButton extends StatelessWidget {
   final IconData icon;
+  final String tooltip;
   final VoidCallback onTap;
 
-  const _HeaderMiniButton({required this.icon, required this.onTap});
+  const _HeaderMiniButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.maslakiTokens;
-    final visual = context.visualTheme;
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(
-            colors: [
-              Color.alphaBlend(
-                visual.accentBlue.withValues(alpha: 0.2),
-                tokens.surfaceSecondary.withValues(alpha: 0.9),
-              ),
-              Color.alphaBlend(
-                visual.accentViolet.withValues(alpha: 0.18),
-                tokens.cardPrimary.withValues(alpha: 0.88),
-              ),
-            ],
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-          ),
-          border: Border.all(
-            color: tokens.borderSubtle.withValues(alpha: 0.72),
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.white.withValues(alpha: 0.14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.20)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, color: Colors.white, size: 22),
           ),
         ),
-        child: Icon(icon, color: tokens.primaryAccent, size: 19),
       ),
     );
   }
@@ -2296,59 +2265,80 @@ class HomeSearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.maslakiTokens;
-    return Container(
-      height: 60,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: tokens.cardPrimary.withValues(alpha: 0.98),
-        border: Border.all(color: tokens.borderSubtle.withValues(alpha: 0.78)),
-        boxShadow: [
-          BoxShadow(
-            color: tokens.textPrimary.withValues(alpha: 0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: tokens.cardPrimary,
+      elevation: 0,
+      borderRadius: BorderRadius.circular(18),
+      shadowColor: Colors.transparent,
+      child: Ink(
+        height: 56,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: isDark ? Border.all(color: tokens.borderSubtle) : null,
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Row(
+            textDirection: TextDirection.rtl,
+            children: [
+              const SizedBox(width: 16),
+              Icon(Icons.search_rounded, color: tokens.textMuted, size: 24),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'ابحث عن مطاعم، متاجر، خدمات وأكثر…',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(color: tokens.textMuted, fontSize: 15),
+                ),
+              ),
+              Container(
+                margin: const EdgeInsetsDirectional.only(start: 8, end: 7),
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: tokens.primaryAccent.withValues(
+                    alpha: isDark ? 0.2 : 0.1,
+                  ),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(
+                  Icons.tune_rounded,
+                  color: tokens.primaryAccent,
+                  size: 22,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: TextField(
-        readOnly: true,
-        onTap: onTap,
-        onSubmitted: onSubmitted,
-        textDirection: TextDirection.rtl,
-        cursorColor: tokens.primaryAccent,
-        decoration: InputDecoration(
-          border: InputBorder.none,
-          hintText: 'ابحث عن مطاعم، متاجر، خدمات وأكثر...',
-          hintTextDirection: TextDirection.rtl,
-          hintStyle: TextStyle(
-            color: tokens.textMuted,
-            fontWeight: FontWeight.w600,
-          ),
-          prefixIcon: Icon(
-            Icons.search_rounded,
-            color: tokens.textPrimary,
-            size: 30,
-          ),
-          suffixIcon: Container(
-            margin: const EdgeInsetsDirectional.only(end: 8),
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: tokens.surfaceSecondary,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              Icons.tune_rounded,
-              color: tokens.primaryAccent,
-              size: 24,
-            ),
-          ),
-          contentPadding: const EdgeInsets.symmetric(vertical: 18),
         ),
       ),
     );
   }
 }
+
+/// Muted per-section tints (light, dark). Icons stay outlined/rounded system
+/// glyphs inside a softly tinted squircle: calm and recognisable, not toy-like.
+const List<(Color, Color)> _sectionTints = [
+  (Color(0xFF2E6A51), Color(0xFF6CBF97)), // shopping
+  (Color(0xFFA86A12), Color(0xFFE0B05A)), // taxi
+  (Color(0xFF4F5BA6), Color(0xFF9AA4E6)), // community
+  (Color(0xFF2F6690), Color(0xFF86B6DE)), // cars
+  (Color(0xFF7A5A3A), Color(0xFFCFAF8C)), // jobs
+  (Color(0xFF1F7A7A), Color(0xFF74C7C7)), // services
+  (Color(0xFF5B6470), Color(0xFFAEB7C2)), // real estate
+];
 
 class HomeCategoryRail extends StatelessWidget {
   final List<MainCategoryItem> items;
@@ -2358,71 +2348,90 @@ class HomeCategoryRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.maslakiTokens;
-    final allItems = <MainCategoryItem>[
-      ...items,
-      MainCategoryItem(
-        title: 'المزيد',
-        subtitle: '',
-        icon: Icons.more_horiz_rounded,
-        gradient: [tokens.surfaceSecondary, tokens.cardPrimary],
-        onTap: () {},
-      ),
-    ];
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SizedBox(
-      height: 94,
+      height: 98,
       child: ListView.separated(
         reverse: true,
         scrollDirection: Axis.horizontal,
-        itemCount: allItems.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
-          final item = allItems[index];
+          final item = items[index];
+          final pair = _sectionTints[index % _sectionTints.length];
+          final tint = item.enabled
+              ? (isDark ? pair.$2 : pair.$1)
+              : tokens.textMuted;
           return _mimoSection(
             item,
-            InkWell(
-              onTap: item.onTap,
-              borderRadius: BorderRadius.circular(18),
-              child: SizedBox(
-                width: 72,
-                child: Column(
-                  children: [
-                    Container(
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: item.enabled
-                            ? tokens.primaryAccent.withValues(alpha: 0.10)
-                            : tokens.surfaceSecondary.withValues(alpha: 0.70),
-                        border: Border.all(
-                          color: item.enabled
-                              ? tokens.primaryAccent.withValues(alpha: 0.20)
-                              : tokens.borderSubtle.withValues(alpha: 0.50),
+            Semantics(
+              button: true,
+              label: item.title,
+              child: InkWell(
+                onTap: item.onTap,
+                borderRadius: BorderRadius.circular(18),
+                child: SizedBox(
+                  width: 72,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 62,
+                        height: 62,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          color: tokens.cardPrimary,
+                          border: Border.all(
+                            color: isDark
+                                ? tokens.borderSubtle
+                                : tint.withValues(alpha: 0.10),
+                          ),
+                          boxShadow: isDark
+                              ? null
+                              : [
+                                  BoxShadow(
+                                    color: tint.withValues(alpha: 0.12),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                        ),
+                        child: Center(
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  tint.withValues(alpha: isDark ? 0.26 : 0.14),
+                                  tint.withValues(alpha: isDark ? 0.16 : 0.07),
+                                ],
+                              ),
+                            ),
+                            child: Icon(item.icon, color: tint, size: 24),
+                          ),
                         ),
                       ),
-                      child: Icon(
-                        item.icon,
-                        color: item.enabled
-                            ? tokens.primaryAccent
-                            : tokens.textMuted,
-                        size: 28,
+                      const SizedBox(height: 7),
+                      Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.rtl,
+                        style: TextStyle(
+                          color: item.enabled
+                              ? tokens.textPrimary
+                              : tokens.textMuted,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      item.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        color: tokens.textPrimary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -2593,7 +2602,7 @@ class HomePromoCard extends StatelessWidget {
           border: Border.all(color: Colors.white.withValues(alpha: 0.42)),
           boxShadow: [
             BoxShadow(
-              color: tokens.textPrimary.withValues(alpha: 0.16),
+              color: Colors.black.withValues(alpha: 0.16),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -2704,7 +2713,9 @@ class HomePromoCard extends StatelessWidget {
                     alignment: AlignmentDirectional.bottomStart,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.20),
+                        color: context.maslakiTokens.cardPrimary.withValues(
+                          alpha: 0.20,
+                        ),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
                           color: Colors.white.withValues(alpha: 0.34),
@@ -3106,9 +3117,7 @@ class MainCategoryCard extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: tokens.textPrimary.withValues(
-                alpha: isEnabled ? 0.08 : 0.03,
-              ),
+              color: Colors.black.withValues(alpha: isEnabled ? 0.08 : 0.03),
               blurRadius: 20,
               offset: const Offset(0, 11),
             ),

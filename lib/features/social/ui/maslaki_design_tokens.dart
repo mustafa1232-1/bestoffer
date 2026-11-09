@@ -33,18 +33,10 @@ abstract final class MaslakiShadows {
   const MaslakiShadows._();
 
   static const List<BoxShadow> card = [
-    BoxShadow(
-      color: Color(0x1A000000),
-      blurRadius: 8,
-      offset: Offset(0, 4),
-    ),
+    BoxShadow(color: Color(0x1A000000), blurRadius: 8, offset: Offset(0, 4)),
   ];
 
   static const List<BoxShadow> elevated = [
-    BoxShadow(
-      color: Color(0x29000000),
-      blurRadius: 16,
-      offset: Offset(0, 8),
-    ),
+    BoxShadow(color: Color(0x29000000), blurRadius: 16, offset: Offset(0, 8)),
   ];
 }

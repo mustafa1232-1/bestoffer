@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/i18n/locale_text.dart';
 import '../../../core/utils/currency.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class CustomerInsightProfileScreen extends StatelessWidget {
   final Map<String, dynamic> details;
@@ -618,9 +620,10 @@ class CustomerInsightProfileScreen extends StatelessWidget {
                                     child: LinearProgressIndicator(
                                       minHeight: 8,
                                       value: score / 100,
-                                      backgroundColor: Colors.white.withValues(
-                                        alpha: 0.10,
-                                      ),
+                                      backgroundColor: context
+                                          .maslakiTokens
+                                          .cardPrimary
+                                          .withValues(alpha: 0.10),
                                     ),
                                   ),
                                 ],

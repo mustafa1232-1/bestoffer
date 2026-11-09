@@ -1,5 +1,6 @@
 import 'package:maslaki/core/platform/app_flavor.dart';
 import 'package:maslaki/core/storage/secure_storage.dart';
+
 import '../../../core/files/local_image_file.dart';
 
 import '../domain/auth_repo.dart';
@@ -26,6 +27,7 @@ class AuthRepoImpl implements AuthRepo {
     double? latitude,
     double? longitude,
     String? referralCode,
+    String? otpProof,
     required bool analyticsConsentAccepted,
     String analyticsConsentVersion = 'analytics_v1',
     LocalImageFile? imageFile,
@@ -48,6 +50,8 @@ class AuthRepoImpl implements AuthRepo {
       'longitude': ?longitude,
       if (referralCode != null && referralCode.trim().isNotEmpty)
         'referralCode': referralCode.trim().toUpperCase(),
+      if (otpProof != null && otpProof.trim().isNotEmpty)
+        'otpProof': otpProof.trim(),
       'analyticsConsentAccepted': analyticsConsentAccepted,
       'analyticsConsentVersion': analyticsConsentVersion,
     }, imageFile: imageFile);
@@ -248,6 +252,26 @@ class AuthRepoImpl implements AuthRepo {
       'pin': normalizedPin,
     });
 
+    if (data['deviceApprovalRequired'] == true) {
+      throw DeviceApprovalRequiredException(
+        '${data['approvalToken'] ?? ''}',
+        DateTime.tryParse('${data['expiresAt'] ?? ''}'),
+      );
+    }
+
+    await _saveAuthPayload(data, store);
+    return _readUser(data);
+  }
+
+  @override
+  Future<UserModel> completeDeviceLogin({
+    required String approvalToken,
+    String? otpProof,
+  }) async {
+    final data = await api.completeDeviceLogin(
+      token: approvalToken,
+      otpProof: otpProof,
+    );
     await _saveAuthPayload(data, store);
     return _readUser(data);
   }
@@ -296,6 +320,9 @@ class AuthRepoImpl implements AuthRepo {
     required String currentPin,
     String? newPhone,
     String? newPin,
+    String? otpProof,
+    String? oldPhoneOtpProof,
+    String? newPhoneOtpProof,
   }) async {
     final body = <String, dynamic>{'currentPin': normalizeAuthPin(currentPin)};
 
@@ -304,6 +331,13 @@ class AuthRepoImpl implements AuthRepo {
     }
     if (newPin != null && newPin.trim().isNotEmpty) {
       body['newPin'] = normalizeAuthPin(newPin);
+    }
+    if (otpProof != null && otpProof.isNotEmpty) body['otpProof'] = otpProof;
+    if (oldPhoneOtpProof != null && oldPhoneOtpProof.isNotEmpty) {
+      body['oldPhoneOtpProof'] = oldPhoneOtpProof;
+    }
+    if (newPhoneOtpProof != null && newPhoneOtpProof.isNotEmpty) {
+      body['newPhoneOtpProof'] = newPhoneOtpProof;
     }
 
     final data = await api.updateAccount(body);
@@ -391,4 +425,10 @@ UserModel _readUser(Map<String, dynamic> payload) {
     return UserModel.fromJson(Map<String, dynamic>.from(rawUser));
   }
   throw const FormatException('INVALID_USER_PAYLOAD');
+}
+
+class DeviceApprovalRequiredException implements Exception {
+  const DeviceApprovalRequiredException(this.approvalToken, this.expiresAt);
+  final String approvalToken;
+  final DateTime? expiresAt;
 }

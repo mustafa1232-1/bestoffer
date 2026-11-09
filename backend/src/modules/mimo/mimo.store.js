@@ -1,7 +1,15 @@
 import crypto from "node:crypto";
 
-import { ensureMimoStore, mimoActorRef, mimoDatabaseStatus, mimoPool, mq } from "../../config/mimo-db.js";
+import { ensureMimoStore, mimoActorRef, mimoDatabaseStatus, mimoPool, mq, withMimoTransaction } from "../../config/mimo-db.js";
 import { keywords, normalizeText } from "./mimo.knowledge.js";
+import {
+  analyzeMimoLearning,
+  canonicalizeMimoQuestion,
+  mimoIntentCompatible,
+  mimoLearningTtlDays,
+  mimoQuestionPolarity,
+} from "./mimo.learning.js";
+import { classifyMimoIntent } from "./mimo.intent.js";
 
 const MAX_STORED_TEXT = 8_000;
 
@@ -23,7 +31,49 @@ export function redactMimoText(value) {
     const digits = match.replace(/\D/g, "");
     return digits.length >= 13 && digits.length <= 19 ? "[CARD]" : match;
   });
+  text = text.replace(
+    /(?:رقم\s*(?:البطاقه|البطاقة)\s*(?:الوطنيه|الوطنية)?|رقم\s*(?:الهويه|الهوية)|national\s*id)\s*[:=\-]?\s*[A-Z0-9\-]{6,24}/giu,
+    "[ID]"
+  );
+  text = text.replace(
+    /(?<!\d)-?\d{1,2}\.\d{4,}\s*[,،]\s*-?\d{1,3}\.\d{4,}(?!\d)/gu,
+    "[LOCATION]"
+  );
   return text;
+}
+
+export function sanitizeMimoCacheUi(ui) {
+  return (Array.isArray(ui) ? ui : []).flatMap((item) => {
+    const type = String(item?.type || "");
+    if (type === "mood") {
+      return [{ type, mood: clean(item?.mood, 24) || "happy" }];
+    }
+    if (type === "open_section") {
+      const section = clean(item?.section, 48);
+      return section ? [{ type, section }] : [];
+    }
+    if (type === "replies") {
+      const options = (Array.isArray(item?.options) ? item.options : [])
+        .map((value) => clean(value, 120)).filter(Boolean).slice(0, 5);
+      return options.length ? [{ type, options }] : [];
+    }
+    if (type === "sources") {
+      const items = (Array.isArray(item?.items) ? item.items : []).flatMap((source) => {
+        try {
+          const url = new URL(String(source?.url || ""));
+          if (!["http:", "https:"].includes(url.protocol)) return [];
+          return [{
+            title: clean(source?.title, 160),
+            url: url.toString().slice(0, 1000),
+          }];
+        } catch {
+          return [];
+        }
+      }).slice(0, 6);
+      return items.length ? [{ type, items }] : [];
+    }
+    return [];
+  }).slice(0, 8);
 }
 
 function safeId(value, prefix) {
@@ -44,8 +94,18 @@ export function normalizeCacheQuestion(question) {
 export function isMimoCacheEligible(question, { historyLength = 1, summary = "", attachments = [], context = {} } = {}) {
   const text = normalizeCacheQuestion(question);
   if (!text || text.length < 4) return false;
+  // Mutating requests must always reach live tools. Never answer a cancellation
+  // request from the semantic/lexical answer cache.
+  if (/(?:(?:الغ|الغي|الغاء|إلغاء|ابطل|cancel).*(?:طلب|order)|(?:طلب|order).*(?:الغ|الغي|الغاء|إلغاء|ابطل|cancel))/iu.test(text)) {
+    return false;
+  }
   if (historyLength > 2 || String(summary || "").trim() || attachments.length) return false;
   if (Number(context?.cart?.items) > 0) return false;
+  // First-person identity and location statements belong only to the current
+  // conversation. They must never become reusable knowledge or review gaps.
+  if (/(?:اسمي|اني\s+(?:ساكن|من)|انا\s+(?:ساكن|من)|عمري|رقمي|عنواني|موقعي|بريدي|my\s+(?:name|address|phone|location|email)\s+is)/iu.test(text)) {
+    return false;
+  }
   // Anything whose answer may change or expose account state must go through
   // Mimo's live application tools instead of a saved answer.
   return !/(طلب|طلبي|طلبات|سله|سلة|عربه|عربة|سعر|اسعار|خصم|عرض|عروض|متجر|مطعم|صيدلي|دلفري|توصيل|سائق|تكسي|تاكسي|رحله|رحلة|رصيد|حسابي|عنوان|موقع|شكوى|دعم|متوفر|مفتوح|الان|اليوم|order|cart|price|offer|store|restaurant|delivery|driver|taxi|trip|balance|account|address|location|support|available|open now|today)/iu.test(text);
@@ -67,6 +127,20 @@ function cosine(a, b) {
   return aa > 0 && bb > 0 ? dot / Math.sqrt(aa * bb) : 0;
 }
 
+const MIMO_SOURCE_TRUST = Object.freeze({
+  admin_reviewed: 1,
+  curated_foundation: 1,
+  app_database: 0.95,
+  web_grounded: 0.9,
+  learned_knowledge: 0.85,
+  learned_cache: 0.75,
+  model_reasoning: 0.45,
+});
+
+export function mimoSourceTrust(sourceKind) {
+  return MIMO_SOURCE_TRUST[String(sourceKind || "")] ?? 0.4;
+}
+
 function lexicalMetrics(queryWords, rowWords) {
   const query = new Set(queryWords || []);
   const row = new Set(rowWords || []);
@@ -80,13 +154,25 @@ function lexicalMetrics(queryWords, rowWords) {
   };
 }
 
-export function rankMimoCachedRows(rows, { queryWords, actorRef, embedding = null } = {}) {
+export function rankMimoCachedRows(rows, {
+  queryWords,
+  queryConcepts = [],
+  queryIntent = null,
+  queryPolarity = null,
+  actorRef,
+  embedding = null,
+} = {}) {
   let best = null;
   for (const row of rows || []) {
     // SQL already applies this scope. Keep the check here as defense in depth
     // so a future query change cannot leak a personalized cached answer.
     if (row?.actor_ref != null && String(row.actor_ref).trim() !== String(actorRef || "").trim()) continue;
+    if (!mimoIntentCompatible(queryIntent, row?.intent)) continue;
+    const rowPolarity = row?.learning_metadata?.polarity ||
+      mimoQuestionPolarity(row?.canonical_question || row?.question_redacted || "");
+    if (queryPolarity && rowPolarity !== queryPolarity) continue;
     const lexical = lexicalMetrics(queryWords, row?.keywords);
+    const conceptual = lexicalMetrics(queryConcepts, row?.concepts);
     const storedEmbedding = Array.isArray(row?.embedding) ? row.embedding : null;
     const semantic = embedding?.vector && (!row?.embedding_model || row.embedding_model === embedding.model)
       ? cosine(embedding.vector, storedEmbedding)
@@ -95,14 +181,23 @@ export function rankMimoCachedRows(rows, { queryWords, actorRef, embedding = nul
       lexical.jaccard,
       lexical.hits >= 2 ? lexical.containment * 0.88 : 0
     );
-    const score = Math.max(semantic, lexicalScore, semantic * 0.82 + lexical.jaccard * 0.18);
-    if (!best || score > best.score) best = { row, score, semantic, ...lexical };
+    const conceptScore = conceptual.hits >= 2
+      ? Math.max(conceptual.jaccard, conceptual.containment * 0.86)
+      : 0;
+    const feedbackTotal = Number(row?.feedback_up || 0) + Number(row?.feedback_down || 0);
+    const feedbackQuality = feedbackTotal > 0 ? Number(row?.feedback_up || 0) / feedbackTotal : 0.8;
+    const confidence = Math.max(0, Math.min(1, Number(row?.confidence ?? 0.9)));
+    const sourceTrust = mimoSourceTrust(row?.source_kind);
+    const rawScore = Math.max(semantic, lexicalScore, conceptScore, semantic * 0.78 + conceptScore * 0.22);
+    const score = rawScore * (0.72 + confidence * 0.12 + feedbackQuality * 0.06 + sourceTrust * 0.1);
+    if (!best || score > best.score) best = { row, score, semantic, conceptScore, ...lexical };
   }
   if (!best) return null;
   const strongSemantic = best.semantic >= 0.92;
   const strongLexical = best.hits >= 2 && best.containment >= 0.8 && best.jaccard >= 0.5;
-  if (!strongSemantic && !strongLexical) return null;
-  return { ...best.row, match: strongSemantic ? "semantic" : "keywords", score: best.score };
+  const strongConcept = best.conceptScore >= 0.72;
+  if (!strongSemantic && !strongLexical && !strongConcept) return null;
+  return { ...best.row, match: strongSemantic ? "semantic" : strongConcept ? "concepts" : "keywords", score: best.score };
 }
 
 async function touchCache(id) {
@@ -124,7 +219,17 @@ export async function findMimoCachedAnswer({ question, userId, lang = "ar", embe
        AND status = 'active'
        AND (expires_at IS NULL OR expires_at > NOW())
        AND (actor_ref IS NULL OR actor_ref = $3)
-     ORDER BY (actor_ref IS NOT NULL) DESC, confidence DESC, updated_at DESC
+     ORDER BY
+       CASE source_kind
+         WHEN 'admin_reviewed' THEN 100
+         WHEN 'curated_foundation' THEN 100
+         WHEN 'app_database' THEN 95
+         WHEN 'web_grounded' THEN 90
+         WHEN 'learned_knowledge' THEN 85
+         WHEN 'learned_cache' THEN 75
+         ELSE 40
+       END DESC,
+       (actor_ref IS NOT NULL) DESC, confidence DESC, updated_at DESC
      LIMIT 1`,
     [hash, lang, actorRef]
   );
@@ -138,18 +243,29 @@ export async function findMimoCachedAnswer({ question, userId, lang = "ar", embe
   }
 
   const queryWords = keywords(normalized);
+  const canonical = canonicalizeMimoQuestion(question);
+  const queryConcepts = keywords(canonical);
+  const queryIntent = classifyMimoIntent(question).intent;
+  const queryPolarity = mimoQuestionPolarity(question);
   const result = await mq(
     `SELECT * FROM mimo_ai.answer_cache
      WHERE lang = $1 AND status = 'active'
        AND (expires_at IS NULL OR expires_at > NOW())
        AND (actor_ref IS NULL OR actor_ref = $2)
-       AND (keywords && $3::text[] OR embedding IS NOT NULL)
+       AND (keywords && $3::text[] OR concepts && $4::text[] OR embedding IS NOT NULL)
      ORDER BY hits DESC, updated_at DESC
      LIMIT 180`,
-    [lang, actorRef, queryWords]
+    [lang, actorRef, queryWords, queryConcepts]
   );
 
-  const best = rankMimoCachedRows(result.rows, { queryWords, actorRef, embedding });
+  const best = rankMimoCachedRows(result.rows, {
+    queryWords,
+    queryConcepts,
+    queryIntent,
+    queryPolarity,
+    actorRef,
+    embedding,
+  });
   if (!best) return null;
   void touchCache(best.id).catch(() => {});
   return best;
@@ -213,8 +329,9 @@ export async function finishMimoTurn({
   cache = false,
   cacheScope = "user",
   embedding = null,
-  ttlDays = 30,
+  ttlDays = null,
   metadata = {},
+  learning = null,
 }) {
   await ensureMimoStore();
   const actorRef = turn?.actorRef || mimoActorRef(userId);
@@ -224,9 +341,7 @@ export async function finishMimoTurn({
   if (!cleanAnswer) return;
   const normalized = normalizeCacheQuestion(question);
   const qHash = sha256(`${lang}:${normalized}`);
-  const safeUi = (Array.isArray(ui) ? ui : []).filter((item) =>
-    ["open_section", "replies", "mood"].includes(String(item?.type || ""))
-  ).slice(0, 8);
+  const safeUi = sanitizeMimoCacheUi(ui);
   const client = await mimoPool.connect();
   try {
     await client.query("BEGIN");
@@ -251,6 +366,26 @@ export async function finishMimoTurn({
       );
     }
     if (cache && normalized) {
+      const learned = learning || analyzeMimoLearning({
+        question,
+        answer: cleanAnswer,
+        lang,
+        source,
+        tools: Array.isArray(metadata?.tools) ? metadata.tools : [],
+      });
+      if (learned.reusable !== true) {
+        await client.query("COMMIT");
+        return;
+      }
+      const effectiveTtlDays = mimoLearningTtlDays(learned, {
+        fallback: 14,
+        maximum: ttlDays,
+      });
+      if (effectiveTtlDays <= 0) {
+        await client.query("COMMIT");
+        return;
+      }
+      const storedLearning = { ...learned, cacheTtlDays: effectiveTtlDays };
       const scopedActor = cacheScope === "global" ? null : actorRef;
       const params = [
         scopedActor,
@@ -265,7 +400,15 @@ export async function finishMimoTurn({
         clean(model, 120) || null,
         embedding?.vector ? JSON.stringify(embedding.vector) : null,
         embedding?.model || null,
-        Math.max(1, Math.min(365, Number(ttlDays) || 30)),
+        effectiveTtlDays,
+        learned.canonicalQuestion,
+        learned.intent,
+        learned.concepts,
+        JSON.stringify(learned.answerParts),
+        learned.rationale,
+        learned.sourceKind,
+        Number(learned.confidence) || 0.9,
+        JSON.stringify(storedLearning),
       ];
       const conflict = scopedActor == null
         ? "(question_hash, lang) WHERE actor_ref IS NULL"
@@ -273,8 +416,11 @@ export async function finishMimoTurn({
       await client.query(
         `INSERT INTO mimo_ai.answer_cache
            (actor_ref, lang, question_redacted, normalized_question, question_hash, keywords,
-            answer_redacted, ui, provider, model, embedding, embedding_model, expires_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11::jsonb,$12,NOW() + ($13::int * INTERVAL '1 day'))
+            answer_redacted, ui, provider, model, embedding, embedding_model, expires_at,
+            canonical_question, intent, concepts, answer_parts, rationale, source_kind,
+            confidence, learning_metadata)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11::jsonb,$12,NOW() + ($13::int * INTERVAL '1 day'),
+                 $14,$15,$16,$17::jsonb,$18,$19,$20,$21::jsonb)
          ON CONFLICT ${conflict} DO UPDATE SET
            answer_redacted = EXCLUDED.answer_redacted,
            ui = EXCLUDED.ui,
@@ -282,9 +428,36 @@ export async function finishMimoTurn({
            model = EXCLUDED.model,
            embedding = COALESCE(EXCLUDED.embedding, mimo_ai.answer_cache.embedding),
            embedding_model = COALESCE(EXCLUDED.embedding_model, mimo_ai.answer_cache.embedding_model),
+           canonical_question = EXCLUDED.canonical_question,
+           intent = EXCLUDED.intent,
+           concepts = EXCLUDED.concepts,
+           answer_parts = EXCLUDED.answer_parts,
+           rationale = EXCLUDED.rationale,
+           source_kind = EXCLUDED.source_kind,
+           confidence = EXCLUDED.confidence,
+           learning_metadata = EXCLUDED.learning_metadata,
            status = 'active',
            expires_at = EXCLUDED.expires_at,
-           updated_at = NOW()`,
+           updated_at = NOW()
+         WHERE
+           CASE EXCLUDED.source_kind
+             WHEN 'admin_reviewed' THEN 100
+             WHEN 'curated_foundation' THEN 100
+             WHEN 'app_database' THEN 90
+             WHEN 'web_grounded' THEN 85
+             WHEN 'learned_knowledge' THEN 80
+             WHEN 'learned_cache' THEN 70
+             ELSE 40
+           END >=
+           CASE mimo_ai.answer_cache.source_kind
+             WHEN 'admin_reviewed' THEN 100
+             WHEN 'curated_foundation' THEN 100
+             WHEN 'app_database' THEN 90
+             WHEN 'web_grounded' THEN 85
+             WHEN 'learned_knowledge' THEN 80
+             WHEN 'learned_cache' THEN 70
+             ELSE 0
+           END`,
         params
       );
     }
@@ -328,17 +501,64 @@ export async function recordMimoProviderEvent(event) {
   ]);
 }
 
-export async function rateMimoCachedAnswer({ userId, question, rating }) {
-  await ensureMimoStore();
+export async function rateMimoCachedAnswer(
+  { userId, question, rating, cacheId = null, reason = null },
+  { query = mq, ensure = ensureMimoStore, actorRefFor = mimoActorRef } = {}
+) {
+  await ensure();
   const normalized = normalizeCacheQuestion(question);
-  if (!normalized) return;
-  const actorRef = mimoActorRef(userId);
+  const numericCacheId = Number(cacheId);
+  if (!normalized && (!Number.isSafeInteger(numericCacheId) || numericCacheId <= 0)) return false;
+  const actorRef = actorRefFor(userId);
   const up = rating === "up";
-  await mq(
+  const allowedReasons = new Set(["incorrect", "misunderstood", "outdated", "unclear", "not_completed"]);
+  const normalizedReason = rating === "down" && allowedReasons.has(String(reason || ""))
+    ? String(reason)
+    : null;
+  const severe = ["incorrect", "outdated"].includes(normalizedReason);
+  const increments = [up ? 1 : 0, up ? 0 : 1];
+  if (Number.isSafeInteger(numericCacheId) && numericCacheId > 0) {
+    const result = await query(
+      `UPDATE mimo_ai.answer_cache SET
+         feedback_up = feedback_up + $3,
+         feedback_down = feedback_down + $4,
+         feedback_reasons = CASE
+           WHEN $6::text IS NULL THEN feedback_reasons
+           ELSE jsonb_set(
+             feedback_reasons,
+             ARRAY[$6::text],
+             to_jsonb(COALESCE((feedback_reasons ->> $6::text)::int, 0) + 1),
+             true
+           )
+         END,
+         status = CASE
+           WHEN $5::boolean AND actor_ref IS NOT NULL THEN 'review'
+           WHEN $5::boolean AND feedback_down + $4 >= 2 THEN 'review'
+           WHEN feedback_down + $4 >= 3 AND feedback_down + $4 > (feedback_up + $3) * 2 THEN 'review'
+           ELSE status
+         END,
+         updated_at = NOW()
+       WHERE id = $1 AND (actor_ref IS NULL OR actor_ref = $2)`,
+      [numericCacheId, actorRef, ...increments, severe, normalizedReason]
+    );
+    return Number(result.rowCount || 0) > 0;
+  }
+  const result = await query(
     `UPDATE mimo_ai.answer_cache SET
        feedback_up = feedback_up + $3,
        feedback_down = feedback_down + $4,
+       feedback_reasons = CASE
+         WHEN $6::text IS NULL THEN feedback_reasons
+         ELSE jsonb_set(
+           feedback_reasons,
+           ARRAY[$6::text],
+           to_jsonb(COALESCE((feedback_reasons ->> $6::text)::int, 0) + 1),
+           true
+         )
+       END,
        status = CASE
+         WHEN $5::boolean AND actor_ref IS NOT NULL THEN 'review'
+         WHEN $5::boolean AND feedback_down + $4 >= 2 THEN 'review'
          WHEN feedback_down + $4 >= 3 AND feedback_down + $4 > (feedback_up + $3) * 2 THEN 'review'
          ELSE status
        END,
@@ -348,8 +568,186 @@ export async function rateMimoCachedAnswer({ userId, question, rating }) {
        WHERE normalized_question = $1 AND (actor_ref IS NULL OR actor_ref = $2)
        ORDER BY (actor_ref IS NOT NULL) DESC, updated_at DESC LIMIT 1
      )`,
-    [normalized, actorRef, up ? 1 : 0, up ? 0 : 1]
+    [normalized, actorRef, ...increments, severe, normalizedReason]
   );
+  return Number(result.rowCount || 0) > 0;
+}
+
+export async function recordMimoKnowledgeGap(
+  {
+    question,
+    lang = "ar",
+    errorCode = null,
+    candidateAnswer = null,
+    candidateSource = null,
+    resolved = false,
+  },
+  { query = mq, ensure = ensureMimoStore } = {}
+) {
+  await ensure();
+  const redactedQuestion = redactMimoText(question);
+  const normalized = normalizeCacheQuestion(redactedQuestion);
+  if (!normalized || normalized.length < 4) return null;
+  const analysis = analyzeMimoLearning({
+    question: redactedQuestion,
+    answer: candidateAnswer || "لا يوجد جواب بعد",
+    lang,
+    source: candidateSource || "knowledge_gap",
+  });
+  // Iraqi paraphrases such as "شنو...؟" and formal "ما هي...؟" should
+  // increase one gap counter instead of creating parallel review work.
+  const canonicalGapQuestion = analysis.canonicalQuestion || normalized;
+  const gapConcepts = keywords(canonicalGapQuestion).slice(0, 24).sort();
+  const polarity = /(?:^|\s)(?:لا|ليس|مو|غير|بدون)(?:\s|$)/u.test(canonicalGapQuestion)
+    ? "negative"
+    : "positive";
+  const gapFingerprint = `${analysis.intent}:${polarity}:${gapConcepts.join("|") || canonicalGapQuestion}`;
+  const answer = candidateAnswer ? redactMimoText(candidateAnswer) : null;
+  const status = resolved ? "resolved" : answer ? "candidate" : "open";
+  const result = await query(
+    `INSERT INTO mimo_ai.knowledge_gap
+       (lang, question_redacted, normalized_question, question_hash, intent,
+        concepts, status, candidate_answer, candidate_source, last_error, resolved_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,
+             CASE WHEN $7 = 'resolved' THEN NOW() ELSE NULL END)
+     ON CONFLICT (question_hash, lang) DO UPDATE SET
+       occurrences = mimo_ai.knowledge_gap.occurrences + 1,
+       question_redacted = EXCLUDED.question_redacted,
+       intent = EXCLUDED.intent,
+       concepts = EXCLUDED.concepts,
+       status = CASE
+         WHEN mimo_ai.knowledge_gap.status = 'ignored' THEN 'ignored'
+         WHEN EXCLUDED.status = 'resolved' THEN 'resolved'
+         WHEN mimo_ai.knowledge_gap.status = 'resolved' THEN 'resolved'
+         WHEN EXCLUDED.status = 'candidate' THEN 'candidate'
+         ELSE mimo_ai.knowledge_gap.status
+       END,
+       candidate_answer = CASE
+         WHEN mimo_ai.knowledge_gap.status = 'resolved' AND EXCLUDED.status <> 'resolved'
+           THEN mimo_ai.knowledge_gap.candidate_answer
+         ELSE COALESCE(EXCLUDED.candidate_answer, mimo_ai.knowledge_gap.candidate_answer)
+       END,
+       candidate_source = CASE
+         WHEN mimo_ai.knowledge_gap.status = 'resolved' AND EXCLUDED.status <> 'resolved'
+           THEN mimo_ai.knowledge_gap.candidate_source
+         ELSE COALESCE(EXCLUDED.candidate_source, mimo_ai.knowledge_gap.candidate_source)
+       END,
+       last_error = COALESCE(EXCLUDED.last_error, mimo_ai.knowledge_gap.last_error),
+       last_seen_at = NOW(),
+       resolved_at = CASE
+         WHEN EXCLUDED.status = 'resolved' THEN NOW()
+         ELSE mimo_ai.knowledge_gap.resolved_at
+       END,
+       updated_at = NOW()
+     RETURNING id, status, occurrences`,
+    [lang, redactedQuestion, normalized, sha256(`${lang}:${gapFingerprint}`), analysis.intent,
+      gapConcepts, status, answer, clean(candidateSource, 32) || null,
+      clean(errorCode, 160) || null]
+  );
+  return result.rows[0] || null;
+}
+
+const KNOWLEDGE_GAP_STATUSES = new Set(["open", "candidate", "resolved", "ignored"]);
+
+export async function listMimoKnowledgeGaps(
+  { status = null, search = null, limit = 50, offset = 0 } = {},
+  { query = mq, ensure = ensureMimoStore } = {}
+) {
+  await ensure();
+  const normalizedStatus = KNOWLEDGE_GAP_STATUSES.has(status) ? status : null;
+  const term = clean(search, 100) || null;
+  const result = await query(
+    `SELECT id, lang, question_redacted AS question, intent, concepts, occurrences,
+            status, candidate_answer, candidate_source, last_error,
+            first_seen_at, last_seen_at, resolved_at, updated_at
+     FROM mimo_ai.knowledge_gap
+     WHERE ($1::text IS NULL OR status = $1)
+       AND ($2::text IS NULL OR question_redacted ILIKE '%' || $2 || '%'
+                            OR candidate_answer ILIKE '%' || $2 || '%'
+                            OR $2 = ANY(concepts))
+     ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'candidate' THEN 1 ELSE 2 END,
+              occurrences DESC, last_seen_at DESC
+     LIMIT $3 OFFSET $4`,
+    [normalizedStatus, term, clampListNumber(limit, 1, 100, 50), clampListNumber(offset, 0, 100_000, 0)]
+  );
+  return result.rows;
+}
+
+export async function reviewMimoKnowledgeGap(
+  id,
+  { status, answer = null } = {},
+  { query = null, ensure = ensureMimoStore, transaction = withMimoTransaction } = {}
+) {
+  await ensure();
+  const numericId = Number(id);
+  if (!Number.isSafeInteger(numericId) || numericId <= 0) throw new TypeError("INVALID_MIMO_GAP_ID");
+  if (!KNOWLEDGE_GAP_STATUSES.has(status)) throw new TypeError("INVALID_MIMO_GAP_STATUS");
+  const safeAnswer = answer == null ? null : redactMimoText(answer);
+  if (status === "resolved" && (!safeAnswer || safeAnswer.length < 2)) {
+    throw new TypeError("INVALID_MIMO_GAP_ANSWER");
+  }
+  const execute = async (runQuery) => {
+  const current = await runQuery(
+    `SELECT id, lang, question_redacted, normalized_question, question_hash,
+            candidate_answer, status
+     FROM mimo_ai.knowledge_gap WHERE id = $1 LIMIT 1`,
+    [numericId]
+  );
+  const row = current.rows[0];
+  if (!row) return null;
+  const finalAnswer = safeAnswer || row.candidate_answer || null;
+  if (status === "resolved") {
+    const learning = analyzeMimoLearning({
+      question: row.question_redacted,
+      answer: finalAnswer,
+      lang: row.lang,
+      source: "admin_reviewed",
+    });
+    learning.sourceKind = "admin_reviewed";
+    learning.rationale = "راجع الأدمن هذه الإجابة واعتمد محتواها";
+    learning.confidence = 0.99;
+    learning.reusable = true;
+    learning.globallyShareable = true;
+    await runQuery(
+      `INSERT INTO mimo_ai.answer_cache
+         (actor_ref, lang, question_redacted, normalized_question, question_hash,
+          keywords, answer_redacted, ui, expires_at, canonical_question, intent,
+          concepts, answer_parts, rationale, source_kind, confidence, learning_metadata, status)
+       VALUES (NULL,$1,$2,$3,$4,$5,$6,'[]'::jsonb,NOW() + INTERVAL '365 days',$7,$8,$9,$10::jsonb,$11,
+               'admin_reviewed',0.9900,$12::jsonb,'active')
+       ON CONFLICT (question_hash, lang) WHERE actor_ref IS NULL DO UPDATE SET
+         answer_redacted = EXCLUDED.answer_redacted,
+         canonical_question = EXCLUDED.canonical_question,
+         intent = EXCLUDED.intent,
+         concepts = EXCLUDED.concepts,
+         answer_parts = EXCLUDED.answer_parts,
+         rationale = EXCLUDED.rationale,
+         source_kind = 'admin_reviewed', confidence = 0.9900,
+         learning_metadata = EXCLUDED.learning_metadata, status = 'active',
+         expires_at = EXCLUDED.expires_at, updated_at = NOW()`,
+      [row.lang, row.question_redacted, row.normalized_question,
+        sha256(`${row.lang}:${row.normalized_question}`),
+        keywords(row.normalized_question), finalAnswer, learning.canonicalQuestion,
+        learning.intent, learning.concepts, JSON.stringify(learning.answerParts),
+        learning.rationale, JSON.stringify(learning)]
+    );
+  }
+  const updated = await runQuery(
+    `UPDATE mimo_ai.knowledge_gap SET
+       status = $2,
+       candidate_answer = COALESCE($3, candidate_answer),
+       candidate_source = CASE WHEN $2 = 'resolved' THEN 'admin_reviewed' ELSE candidate_source END,
+       resolved_at = CASE WHEN $2 = 'resolved' THEN NOW() ELSE NULL END,
+       updated_at = NOW()
+     WHERE id = $1
+     RETURNING id, lang, question_redacted AS question, intent, concepts, occurrences,
+               status, candidate_answer, candidate_source, last_error,
+               first_seen_at, last_seen_at, resolved_at, updated_at`,
+    [numericId, status, safeAnswer]
+  );
+  return updated.rows[0] || null;
+  };
+  return query ? execute(query) : transaction(execute);
 }
 
 /**
@@ -417,6 +815,9 @@ export async function mimoProviderHealthRows() {
          (SELECT COUNT(*) FROM mimo_ai.conversation) AS conversations,
          (SELECT COUNT(*) FROM mimo_ai.message) AS messages,
          (SELECT COUNT(*) FROM mimo_ai.answer_cache WHERE status = 'active') AS cached_answers,
+         (SELECT COUNT(*) FROM mimo_ai.answer_cache WHERE source_kind = 'curated_foundation' AND status = 'active') AS foundation_answers,
+         (SELECT COUNT(*) FROM mimo_ai.answer_cache WHERE status = 'review') AS answers_needing_review,
+         (SELECT COUNT(*) FROM mimo_ai.knowledge_gap WHERE status IN ('open','candidate')) AS knowledge_gaps,
          (SELECT COALESCE(SUM(hits), 0) FROM mimo_ai.answer_cache) AS cache_hits`
     ),
   ]);
@@ -425,5 +826,109 @@ export async function mimoProviderHealthRows() {
     providers: result.rows,
     stats: stats.rows[0] || {},
   };
+}
+
+const ANSWER_STATUSES = new Set(["active", "review", "rejected"]);
+
+export async function listMimoAnswerMemory(
+  { status = null, sourceKind = null, search = null, limit = 50, offset = 0 } = {},
+  { query = mq, ensure = ensureMimoStore } = {}
+) {
+  await ensure();
+  const normalizedStatus = ANSWER_STATUSES.has(status) ? status : null;
+  const source = clean(sourceKind, 32) || null;
+  const term = clean(search, 100) || null;
+  const result = await query(
+    `SELECT id, lang, question_redacted AS question, answer_redacted AS answer,
+            intent, concepts, answer_parts, rationale, source_kind, confidence,
+            status, hits, feedback_up, feedback_down, feedback_reasons,
+            expires_at, created_at, updated_at,
+            learning_metadata->'evidence' AS evidence,
+            learning_metadata->>'evidenceCheckedAt' AS evidence_checked_at,
+            learning_metadata->>'evidenceVerified' AS evidence_verified,
+            learning_metadata->'qualityFlags' AS quality_flags,
+            learning_metadata->'answerStructure' AS answer_structure,
+            CASE WHEN actor_ref IS NULL THEN 'global' ELSE 'user' END AS scope
+     FROM mimo_ai.answer_cache
+     WHERE ($1::text IS NULL OR status = $1)
+       AND ($2::text IS NULL OR source_kind = $2)
+       AND ($3::text IS NULL OR question_redacted ILIKE '%' || $3 || '%'
+                            OR answer_redacted ILIKE '%' || $3 || '%'
+                            OR $3 = ANY(concepts))
+       AND (actor_ref IS NULL OR status = 'review')
+     ORDER BY CASE status WHEN 'review' THEN 0 WHEN 'active' THEN 1 ELSE 2 END,
+              feedback_down DESC, updated_at DESC
+     LIMIT $4 OFFSET $5`,
+    [normalizedStatus, source, term, clampListNumber(limit, 1, 100, 50), clampListNumber(offset, 0, 100_000, 0)]
+  );
+  return result.rows;
+}
+
+function clampListNumber(value, min, max, fallback) {
+  return Math.max(min, Math.min(max, Number(value) || fallback));
+}
+
+export async function reviewMimoAnswerMemory(
+  id,
+  { status = null, answer = null } = {},
+  { query = mq, ensure = ensureMimoStore } = {}
+) {
+  await ensure();
+  const numericId = Number(id);
+  if (!Number.isSafeInteger(numericId) || numericId <= 0) throw new TypeError("INVALID_MIMO_ANSWER_ID");
+  if (status != null && !ANSWER_STATUSES.has(status)) throw new TypeError("INVALID_MIMO_ANSWER_STATUS");
+  const nextAnswer = answer == null ? null : clean(answer, 8_000);
+  if (answer != null && nextAnswer.length < 2) throw new TypeError("INVALID_MIMO_ANSWER");
+  const current = await query(
+    `SELECT id, lang, question_redacted, answer_redacted, status
+     FROM mimo_ai.answer_cache WHERE id = $1 LIMIT 1`,
+    [numericId]
+  );
+  const row = current.rows[0];
+  if (!row) return null;
+  const finalAnswer = nextAnswer || row.answer_redacted;
+  const learning = analyzeMimoLearning({
+    question: row.question_redacted,
+    answer: finalAnswer,
+    lang: row.lang,
+    source: "admin_reviewed",
+  });
+  learning.sourceKind = "admin_reviewed";
+  learning.rationale = "راجع الأدمن هذه الإجابة واعتمد محتواها";
+  learning.confidence = 0.99;
+  learning.reusable = (status || row.status) !== "rejected";
+  learning.globallyShareable = learning.reusable;
+  const updated = await query(
+    `UPDATE mimo_ai.answer_cache SET
+       answer_redacted = $2,
+       status = COALESCE($3, status),
+       canonical_question = $4,
+       intent = $5,
+       concepts = $6,
+       answer_parts = $7::jsonb,
+       rationale = $8,
+       source_kind = 'admin_reviewed',
+       confidence = 0.9900,
+       learning_metadata = $9::jsonb,
+       updated_at = NOW()
+     WHERE id = $1
+     RETURNING id, question_redacted AS question, answer_redacted AS answer,
+               status, intent, concepts, rationale, source_kind, confidence, updated_at`,
+    [numericId, finalAnswer, status, learning.canonicalQuestion, learning.intent,
+      learning.concepts, JSON.stringify(learning.answerParts), learning.rationale,
+      JSON.stringify(learning)]
+  );
+  return updated.rows[0] || null;
+}
+
+export async function deleteMimoAnswerMemory(
+  id,
+  { query = mq, ensure = ensureMimoStore } = {}
+) {
+  await ensure();
+  const numericId = Number(id);
+  if (!Number.isSafeInteger(numericId) || numericId <= 0) return false;
+  const result = await query("DELETE FROM mimo_ai.answer_cache WHERE id = $1", [numericId]);
+  return Number(result.rowCount || 0) > 0;
 }
 

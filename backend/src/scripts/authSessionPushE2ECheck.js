@@ -18,8 +18,9 @@ import {
   assertStatus,
   readId,
 } from "./e2eTestUtils.js";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 const BISMAYAH_TEST_LOCATION = { latitude: 33.19302, longitude: 44.62071 };
 
 function parseArgs() {
@@ -458,6 +459,7 @@ async function verifyActorSessionLifecycle(baseUrl, actor, label) {
 
 async function main() {
   const cfg = parseArgs();
+  cfg.baseUrl = assertSafeE2EBaseUrl(cfg.baseUrl, { scriptName: "auth-session-push-e2e" });
   console.log(`[auth-session-push] baseUrl=${cfg.baseUrl}`);
   console.log(`[auth-session-push] runTag=${cfg.runTag}`);
   assertSafeE2EDatabaseTarget({

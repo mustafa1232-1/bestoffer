@@ -45,7 +45,9 @@ class OrderItemModel {
     final selectedVariantRaw =
         j['selected_variant_json'] ?? j['selectedVariant'];
     final displaySnapshotRaw =
-        j['display_snapshot_json'] ?? j['displaySnapshotJson'] ?? j['displaySnapshot'];
+        j['display_snapshot_json'] ??
+        j['displaySnapshotJson'] ??
+        j['displaySnapshot'];
     final selectedVariantSelections = _asMapList(
       j['selected_variant_options_json'] ??
           j['selectedVariantOptions'] ??
@@ -90,14 +92,17 @@ class OrderItemModel {
 
   String get variantSelectionsLabel {
     if (selectedVariantSelections.isEmpty) return '';
-    return selectedVariantSelections.map((entry) {
-      final group = '${entry['groupLabel'] ?? entry['groupCode'] ?? ''}'.trim();
-      final option =
-          '${entry['optionLabel'] ?? entry['optionCode'] ?? ''}'.trim();
-      if (group.isEmpty) return option;
-      if (option.isEmpty) return group;
-      return '$group: $option';
-    }).join(' • ');
+    return selectedVariantSelections
+        .map((entry) {
+          final group = '${entry['groupLabel'] ?? entry['groupCode'] ?? ''}'
+              .trim();
+          final option = '${entry['optionLabel'] ?? entry['optionCode'] ?? ''}'
+              .trim();
+          if (group.isEmpty) return option;
+          if (option.isEmpty) return group;
+          return '$group: $option';
+        })
+        .join(' • ');
   }
 }
 

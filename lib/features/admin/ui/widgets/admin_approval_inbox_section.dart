@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../models/admin_approval_inbox_item_model.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class AdminApprovalInboxSection extends StatelessWidget {
   final bool saving;
@@ -152,7 +154,7 @@ class _ApprovalInboxCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.035),
+        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.035),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: accent.withValues(alpha: 0.35)),
       ),

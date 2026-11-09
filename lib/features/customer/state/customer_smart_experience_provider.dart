@@ -64,8 +64,7 @@ class CustomerSmartExperienceSnapshot {
     required this.rideHistory,
   });
 
-  Map<String, dynamic> get orderProfile =>
-      _readMap(insights['orderProfile']);
+  Map<String, dynamic> get orderProfile => _readMap(insights['orderProfile']);
 
   Map<String, dynamic> get behaviorProfile =>
       _readMap(insights['behaviorProfile']);
@@ -75,27 +74,20 @@ class CustomerSmartExperienceSnapshot {
 
   Map<String, dynamic> get persona => _readMap(behaviorProfile['persona']);
 
-  Map<String, dynamic>? get homePlace => _placeByTypes(const [
-    'home',
-    'house',
-    'منزل',
-    'بيت',
-  ]);
+  Map<String, dynamic>? get homePlace =>
+      _placeByTypes(const ['home', 'house', 'منزل', 'بيت']);
 
-  Map<String, dynamic>? get workPlace => _placeByTypes(const [
-    'work',
-    'office',
-    'عمل',
-    'مكتب',
-  ]);
+  Map<String, dynamic>? get workPlace =>
+      _placeByTypes(const ['work', 'office', 'عمل', 'مكتب']);
 
   Map<String, dynamic>? get lastRide =>
       rideHistory.isEmpty ? null : rideHistory.first;
 
   int get ordersCount => _toInt(orderProfile['ordersCount']);
 
-  int get favoritesCount =>
-      _toInt(favoritesSummary['favoritesCount'] ?? favoritesSummary['favorites_count']);
+  int get favoritesCount => _toInt(
+    favoritesSummary['favoritesCount'] ?? favoritesSummary['favorites_count'],
+  );
 
   List<String> get likelyInterests {
     final raw = persona['likelyInterests'];
@@ -161,11 +153,16 @@ class CustomerSmartExperienceSnapshot {
   }
 
   Map<String, dynamic>? _placeByTypes(List<String> aliases) {
-    final normalizedAliases = aliases.map((entry) => entry.toLowerCase()).toSet();
+    final normalizedAliases = aliases
+        .map((entry) => entry.toLowerCase())
+        .toSet();
     for (final place in savedPlaces) {
-      final type = '${place['placeType'] ?? place['type'] ?? ''}'.trim().toLowerCase();
+      final type = '${place['placeType'] ?? place['type'] ?? ''}'
+          .trim()
+          .toLowerCase();
       final label = '${place['label'] ?? ''}'.trim().toLowerCase();
-      if (normalizedAliases.contains(type) || normalizedAliases.contains(label)) {
+      if (normalizedAliases.contains(type) ||
+          normalizedAliases.contains(label)) {
         return place;
       }
     }

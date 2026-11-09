@@ -1005,18 +1005,6 @@ export async function claimInfluencerReferral({
       throw referralError("REFERRAL_NEW_CUSTOMERS_ONLY");
     }
 
-    const existingDeviceResult = await client.query(
-      `SELECT user_id, influencer_id
-       FROM influencer_referral_attribution
-       WHERE device_fingerprint = $1
-       LIMIT 1
-       FOR UPDATE`,
-      [String(deviceFingerprint).trim()],
-    );
-    if (existingDeviceResult.rows[0]) {
-      throw referralError("REFERRAL_DEVICE_ALREADY_ATTRIBUTED");
-    }
-
     let inserted;
     try {
       const insertedResult = await client.query(
@@ -1034,12 +1022,6 @@ export async function claimInfluencerReferral({
       inserted = insertedResult.rows[0];
     } catch (error) {
       if (String(error?.code || "") === "23505") {
-        if (
-          String(error?.constraint || "") ===
-          "influencer_referral_attribution_device_unique"
-        ) {
-          throw referralError("REFERRAL_DEVICE_ALREADY_ATTRIBUTED");
-        }
         throw referralError("REFERRAL_ATTRIBUTION_LOCKED");
       }
       throw error;

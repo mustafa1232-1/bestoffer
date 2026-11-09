@@ -102,8 +102,9 @@ class _CompanyInventoryScreenState extends State<CompanyInventoryScreen> {
                     ),
                     const SizedBox(height: 18),
                     GridView.count(
-                      crossAxisCount:
-                          MediaQuery.of(context).size.width >= 1100 ? 4 : 2,
+                      crossAxisCount: MediaQuery.of(context).size.width >= 1100
+                          ? 4
+                          : 2,
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       mainAxisSpacing: 12,
@@ -152,7 +153,8 @@ class _CompanyInventoryScreenState extends State<CompanyInventoryScreen> {
                       CompanyEmptyState(
                         icon: Icons.inventory_2_outlined,
                         title: l10n.companyInventoryNoBranchRecordsTitle,
-                        description: l10n.companyInventoryNoBranchRecordsDescription,
+                        description:
+                            l10n.companyInventoryNoBranchRecordsDescription,
                       )
                     else
                       ...overview.branches.map(
@@ -197,21 +199,25 @@ class _CompanyInventoryScreenState extends State<CompanyInventoryScreen> {
                                                     ? l10n.companyInventoryEnabledLabel
                                                     : l10n.companyInventoryManualLabel,
                                                 color: branch.inventoryEnabled
-                                                    ? Colors.greenAccent.shade400
+                                                    ? Colors
+                                                          .greenAccent
+                                                          .shade400
                                                     : Colors.orangeAccent,
                                               ),
                                               CompanyStatusChip(
-                                                label: l10n.companyInventoryOutOfStock(
-                                                  '${branch.outOfStockItems}',
-                                                ),
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .error,
+                                                label: l10n
+                                                    .companyInventoryOutOfStock(
+                                                      '${branch.outOfStockItems}',
+                                                    ),
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.error,
                                               ),
                                               CompanyStatusChip(
-                                                label: l10n.companyInventoryLowStock(
-                                                  '${branch.lowStockItems}',
-                                                ),
+                                                label: l10n
+                                                    .companyInventoryLowStock(
+                                                      '${branch.lowStockItems}',
+                                                    ),
                                                 color: Colors.orangeAccent,
                                               ),
                                               CompanyStatusChip(
@@ -230,7 +236,9 @@ class _CompanyInventoryScreenState extends State<CompanyInventoryScreen> {
                                     const SizedBox(width: 12),
                                     Icon(
                                       Icons.arrow_forward_rounded,
-                                      color: Theme.of(context).colorScheme.primary,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
                                     ),
                                   ],
                                 ),

@@ -108,9 +108,8 @@ class _CustomerOrdersScreenState extends ConsumerState<CustomerOrdersScreen> {
     ref.listen<OrdersState>(ordersControllerProvider, (prev, next) {
       if (!mounted) return;
       if (next.error != null && next.error != prev?.error) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(next.error!)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(next.error!)));
       }
     });
 
@@ -734,80 +733,11 @@ class _OrderTrackingDetailsScreenState
     required String title,
     required List<_OrderActionReasonOption> options,
   }) async {
-    _OrderActionReasonOption? selected = options.first;
-    final otherCtrl = TextEditingController();
-    final out = await showDialog<_OrderActionReason>(
+    if (options.isEmpty) return null;
+    return showDialog<_OrderActionReason>(
       context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            final isOther =
-                selected?.allowsOtherText == true || selected?.code == 'other';
-            return AlertDialog(
-              title: Text(title),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  DropdownButtonFormField<_OrderActionReasonOption>(
-                    initialValue: selected,
-                    items: options
-                        .map(
-                          (option) =>
-                              DropdownMenuItem<_OrderActionReasonOption>(
-                                value: option,
-                                child: Text(option.label),
-                              ),
-                        )
-                        .toList(),
-                    onChanged: (value) => setModalState(() => selected = value),
-                    decoration: const InputDecoration(labelText: 'سبب الإجراء'),
-                  ),
-                  if (isOther) ...[
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: otherCtrl,
-                      minLines: 2,
-                      maxLines: 4,
-                      textDirection: TextDirection.rtl,
-                      decoration: const InputDecoration(
-                        labelText: 'اكتب السبب',
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('إلغاء'),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    final current = selected;
-                    if (current == null) return;
-                    final reasonText =
-                        current.allowsOtherText || current.code == 'other'
-                        ? otherCtrl.text.trim()
-                        : null;
-                    if ((current.allowsOtherText || current.code == 'other') &&
-                        (reasonText ?? '').isEmpty) {
-                      return;
-                    }
-                    Navigator.of(context).pop(
-                      _OrderActionReason(code: current.code, text: reasonText),
-                    );
-                  },
-                  child: const Text('تأكيد'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _OrderActionReasonDialog(title: title, options: options),
     );
-    otherCtrl.dispose();
-    return out;
   }
 
   Future<List<_OrderActionReasonOption>> _loadReasonOptions({
@@ -851,12 +781,7 @@ class _OrderTrackingDetailsScreenState
     if (options.isEmpty) return;
     final reason = await _pickOrderReason(
       title: 'إلغاء الطلب',
-      options: const [
-        _OrderActionReasonOption('changed_mind', 'غيّرت رأيي'),
-        _OrderActionReasonOption('delay_too_long', 'التأخير طويل'),
-        _OrderActionReasonOption('wrong_address', 'تعديل العنوان'),
-        _OrderActionReasonOption('other', 'سبب آخر'),
-      ],
+      options: options,
     );
     if (reason == null || !mounted) return;
     final ok = await ref
@@ -1075,8 +1000,7 @@ class _OrderTrackingDetailsScreenState
               onPressed: () async {
                 final result = await _showRatingDialog(
                   context,
-                  title:
-                      '\u062a\u0642\u064a\u064a\u0645 \u0627\u0644\u062f\u0644\u0641\u0631\u064a',
+                  title: '\u062a\u0642\u064a\u064a\u0645 \u0627\u0644\u062f\u0644\u0641\u0631\u064a',
                 );
                 if (result == null) return;
                 await ref
@@ -1101,8 +1025,7 @@ class _OrderTrackingDetailsScreenState
               onPressed: () async {
                 final result = await _showRatingDialog(
                   context,
-                  title:
-                      '\u062a\u0642\u064a\u064a\u0645 \u0627\u0644\u0645\u062a\u062c\u0631',
+                  title: '\u062a\u0642\u064a\u064a\u0645 \u0627\u0644\u0645\u062a\u062c\u0631',
                 );
                 if (result == null) return;
                 await ref
@@ -1161,9 +1084,8 @@ class _OrderTrackingDetailsScreenState
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('تعذر فتح محادثة الطلب. ($e)')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('تعذر فتح محادثة الطلب. ($e)')));
     }
   }
 
@@ -1231,8 +1153,7 @@ class _OrderTrackingDetailsScreenState
                 TextField(
                   controller: reviewCtrl,
                   decoration: const InputDecoration(
-                    labelText:
-                        '\u0645\u0644\u0627\u062d\u0638\u0627\u062a (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)',
+                    labelText: '\u0645\u0644\u0627\u062d\u0638\u0627\u062a (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)',
                   ),
                 ),
               ],
@@ -1281,6 +1202,104 @@ class _OrderActionReason {
   final String? text;
 
   const _OrderActionReason({required this.code, required this.text});
+}
+
+class _OrderActionReasonDialog extends StatefulWidget {
+  const _OrderActionReasonDialog({required this.title, required this.options});
+
+  final String title;
+  final List<_OrderActionReasonOption> options;
+
+  @override
+  State<_OrderActionReasonDialog> createState() =>
+      _OrderActionReasonDialogState();
+}
+
+class _OrderActionReasonDialogState extends State<_OrderActionReasonDialog> {
+  late _OrderActionReasonOption _selected = widget.options.first;
+  final TextEditingController _otherController = TextEditingController();
+  bool _showMissingReason = false;
+
+  bool get _needsText => _selected.allowsOtherText || _selected.code == 'other';
+
+  @override
+  void dispose() {
+    _otherController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = _needsText ? _otherController.text.trim() : null;
+    if (_needsText && (text ?? '').isEmpty) {
+      setState(() => _showMissingReason = true);
+      return;
+    }
+    Navigator.of(context)
+        .pop(_OrderActionReason(code: _selected.code, text: text));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          DropdownButtonFormField<_OrderActionReasonOption>(
+            key: const ValueKey('order-action-reason-select'),
+            initialValue: _selected,
+            items: widget.options
+                .map(
+                  (option) => DropdownMenuItem<_OrderActionReasonOption>(
+                    value: option,
+                    child: Text(option.label),
+                  ),
+                )
+                .toList(growable: false),
+            onChanged: (value) {
+              if (value == null) return;
+              setState(() {
+                _selected = value;
+                _showMissingReason = false;
+              });
+            },
+            decoration: const InputDecoration(labelText: 'سبب الإجراء'),
+          ),
+          if (_needsText) ...[
+            const SizedBox(height: 8),
+            TextField(
+              key: const ValueKey('order-action-other-reason'),
+              controller: _otherController,
+              minLines: 2,
+              maxLines: 4,
+              textDirection: TextDirection.rtl,
+              onChanged: (_) {
+                if (_showMissingReason) {
+                  setState(() => _showMissingReason = false);
+                }
+              },
+              decoration: InputDecoration(
+                labelText: 'اكتب السبب',
+                errorText: _showMissingReason ? 'اكتب سبب الإلغاء' : null,
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          key: const ValueKey('order-action-reason-confirm'),
+          onPressed: _submit,
+          child: const Text('تأكيد'),
+        ),
+      ],
+    );
+  }
 }
 
 class _TrackingHeroCard extends StatelessWidget {
@@ -1429,8 +1448,10 @@ class _OrderJourneyRibbon extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        color: Colors.white.withValues(alpha: 0.06),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.06),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.12),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1500,7 +1521,7 @@ class _JourneyStepNode extends StatelessWidget {
         ? primary.withValues(alpha: 0.18)
         : active
         ? Colors.cyan.withValues(alpha: 0.20)
-        : Colors.white.withValues(alpha: 0.06);
+        : context.maslakiTokens.textPrimary.withValues(alpha: 0.06);
 
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 104, maxWidth: 124),
@@ -1573,8 +1594,10 @@ class _OrderItemsSection extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        color: Colors.white.withValues(alpha: 0.06),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.06),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.12),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1589,9 +1612,8 @@ class _OrderItemsSection extends StatelessWidget {
             'راجع المنتجات والمواصفات قبل الموافقة',
             textDirection: TextDirection.rtl,
             style: TextStyle(
-              color: Theme.of(
-                context,
-              ).colorScheme.primary.withValues(alpha: 0.86),
+              color: Theme.of(context).colorScheme.primary
+                  .withValues(alpha: 0.86),
               fontWeight: FontWeight.w700,
               fontSize: 12,
             ),
@@ -1727,7 +1749,9 @@ class _TrackingLiveBottomBar extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: isLive ? null : completion,
                 minHeight: 6,
-                backgroundColor: Colors.white.withValues(alpha: 0.12),
+                backgroundColor: context.maslakiTokens.cardPrimary.withValues(
+                  alpha: 0.12,
+                ),
               ),
             ),
           ],
@@ -1739,23 +1763,19 @@ class _TrackingLiveBottomBar extends StatelessWidget {
 
 const _kTrackingSteps = <_TimelineStep>[
   _TimelineStep(
-    label:
-        '\u0645\u0648\u0627\u0641\u0642\u0629 \u0627\u0644\u0645\u062a\u062c\u0631 \u0639\u0644\u0649 \u0627\u0644\u0637\u0644\u0628',
+    label: '\u0645\u0648\u0627\u0641\u0642\u0629 \u0627\u0644\u0645\u062a\u062c\u0631 \u0639\u0644\u0649 \u0627\u0644\u0637\u0644\u0628',
     icon: Icons.verified_outlined,
   ),
   _TimelineStep(
-    label:
-        '\u062a\u0639\u064a\u064a\u0646/\u0642\u0628\u0648\u0644 \u0627\u0644\u062f\u0644\u0641\u0631\u064a',
+    label: '\u062a\u0639\u064a\u064a\u0646/\u0642\u0628\u0648\u0644 \u0627\u0644\u062f\u0644\u0641\u0631\u064a',
     icon: Icons.assignment_ind_outlined,
   ),
   _TimelineStep(
-    label:
-        '\u0628\u062f\u0621 \u062a\u062d\u0636\u064a\u0631 \u0627\u0644\u0637\u0644\u0628',
+    label: '\u0628\u062f\u0621 \u062a\u062d\u0636\u064a\u0631 \u0627\u0644\u0637\u0644\u0628',
     icon: Icons.restaurant_menu_outlined,
   ),
   _TimelineStep(
-    label:
-        '\u0627\u0633\u062a\u0644\u0627\u0645 \u0627\u0644\u0633\u0627\u0626\u0642 \u0644\u0644\u0637\u0644\u0628',
+    label: '\u0627\u0633\u062a\u0644\u0627\u0645 \u0627\u0644\u0633\u0627\u0626\u0642 \u0644\u0644\u0637\u0644\u0628',
     icon: Icons.two_wheeler_outlined,
   ),
   _TimelineStep(
@@ -1763,8 +1783,7 @@ const _kTrackingSteps = <_TimelineStep>[
     icon: Icons.location_on_outlined,
   ),
   _TimelineStep(
-    label:
-        '\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u0648\u0627\u0643\u062a\u0645\u0644 \u0627\u0644\u0637\u0644\u0628',
+    label: '\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645 \u0648\u0627\u0643\u062a\u0645\u0644 \u0627\u0644\u0637\u0644\u0628',
     icon: Icons.inventory_2_outlined,
   ),
 ];
@@ -1802,8 +1821,10 @@ class _OrderStatusTimeline extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        color: Colors.white.withValues(alpha: 0.06),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.06),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.12),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1832,8 +1853,7 @@ class _OrderStatusTimeline extends StatelessWidget {
           if (order.status == 'cancelled')
             const _TrackingHintBanner(
               color: Colors.red,
-              text:
-                  '\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0637\u0644\u0628 \u0645\u0646 \u0627\u0644\u0645\u062a\u062c\u0631',
+              text: '\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0637\u0644\u0628 \u0645\u0646 \u0627\u0644\u0645\u062a\u062c\u0631',
             ),
           const SizedBox(height: 6),
           for (var i = 0; i < _kTrackingSteps.length; i++)
@@ -2092,7 +2112,9 @@ class _DeliveryEtaPanel extends StatelessWidget {
             value: eta.progress,
             minHeight: 7,
             borderRadius: BorderRadius.circular(999),
-            backgroundColor: Colors.white.withValues(alpha: 0.1),
+            backgroundColor: context.maslakiTokens.cardPrimary.withValues(
+              alpha: 0.1,
+            ),
           ),
           const SizedBox(height: 10),
           _MotorcycleRoadLane(progress: eta.progress, isLate: eta.isLate),
@@ -2142,7 +2164,9 @@ class _MotorcycleRoadLaneState extends State<_MotorcycleRoadLane>
                 child: Container(
                   height: 3,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
+                    color: context.maslakiTokens.cardPrimary.withValues(
+                      alpha: 0.16,
+                    ),
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),

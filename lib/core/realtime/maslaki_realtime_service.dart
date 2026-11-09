@@ -226,7 +226,10 @@ class MaslakiRealtimeService implements MaslakiRealtimeClient {
       if (accessToken == null || accessToken.trim().isEmpty) {
         return null;
       }
-      final response = await _dio.post('/api/realtime/token');
+      final response = await _dio.post(
+        '/api/realtime/token',
+        options: Options(extra: const {'requiresAuth': true}),
+      );
       final map = Map<String, dynamic>.from(response.data as Map);
       return _RealtimeTokenResponse.fromMap(map);
     } on DioException catch (error) {

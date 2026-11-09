@@ -707,7 +707,9 @@ class _JobMyApplicationsScreenState
                         borderRadius: BorderRadius.circular(14),
                         color: const Color(0xFF173A62),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.1),
+                          color: context.maslakiTokens.textPrimary.withValues(
+                            alpha: 0.1,
+                          ),
                         ),
                       ),
                       child: Column(

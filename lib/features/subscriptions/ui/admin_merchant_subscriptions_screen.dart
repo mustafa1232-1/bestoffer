@@ -78,34 +78,40 @@ class _AdminMerchantSubscriptionsScreenState
   Widget build(BuildContext context) {
     final state = ref.watch(adminSubscriptionsControllerProvider);
 
-    ref.listen<AdminSubscriptionsState>(adminSubscriptionsControllerProvider,
-        (prev, next) {
+    ref.listen<AdminSubscriptionsState>(adminSubscriptionsControllerProvider, (
+      prev,
+      next,
+    ) {
       if (_suppressTransientMessages) return;
       if (next.error != null && next.error != prev?.error) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(next.error!)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(next.error!)));
       }
       if (next.successMessage != null &&
           next.successMessage != prev?.successMessage) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(next.successMessage!)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(next.successMessage!)));
       }
     });
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.lt(
-          ar: 'اشتراكات المتاجر الشهرية',
-          en: 'Merchant monthly subscriptions',
-        )),
+        title: Text(
+          context.lt(
+            ar: 'اشتراكات المتاجر الشهرية',
+            en: 'Merchant monthly subscriptions',
+          ),
+        ),
         actions: [
           IconButton(
             tooltip: context.lt(ar: 'إنشاء فواتير الشهر', en: 'Generate month'),
             onPressed: state.saving
                 ? null
                 : () => ref
-                    .read(adminSubscriptionsControllerProvider.notifier)
-                    .generateCurrentMonth(),
+                      .read(adminSubscriptionsControllerProvider.notifier)
+                      .generateCurrentMonth(),
             icon: const Icon(Icons.playlist_add_outlined),
           ),
           IconButton(
@@ -116,38 +122,43 @@ class _AdminMerchantSubscriptionsScreenState
           ),
         ],
       ),
-      body: SafeArea(top: false, child: state.loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: () => ref
-                  .read(adminSubscriptionsControllerProvider.notifier)
-                  .bootstrap(),
-              child: state.invoices.isEmpty
-                  ? ListView(
-                      children: [
-                        const SizedBox(height: 80),
-                        Center(
-                          child: Text(context.lt(
-                            ar: 'لا توجد فواتير اشتراك.',
-                            en: 'No subscription invoices.',
-                          )),
-                        ),
-                      ],
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(12),
-                      itemCount: state.invoices.length,
-                      itemBuilder: (context, index) {
-                        final invoice = state.invoices[index];
-                        return _InvoiceCard(
-                          invoice: invoice,
-                          saving: state.saving,
-                          onPay: () => _showPaymentDialog(invoice),
-                          onWaive: () => _showWaiveDialog(invoice),
-                        );
-                      },
-                    ),
-            )),
+      body: SafeArea(
+        top: false,
+        child: state.loading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: () => ref
+                    .read(adminSubscriptionsControllerProvider.notifier)
+                    .bootstrap(),
+                child: state.invoices.isEmpty
+                    ? ListView(
+                        children: [
+                          const SizedBox(height: 80),
+                          Center(
+                            child: Text(
+                              context.lt(
+                                ar: 'لا توجد فواتير اشتراك.',
+                                en: 'No subscription invoices.',
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: state.invoices.length,
+                        itemBuilder: (context, index) {
+                          final invoice = state.invoices[index];
+                          return _InvoiceCard(
+                            invoice: invoice,
+                            saving: state.saving,
+                            onPay: () => _showPaymentDialog(invoice),
+                            onWaive: () => _showWaiveDialog(invoice),
+                          );
+                        },
+                      ),
+              ),
+      ),
     );
   }
 }
@@ -192,8 +203,12 @@ class _PaymentDialogState extends State<_PaymentDialog> {
     if (_submitting) return;
     final amount = num.tryParse(_amountCtrl.text.trim());
     if (amount == null || amount <= 0) {
-      setState(() => _amountError =
-          context.lt(ar: 'أدخل مبلغاً صحيحاً.', en: 'Enter a valid amount.'));
+      setState(
+        () => _amountError = context.lt(
+          ar: 'أدخل مبلغاً صحيحاً.',
+          en: 'Enter a valid amount.',
+        ),
+      );
       return;
     }
     setState(() {
@@ -215,13 +230,17 @@ class _PaymentDialogState extends State<_PaymentDialog> {
   @override
   Widget build(BuildContext context) {
     final entered = num.tryParse(_amountCtrl.text.trim()) ?? 0;
-    final projectedRemaining =
-        (_remaining - entered).clamp(0, _subscriptionAmount);
+    final projectedRemaining = (_remaining - entered).clamp(
+      0,
+      _subscriptionAmount,
+    );
     return AlertDialog(
-      title: Text(context.lt(
-        ar: 'استلام دفعة اشتراك',
-        en: 'Receive subscription payment',
-      )),
+      title: Text(
+        context.lt(
+          ar: 'استلام دفعة اشتراك',
+          en: 'Receive subscription payment',
+        ),
+      ),
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
@@ -240,12 +259,15 @@ class _PaymentDialogState extends State<_PaymentDialog> {
               const SizedBox(height: 10),
               TextField(
                 controller: _amountCtrl,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  labelText:
-                      context.lt(ar: 'المبلغ المستلم', en: 'Amount received'),
+                  labelText: context.lt(
+                    ar: 'المبلغ المستلم',
+                    en: 'Amount received',
+                  ),
                   errorText: _amountError,
                 ),
                 textDirection: TextDirection.ltr,
@@ -259,8 +281,10 @@ class _PaymentDialogState extends State<_PaymentDialog> {
               TextField(
                 controller: _notesCtrl,
                 decoration: InputDecoration(
-                  labelText:
-                      context.lt(ar: 'ملاحظة (اختياري)', en: 'Note (optional)'),
+                  labelText: context.lt(
+                    ar: 'ملاحظة (اختياري)',
+                    en: 'Note (optional)',
+                  ),
                 ),
               ),
             ],
@@ -311,10 +335,12 @@ class _WaiveDialogState extends State<_WaiveDialog> {
     if (_submitting) return;
     final reason = _reasonCtrl.text.trim();
     if (reason.isEmpty) {
-      setState(() => _reasonError = context.lt(
-            ar: 'سبب الإعفاء مطلوب.',
-            en: 'A waive reason is required.',
-          ));
+      setState(
+        () => _reasonError = context.lt(
+          ar: 'سبب الإعفاء مطلوب.',
+          en: 'A waive reason is required.',
+        ),
+      );
       return;
     }
     setState(() {
@@ -397,12 +423,22 @@ class _InvoiceCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text('${context.lt(ar: 'الشهر', en: 'Month')}: ${invoice['billingMonth'] ?? '-'}'),
-            Text('${context.lt(ar: 'قيمة الاشتراك', en: 'Amount')}: ${formatIqd(_asNum(invoice['subscriptionAmount']))}'),
-            Text('${context.lt(ar: 'المدفوع', en: 'Paid')}: ${formatIqd(_asNum(invoice['paidAmount']))}'),
-            Text('${context.lt(ar: 'المتبقي', en: 'Remaining')}: ${formatIqd(_asNum(invoice['remainingAmount']))}'),
+            Text(
+              '${context.lt(ar: 'الشهر', en: 'Month')}: ${invoice['billingMonth'] ?? '-'}',
+            ),
+            Text(
+              '${context.lt(ar: 'قيمة الاشتراك', en: 'Amount')}: ${formatIqd(_asNum(invoice['subscriptionAmount']))}',
+            ),
+            Text(
+              '${context.lt(ar: 'المدفوع', en: 'Paid')}: ${formatIqd(_asNum(invoice['paidAmount']))}',
+            ),
+            Text(
+              '${context.lt(ar: 'المتبقي', en: 'Remaining')}: ${formatIqd(_asNum(invoice['remainingAmount']))}',
+            ),
             if (invoice['dueAt'] != null)
-              Text('${context.lt(ar: 'الاستحقاق', en: 'Due')}: ${invoice['dueAt'].toString().split('T').first}'),
+              Text(
+                '${context.lt(ar: 'الاستحقاق', en: 'Due')}: ${invoice['dueAt'].toString().split('T').first}',
+              ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -411,7 +447,9 @@ class _InvoiceCard extends StatelessWidget {
                 ElevatedButton.icon(
                   onPressed: (saving || closed) ? null : onPay,
                   icon: const Icon(Icons.payments_outlined, size: 18),
-                  label: Text(context.lt(ar: 'استلام دفعة', en: 'Receive payment')),
+                  label: Text(
+                    context.lt(ar: 'استلام دفعة', en: 'Receive payment'),
+                  ),
                 ),
                 OutlinedButton.icon(
                   onPressed: (saving || closed) ? null : onWaive,

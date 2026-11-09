@@ -8,7 +8,6 @@ import '../../../core/forms/form_error_banner.dart';
 import '../../../core/forms/form_scroll_coordinator.dart';
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/i18n/locale_text.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency.dart';
 import '../../../core/utils/order_status.dart';
 import '../../../core/widgets/app_user_drawer.dart';
@@ -28,6 +27,8 @@ import 'delivery_reconciliation_sheets.dart';
 import 'grouped_delivery_screens.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 enum _DeliveryTab { dashboard, current, history, profile }
 
@@ -148,15 +149,13 @@ class _DeliveryDashboardScreenState
   }
 
   Future<void> _openAccountSettings() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const SettingsAccountScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const SettingsAccountScreen()));
   }
 
   Future<void> _openSupportSettings() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const SupportTicketsScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const SupportTicketsScreen()));
   }
 
   Future<void> _pickHistoryDate() async {
@@ -184,15 +183,13 @@ class _DeliveryDashboardScreenState
 
     ref.listen<DeliveryState>(deliveryControllerProvider, (prev, next) {
       if (next.error != null && next.error != prev?.error) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(next.error!)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(next.error!)));
       }
       if (next.lastArchiveMessage != null &&
           next.lastArchiveMessage != prev?.lastArchiveMessage) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(next.lastArchiveMessage!)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(next.lastArchiveMessage!)));
       }
     });
 
@@ -203,7 +200,7 @@ class _DeliveryDashboardScreenState
         _handleDashboardPop();
       },
       child: Scaffold(
-        backgroundColor: AppColors.brandIvory,
+        backgroundColor: context.maslakiTokens.backgroundPrimary,
         // End-day readiness is fetched from backend so we can block closure
         // before the submit request if the delivery still owes the store.
         key: _scaffoldKey,
@@ -304,8 +301,8 @@ class _DeliveryDashboardScreenState
           ],
         ),
         appBar: AppBar(
-          backgroundColor: AppColors.brandIvory,
-          foregroundColor: AppColors.brandNavy,
+          backgroundColor: context.maslakiTokens.backgroundPrimary,
+          foregroundColor: context.maslakiTokens.textPrimary,
           surfaceTintColor: Colors.transparent,
           title: Text(_tabTitle()),
           actions: [
@@ -322,7 +319,7 @@ class _DeliveryDashboardScreenState
                       ? Icons.wifi_tethering_rounded
                       : Icons.power_settings_new_rounded,
                   color: state.isOnline
-                      ? AppColors.brandGreen
+                      ? context.maslakiTokens.primaryAccent
                       : Colors.red.shade700,
                 ),
                 tooltip: context.lt(
@@ -354,7 +351,9 @@ class _DeliveryDashboardScreenState
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
                     side: BorderSide(
-                      color: AppColors.brandGold.withValues(alpha: 0.28),
+                      color: context.maslakiTokens.secondaryAccent.withValues(
+                        alpha: 0.28,
+                      ),
                     ),
                   ),
                 ),
@@ -518,7 +517,7 @@ class _DeliveryDashboardScreenState
                     ? formatIqd(metrics.todayFees)
                     : '—',
                 hint: context.lt(ar: 'أجور التوصيل', en: 'Delivery fees'),
-                color: AppColors.brandGreen,
+                color: context.maslakiTokens.primaryAccent,
                 onTap: openEarnings,
               ),
               _DeliveryHomeCard(
@@ -531,7 +530,7 @@ class _DeliveryDashboardScreenState
                     ? formatIqd(appDue)
                     : '—',
                 hint: context.lt(ar: 'الصافي المطلوب', en: 'Net amount due'),
-                color: AppColors.brandGold,
+                color: context.maslakiTokens.secondaryAccent,
                 onTap: openReconciliation,
               ),
               _DeliveryHomeCard(
@@ -559,7 +558,7 @@ class _DeliveryDashboardScreenState
                     ? formatIqd(month.deliveryFees)
                     : '—',
                 hint: context.lt(ar: 'الشهر الحالي', en: 'Current month'),
-                color: AppColors.brandNavy,
+                color: context.maslakiTokens.textPrimary,
                 onTap: openEarnings,
               ),
               _DeliveryHomeCard(
@@ -599,7 +598,7 @@ class _DeliveryDashboardScreenState
                     ? '${metrics.currentOrders}'
                     : '—',
                 hint: context.lt(ar: 'قيد التنفيذ', en: 'In progress'),
-                color: AppColors.brandGreen,
+                color: context.maslakiTokens.primaryAccent,
                 onTap: _showCurrentOrders,
               ),
               _DeliveryHomeCard(
@@ -616,7 +615,7 @@ class _DeliveryDashboardScreenState
                   ar: 'كل الطلبات المكتملة',
                   en: 'All completed',
                 ),
-                color: AppColors.brandNavy,
+                color: context.maslakiTokens.textPrimary,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const CourierOrdersCompletedPage(),
@@ -652,7 +651,7 @@ class _DeliveryDashboardScreenState
                     ? '${metrics.totalOrders}'
                     : '—',
                 hint: context.lt(ar: 'السجل الكامل', en: 'Full order history'),
-                color: AppColors.brandGold,
+                color: context.maslakiTokens.secondaryAccent,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const CourierOrdersAllPage(),
@@ -698,9 +697,8 @@ class _DeliveryDashboardScreenState
                 child: Text(
                   historyDateFilter == null
                       ? l10n.deliveryAllDays
-                      : intl.DateFormat(
-                          'yyyy-MM-dd',
-                        ).format(historyDateFilter!),
+                      : intl.DateFormat('yyyy-MM-dd')
+                            .format(historyDateFilter!),
                 ),
               ),
               OutlinedButton.icon(
@@ -860,7 +858,7 @@ class _DashboardSectionTitle extends StatelessWidget {
       Text(
         title,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: AppColors.brandNavy,
+          color: context.maslakiTokens.textPrimary,
           fontWeight: FontWeight.w900,
         ),
       ),
@@ -868,7 +866,7 @@ class _DashboardSectionTitle extends StatelessWidget {
       Text(
         subtitle,
         style: TextStyle(
-          color: AppColors.brandNavy.withValues(alpha: 0.62),
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.62),
           fontSize: 12,
         ),
       ),
@@ -916,7 +914,7 @@ class _DeliveryHomeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = AppColors.brandNavy;
+    final textColor = context.maslakiTokens.textPrimary;
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -940,8 +938,8 @@ class _DeliveryHomeCard extends StatelessWidget {
           label,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: AppColors.brandNavy,
+          style: TextStyle(
+            color: context.maslakiTokens.textPrimary,
             fontSize: 14,
             fontWeight: FontWeight.w800,
             height: 1.25,
@@ -978,7 +976,7 @@ class _DeliveryHomeCard extends StatelessWidget {
       button: true,
       label: '$label: $value',
       child: Material(
-        color: Colors.white.withValues(alpha: 0.97),
+        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.97),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
           side: BorderSide(color: color.withValues(alpha: 0.28)),
@@ -1012,10 +1010,12 @@ class _DeliveryMetricTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.94),
+      color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.94),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: AppColors.brandGold.withValues(alpha: 0.22)),
+        side: BorderSide(
+          color: context.maslakiTokens.secondaryAccent.withValues(alpha: 0.22),
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -1032,10 +1032,10 @@ class _DeliveryMetricTile extends StatelessWidget {
                     Icon(icon, size: 18),
                     if (onTap != null) ...[
                       const Spacer(),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right,
                         size: 16,
-                        color: AppColors.brandGreen,
+                        color: context.maslakiTokens.primaryAccent,
                       ),
                     ],
                   ],
@@ -1046,7 +1046,9 @@ class _DeliveryMetricTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: AppColors.brandNavy.withValues(alpha: 0.72),
+                    color: context.maslakiTokens.textPrimary.withValues(
+                      alpha: 0.72,
+                    ),
                     fontSize: 12,
                   ),
                 ),
@@ -1055,8 +1057,8 @@ class _DeliveryMetricTile extends StatelessWidget {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.brandNavy,
+                  style: TextStyle(
+                    color: context.maslakiTokens.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1087,11 +1089,14 @@ class _DeliveryAvailabilityCard extends StatelessWidget {
         child: Row(
           children: [
             CircleAvatar(
-              backgroundColor: (isOnline ? AppColors.brandGreen : Colors.red)
-                  .withValues(alpha: 0.14),
+              backgroundColor:
+                  (isOnline ? context.maslakiTokens.primaryAccent : Colors.red)
+                      .withValues(alpha: 0.14),
               child: Icon(
                 isOnline ? Icons.wifi_tethering : Icons.power_settings_new,
-                color: isOnline ? AppColors.brandGreen : Colors.red.shade700,
+                color: isOnline
+                    ? context.maslakiTokens.primaryAccent
+                    : Colors.red.shade700,
               ),
             ),
             const SizedBox(width: 12),
@@ -1108,8 +1113,8 @@ class _DeliveryAvailabilityCard extends StatelessWidget {
                           ? 'Courier online and receiving orders'
                           : 'Courier offline and not receiving new orders',
                     ),
-                    style: const TextStyle(
-                      color: AppColors.brandNavy,
+                    style: TextStyle(
+                      color: context.maslakiTokens.textPrimary,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -1120,7 +1125,9 @@ class _DeliveryAvailabilityCard extends StatelessWidget {
                       en: 'This status is sent to the server and controls auto-assignment.',
                     ),
                     style: TextStyle(
-                      color: AppColors.brandNavy.withValues(alpha: 0.66),
+                      color: context.maslakiTokens.textPrimary.withValues(
+                        alpha: 0.66,
+                      ),
                       fontSize: 12,
                     ),
                   ),
@@ -1264,8 +1271,8 @@ class _ActionCard extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
-                color: AppColors.brandNavy,
+              style: TextStyle(
+                color: context.maslakiTokens.textPrimary,
                 fontWeight: FontWeight.w800,
                 fontSize: 15,
               ),
@@ -1844,7 +1851,9 @@ class DeliveryCurrentOrderCard extends ConsumerWidget {
                         height: 52,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: context.maslakiTokens.cardPrimary.withValues(
+                            alpha: 0.08,
+                          ),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: Colors.white.withValues(alpha: 0.12),
@@ -1947,6 +1956,15 @@ class DeliveryCurrentOrderCard extends ConsumerWidget {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () async {
+                          if (order.isPrepaid) {
+                            // Paid in the app: collect nothing.
+                            if (!await confirmPrepaidDelivery(context)) return;
+                            await controller.deliveredOrder(
+                              order.id,
+                              customerReceivedActual: 0,
+                            );
+                            return;
+                          }
                           final input = await showCourierDeliveryCashSheet(
                             context,
                             invoiceTotal: order.totalAmount,

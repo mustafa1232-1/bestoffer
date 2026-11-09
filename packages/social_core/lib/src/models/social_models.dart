@@ -3604,6 +3604,7 @@ int _parseReactionTotalCount(dynamic raw) {
 String? _parseMyReaction(dynamic raw) {
   if (raw is! Map) return null;
   final value = raw['myReaction'] ?? raw['my_reaction'];
+  if (value == null) return null;
   final text = '$value'.trim().toLowerCase();
-  return text.isEmpty ? null : text;
+  return text.isEmpty || text == 'null' ? null : text;
 }

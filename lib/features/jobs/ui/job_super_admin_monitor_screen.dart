@@ -13,6 +13,8 @@ import 'job_applications_screen.dart';
 import 'package:maslaki/core/media/cached_app_image.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class JobSuperAdminMonitorScreen extends ConsumerStatefulWidget {
   const JobSuperAdminMonitorScreen({super.key});
@@ -789,7 +791,7 @@ class _JobSuperAdminMonitorScreenState
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        color: Colors.white.withValues(alpha: 0.08),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
         border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
       ),
       child: Text(
@@ -804,8 +806,10 @@ class _JobSuperAdminMonitorScreenState
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-        color: Colors.white.withValues(alpha: 0.05),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.14),
+        ),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.05),
       ),
       child: Text(
         '$label ($count)',

@@ -69,7 +69,9 @@ class RealEstateApi {
   }
 
   Future<bool> saveListing(int listingId) async {
-    final response = await dio.post('/api/real-estate/listings/$listingId/save');
+    final response = await dio.post(
+      '/api/real-estate/listings/$listingId/save',
+    );
     final raw = response.data;
     if (raw is! Map) return true;
     return raw['saved'] != false;
@@ -170,7 +172,8 @@ class RealEstateApi {
     await dio.patch(
       '/api/admin/real-estate/listings/$listingId/approve',
       data: {
-        if ((reviewNote ?? '').trim().isNotEmpty) 'reviewNote': reviewNote!.trim(),
+        if ((reviewNote ?? '').trim().isNotEmpty)
+          'reviewNote': reviewNote!.trim(),
       },
     );
   }
@@ -179,7 +182,8 @@ class RealEstateApi {
     await dio.patch(
       '/api/admin/real-estate/listings/$listingId/reject',
       data: {
-        if ((reviewNote ?? '').trim().isNotEmpty) 'reviewNote': reviewNote!.trim(),
+        if ((reviewNote ?? '').trim().isNotEmpty)
+          'reviewNote': reviewNote!.trim(),
       },
     );
   }

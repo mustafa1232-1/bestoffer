@@ -51,6 +51,8 @@ import 'owner_product_form_sheet.dart';
 import 'package:maslaki/core/media/cached_app_image.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 /// Purpose: مساحة صاحب المتجر متعددة التبويبات لإدارة المتجر والطلبات والمنتجات وفريق العمل.
 /// Used by: login routing الخاص بالـ owner، وروابط التنقل الداخلية من الموافقات والإشعارات.
@@ -573,7 +575,9 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
   Widget _buildStoreOpenStatusCard(OwnerState ownerState) {
     final merchant = ownerState.merchant;
     final currentlyOpen = merchant?.isOpen ?? isOpen;
-    final accent = currentlyOpen ? AppColors.brandGreen : AppColors.error;
+    final accent = currentlyOpen
+        ? context.maslakiTokens.primaryAccent
+        : AppColors.error;
     return _SectionCard(
       title: 'حالة استقبال الطلبات',
       child: Container(
@@ -612,8 +616,8 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                         ? 'الزبائن يستطيعون رؤية المتجر وإرسال طلبات جديدة.'
                         : 'المتجر ظاهر كمغلق ولن يستقبل طلبات جديدة.',
                     textDirection: TextDirection.rtl,
-                    style: const TextStyle(
-                      color: AppColors.brandNavy,
+                    style: TextStyle(
+                      color: context.maslakiTokens.textPrimary,
                       fontWeight: FontWeight.w600,
                       height: 1.35,
                     ),
@@ -2033,12 +2037,12 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
           );
 
     return Scaffold(
-      backgroundColor: AppColors.brandIvory,
+      backgroundColor: context.maslakiTokens.backgroundPrimary,
       drawer: useDesktop ? null : drawerWidget,
       appBar: AppBar(
-        backgroundColor: AppColors.brandIvory,
+        backgroundColor: context.maslakiTokens.backgroundPrimary,
         surfaceTintColor: Colors.transparent,
-        foregroundColor: AppColors.brandNavy,
+        foregroundColor: context.maslakiTokens.textPrimary,
         title: Text(_ownerTabTitle()),
         actions: [
           if (useDesktop)
@@ -2579,10 +2583,10 @@ class _OwnerTabChip extends StatelessWidget {
       padding: const EdgeInsetsDirectional.only(end: 8),
       child: Material(
         color: selected
-            ? AppColors.brandGreen
+            ? context.maslakiTokens.primaryAccent
             : Colors.white.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(18),
-        shadowColor: AppColors.brandNavy.withValues(alpha: 0.08),
+        shadowColor: context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
         elevation: selected ? 2 : 0,
         child: InkWell(
           onTap: onTap,
@@ -2593,7 +2597,9 @@ class _OwnerTabChip extends StatelessWidget {
               label,
               style: TextStyle(
                 fontWeight: FontWeight.w800,
-                color: selected ? Colors.white : AppColors.brandNavy,
+                color: selected
+                    ? Colors.white
+                    : context.maslakiTokens.textPrimary,
               ),
             ),
           ),
@@ -3361,13 +3367,15 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      color: Colors.white.withValues(alpha: 0.94),
+      color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.94),
       surfaceTintColor: Colors.transparent,
       elevation: 3,
-      shadowColor: AppColors.brandNavy.withValues(alpha: 0.08),
+      shadowColor: context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: AppColors.brandGold.withValues(alpha: 0.28)),
+        side: BorderSide(
+          color: context.maslakiTokens.secondaryAccent.withValues(alpha: 0.28),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -3376,8 +3384,8 @@ class _SectionCard extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
-                color: AppColors.brandNavy,
+              style: TextStyle(
+                color: context.maslakiTokens.textPrimary,
                 fontWeight: FontWeight.w900,
                 fontSize: 16,
               ),

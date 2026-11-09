@@ -172,13 +172,34 @@ class EffectPipelineService {
   void _drawCrownOnImage(img.Image image, Rect face) {
     final gold = img.ColorRgba8(212, 175, 55, 230);
     final points = <img.Point>[
-      img.Point((face.left + face.width * 0.10).toInt(), (face.top + face.height * 0.12).toInt()),
-      img.Point((face.left + face.width * 0.22).toInt(), (face.top - face.height * 0.20).toInt()),
-      img.Point((face.center.dx).toInt(), (face.top + face.height * 0.02).toInt()),
-      img.Point((face.right - face.width * 0.22).toInt(), (face.top - face.height * 0.20).toInt()),
-      img.Point((face.right - face.width * 0.10).toInt(), (face.top + face.height * 0.12).toInt()),
-      img.Point((face.right - face.width * 0.10).toInt(), (face.top + face.height * 0.22).toInt()),
-      img.Point((face.left + face.width * 0.10).toInt(), (face.top + face.height * 0.22).toInt()),
+      img.Point(
+        (face.left + face.width * 0.10).toInt(),
+        (face.top + face.height * 0.12).toInt(),
+      ),
+      img.Point(
+        (face.left + face.width * 0.22).toInt(),
+        (face.top - face.height * 0.20).toInt(),
+      ),
+      img.Point(
+        (face.center.dx).toInt(),
+        (face.top + face.height * 0.02).toInt(),
+      ),
+      img.Point(
+        (face.right - face.width * 0.22).toInt(),
+        (face.top - face.height * 0.20).toInt(),
+      ),
+      img.Point(
+        (face.right - face.width * 0.10).toInt(),
+        (face.top + face.height * 0.12).toInt(),
+      ),
+      img.Point(
+        (face.right - face.width * 0.10).toInt(),
+        (face.top + face.height * 0.22).toInt(),
+      ),
+      img.Point(
+        (face.left + face.width * 0.10).toInt(),
+        (face.top + face.height * 0.22).toInt(),
+      ),
     ];
     img.fillPolygon(image, vertices: points, color: gold);
   }
@@ -266,7 +287,12 @@ class EffectPipelineService {
     );
   }
 
-  void _fillStar(img.Image image, Offset center, double radius, img.Color color) {
+  void _fillStar(
+    img.Image image,
+    Offset center,
+    double radius,
+    img.Color color,
+  ) {
     final points = <img.Point>[];
     for (var i = 0; i < 10; i++) {
       final angle = (-90 + i * 36) * math.pi / 180;
@@ -347,10 +373,22 @@ class CreatorEffectPreviewPainter extends CustomPainter {
       face.width * 0.34,
       face.height * 0.18,
     );
-    canvas.drawRRect(RRect.fromRectAndRadius(leftLens, const Radius.circular(12)), lensPaint);
-    canvas.drawRRect(RRect.fromRectAndRadius(rightLens, const Radius.circular(12)), lensPaint);
-    canvas.drawRRect(RRect.fromRectAndRadius(leftLens, const Radius.circular(12)), frame);
-    canvas.drawRRect(RRect.fromRectAndRadius(rightLens, const Radius.circular(12)), frame);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(leftLens, const Radius.circular(12)),
+      lensPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rightLens, const Radius.circular(12)),
+      lensPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(leftLens, const Radius.circular(12)),
+      frame,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rightLens, const Radius.circular(12)),
+      frame,
+    );
     canvas.drawLine(
       Offset(leftLens.right, leftLens.top + leftLens.height * 0.45),
       Offset(rightLens.left, rightLens.top + rightLens.height * 0.45),
@@ -387,7 +425,10 @@ class CreatorEffectPreviewPainter extends CustomPainter {
       face.width * 0.80,
       face.height * 0.40,
     );
-    canvas.drawRRect(RRect.fromRectAndRadius(mask, const Radius.circular(18)), paint);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(mask, const Radius.circular(18)),
+      paint,
+    );
   }
 
   void _drawCrown(Canvas canvas, Rect face) {
@@ -422,7 +463,10 @@ class CreatorEffectPreviewPainter extends CustomPainter {
     final paint = Paint()..color = const Color(0xFFEADDC7);
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(face.left + face.width * 0.28, face.top - face.height * 0.24),
+        center: Offset(
+          face.left + face.width * 0.28,
+          face.top - face.height * 0.24,
+        ),
         width: face.width * 0.14,
         height: face.height * 0.34,
       ),
@@ -430,7 +474,10 @@ class CreatorEffectPreviewPainter extends CustomPainter {
     );
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(face.right - face.width * 0.28, face.top - face.height * 0.24),
+        center: Offset(
+          face.right - face.width * 0.28,
+          face.top - face.height * 0.24,
+        ),
         width: face.width * 0.14,
         height: face.height * 0.34,
       ),
@@ -457,15 +504,15 @@ class CreatorEffectPreviewPainter extends CustomPainter {
 
   void _drawGlow(Canvas canvas, Rect face) {
     final glowPaint = Paint()
-      ..shader = const RadialGradient(
-        colors: [
-          Color(0x55D4AF37),
-          Color(0x11D4AF37),
-          Colors.transparent,
-        ],
-      ).createShader(
-        Rect.fromCircle(center: Offset(face.center.dx, face.top + face.height * 0.42), radius: face.width * 0.64),
-      );
+      ..shader =
+          const RadialGradient(
+            colors: [Color(0x55D4AF37), Color(0x11D4AF37), Colors.transparent],
+          ).createShader(
+            Rect.fromCircle(
+              center: Offset(face.center.dx, face.top + face.height * 0.42),
+              radius: face.width * 0.64,
+            ),
+          );
     canvas.drawCircle(
       Offset(face.center.dx, face.top + face.height * 0.42),
       face.width * 0.64,

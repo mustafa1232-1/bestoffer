@@ -1,4 +1,4 @@
-﻿import 'package:dio/dio.dart';
+import 'package:dio/dio.dart';
 
 class OrderChatApi {
   final Dio dio;
@@ -19,10 +19,7 @@ class OrderChatApi {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
-  Future<Map<String, dynamic>> sendMessage(
-    int orderId,
-    String message,
-  ) async {
+  Future<Map<String, dynamic>> sendMessage(int orderId, String message) async {
     final response = await dio.post(
       '/api/orders/$orderId/chat/messages',
       data: {'message': message},

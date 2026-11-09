@@ -564,16 +564,19 @@ class _AssistantChatScreenState extends ConsumerState<AssistantChatScreen> {
             ),
         ],
       ),
-      body: SafeArea(top: false, child: MaslakiScreenFrame(
-        scrollable: true,
-        child: switch (_experience) {
-          _AssistantExperience.commerceSetup => _buildCommerceSetup(context),
-          _AssistantExperience.commerceResults => _buildCommerceResults(
-            context,
-          ),
-          _ => _buildAssistantHome(context),
-        },
-      )),
+      body: SafeArea(
+        top: false,
+        child: MaslakiScreenFrame(
+          scrollable: true,
+          child: switch (_experience) {
+            _AssistantExperience.commerceSetup => _buildCommerceSetup(context),
+            _AssistantExperience.commerceResults => _buildCommerceResults(
+              context,
+            ),
+            _ => _buildAssistantHome(context),
+          },
+        ),
+      ),
     );
   }
 

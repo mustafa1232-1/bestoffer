@@ -69,7 +69,8 @@ class SupportContext {
       );
 
   /// من التكسي عموماً — قسم التكسي دون رحلة محددة.
-  const SupportContext.taxi() : this(domain: 'TAXI', entityLabel: 'خدمة التكسي');
+  const SupportContext.taxi()
+    : this(domain: 'TAXI', entityLabel: 'خدمة التكسي');
 
   /// من داخل رحلة — قسم التكسي مرتبط بالرحلة (أولوية أعلى افتراضياً).
   const SupportContext.ride({required int rideId})

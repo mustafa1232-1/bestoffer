@@ -133,107 +133,112 @@ class _StoreOwnerCouriersScreenState
         icon: const Icon(Icons.person_add_alt_1_rounded),
         label: Text(l10n.ownerCouriersAddCourierButton),
       ),
-      body: SafeArea(top: false, child: RefreshIndicator(
-        onRefresh: _reload,
-        child: ListView(
-          padding: const EdgeInsets.all(12),
-          children: [
-            if (rows.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 30),
-                child: Center(
-                  child: Text(l10n.ownerCouriersEmptyState),
-                ),
-              )
-            else
-              ...rows.map((row) {
-                final userId = int.tryParse('${row['user_id'] ?? ''}') ?? 0;
-                final fullName = '${row['full_name'] ?? ''}';
-                final phone = '${row['phone'] ?? ''}';
-                final isActive = row['is_active'] == true;
-                final availability =
-                    '${row['availability_status'] ?? 'offline'}';
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          fullName.isEmpty
-                              ? l10n.ownerCouriersFallbackName(userId)
-                              : fullName,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(phone),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Chip(
-                              label: Text(
-                                isActive
-                                    ? l10n.ownerCouriersActive
-                                    : l10n.ownerCouriersDisabled,
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: _reload,
+          child: ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              if (rows.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 30),
+                  child: Center(child: Text(l10n.ownerCouriersEmptyState)),
+                )
+              else
+                ...rows.map((row) {
+                  final userId = int.tryParse('${row['user_id'] ?? ''}') ?? 0;
+                  final fullName = '${row['full_name'] ?? ''}';
+                  final phone = '${row['phone'] ?? ''}';
+                  final isActive = row['is_active'] == true;
+                  final availability =
+                      '${row['availability_status'] ?? 'offline'}';
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            fullName.isEmpty
+                                ? l10n.ownerCouriersFallbackName(userId)
+                                : fullName,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(phone),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Chip(
+                                label: Text(
+                                  isActive
+                                      ? l10n.ownerCouriersActive
+                                      : l10n.ownerCouriersDisabled,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Chip(
-                              label: Text(
-                                _availabilityLabel(context, availability),
+                              const SizedBox(width: 8),
+                              Chip(
+                                label: Text(
+                                  _availabilityLabel(context, availability),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: userId <= 0
-                                  ? null
-                                  : () => ref
-                                        .read(ownerControllerProvider.notifier)
-                                        .patchMerchantCourierV2(
-                                          courierUserId: userId,
-                                          isActive: !isActive,
-                                        ),
-                              icon: const Icon(
-                                Icons.power_settings_new_rounded,
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: userId <= 0
+                                    ? null
+                                    : () => ref
+                                          .read(
+                                            ownerControllerProvider.notifier,
+                                          )
+                                          .patchMerchantCourierV2(
+                                            courierUserId: userId,
+                                            isActive: !isActive,
+                                          ),
+                                icon: const Icon(
+                                  Icons.power_settings_new_rounded,
+                                ),
+                                label: Text(
+                                  isActive
+                                      ? l10n.ownerCouriersDisable
+                                      : l10n.ownerCouriersEnable,
+                                ),
                               ),
-                              label: Text(
-                                isActive
-                                    ? l10n.ownerCouriersDisable
-                                    : l10n.ownerCouriersEnable,
+                              OutlinedButton.icon(
+                                onPressed: userId <= 0
+                                    ? null
+                                    : () => ref
+                                          .read(
+                                            ownerControllerProvider.notifier,
+                                          )
+                                          .patchMerchantCourierV2(
+                                            courierUserId: userId,
+                                            availabilityStatus: 'available',
+                                          ),
+                                icon: const Icon(
+                                  Icons.check_circle_outline_rounded,
+                                ),
+                                label: Text(l10n.ownerCouriersAvailable),
                               ),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: userId <= 0
-                                  ? null
-                                  : () => ref
-                                        .read(ownerControllerProvider.notifier)
-                                        .patchMerchantCourierV2(
-                                          courierUserId: userId,
-                                          availabilityStatus: 'available',
-                                        ),
-                              icon: const Icon(
-                                Icons.check_circle_outline_rounded,
-                              ),
-                              label: Text(l10n.ownerCouriersAvailable),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              }),
-            const SizedBox(height: 80),
-          ],
+                  );
+                }),
+              const SizedBox(height: 80),
+            ],
+          ),
         ),
-      )),
+      ),
     );
   }
 }

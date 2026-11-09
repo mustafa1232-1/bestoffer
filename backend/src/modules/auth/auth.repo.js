@@ -52,6 +52,10 @@ export async function findUserByPhone(phone) {
        u.locked_until,
        u.last_failed_login_at,
        u.last_login_at,
+       u.phone_verified_at,
+       u.phone_verification_version,
+       u.phone_verification_device_fingerprint,
+       u.account_deletion_scheduled_at,
        (EXISTS (
          SELECT 1
          FROM taxi_captain_profile tcp
@@ -93,6 +97,10 @@ export async function findUserByIdWithAuthFields(id) {
        u.locked_until,
        u.last_failed_login_at,
        u.last_login_at,
+       u.phone_verified_at,
+       u.phone_verification_version,
+       u.phone_verification_device_fingerprint,
+       u.account_deletion_scheduled_at,
        (EXISTS (
          SELECT 1
          FROM taxi_captain_profile tcp
@@ -316,11 +324,51 @@ export async function updateUserAccount({ id, phone, pinHash, mustChangePin = nu
     `UPDATE app_user
      SET ${fields.join(", ")}
      WHERE id = $${idx}
-     RETURNING id, full_name, phone, preferred_locale, role, block, building_number, apartment, image_url, work_title, work_company, is_super_admin, must_change_pin`,
+     RETURNING id, full_name, phone, preferred_locale, role, block,
+       building_number, apartment, image_url, work_title, work_company,
+       is_super_admin, must_change_pin, phone_verified_at,
+       phone_verification_version, phone_verification_device_fingerprint`,
     values,
   );
 
   return r.rows[0] || null;
+}
+
+export async function markUserPhoneVerified({
+  userId,
+  version,
+  deviceFingerprint = null,
+}) {
+  invalidateUserPublicCache(userId);
+  const result = await q(
+    `UPDATE app_user
+     SET phone_verified_at=NOW(),
+         phone_verification_version=$2,
+         phone_verification_device_fingerprint=$3
+     WHERE id=$1
+     RETURNING id, phone, phone_verified_at, phone_verification_version`,
+    [Number(userId), Number(version), deviceFingerprint || null],
+  );
+  return result.rows[0] || null;
+}
+
+export async function restorePendingAccountDeletion(userId) {
+  const result = await q(
+    `UPDATE app_user
+     SET account_deletion_status='none',
+         account_deletion_scheduled_at=NULL,
+         account_deletion_cancelled_at=NOW(),
+         is_account_disabled=FALSE,
+         account_disabled_note=NULL,
+         account_disabled_at=NULL,
+         account_disabled_by_user_id=NULL
+     WHERE id=$1
+       AND account_deletion_status='pending'
+       AND account_deletion_scheduled_at > NOW()
+     RETURNING *`,
+    [Number(userId)],
+  );
+  return result.rows[0] || null;
 }
 
 export async function setMustChangePin(userId, mustChangePin) {
@@ -985,6 +1033,126 @@ export async function listUserActiveSessions(userId) {
     [Number(userId)],
   );
   return r.rows;
+}
+
+export async function findOtherActiveDeviceSession(userId, deviceFingerprint) {
+  const result = await q(
+    `SELECT id, device_fingerprint, user_agent, last_seen_at
+     FROM user_session
+     WHERE user_id=$1 AND is_revoked=FALSE AND expires_at > NOW()
+       AND COALESCE(device_fingerprint,'') <> $2
+       AND NOT EXISTS (
+         SELECT 1 FROM user_session trusted
+         WHERE trusted.user_id=$1 AND trusted.is_revoked=FALSE
+           AND trusted.expires_at > NOW()
+           AND trusted.device_fingerprint=$2
+       )
+     ORDER BY last_seen_at DESC NULLS LAST LIMIT 1`,
+    [Number(userId), String(deviceFingerprint || "")],
+  );
+  return result.rows[0] || null;
+}
+
+export async function findDeviceRejectionBlock(userId, deviceFingerprint) {
+  const result = await q(
+    `SELECT rejection_block_until
+     FROM device_login_approval
+     WHERE user_id=$1 AND new_device_fingerprint=$2
+       AND status='rejected' AND rejection_block_until > NOW()
+     ORDER BY rejection_block_until DESC LIMIT 1`,
+    [Number(userId), String(deviceFingerprint || "")],
+  );
+  return result.rows[0] || null;
+}
+
+export async function createDeviceLoginApproval({
+  publicToken, userId, phone, deviceFingerprint, deviceLabel, ipAddress,
+  otpFallbackAllowed = false,
+}) {
+  await q(
+    `UPDATE device_login_approval SET status='expired'
+     WHERE user_id=$1 AND new_device_fingerprint=$2 AND status='pending'`,
+    [Number(userId), deviceFingerprint],
+  );
+  const result = await q(
+    `INSERT INTO device_login_approval
+       (public_token,user_id,phone,new_device_fingerprint,new_device_label,
+        new_device_ip,status,expires_at,otp_fallback_allowed)
+     VALUES ($1,$2,$3,$4,$5,$6,'pending',NOW()+INTERVAL '10 minutes',$7)
+     RETURNING *`,
+    [publicToken, Number(userId), phone, deviceFingerprint, deviceLabel,
+      ipAddress, otpFallbackAllowed === true],
+  );
+  return result.rows[0];
+}
+
+export async function getDeviceLoginApproval(publicToken) {
+  const result = await q(
+    `SELECT a.*,u.full_name,u.role,u.is_super_admin,u.permission_version,
+       u.phone_verified_at,u.phone_verification_version,u.preferred_locale,
+       u.block,u.building_number,u.apartment,u.image_url,u.must_change_pin
+     FROM device_login_approval a JOIN app_user u ON u.id=a.user_id
+     WHERE a.public_token=$1 LIMIT 1`,
+    [String(publicToken || "")],
+  );
+  return result.rows[0] || null;
+}
+
+export async function listPendingDeviceLoginApprovals(userId) {
+  const result = await q(
+    `UPDATE device_login_approval SET status='expired'
+     WHERE user_id=$1 AND status='pending' AND expires_at <= NOW()
+     RETURNING id`,
+    [Number(userId)],
+  );
+  void result;
+  return (
+    await q(
+      `SELECT public_token,new_device_label,new_device_ip,created_at,expires_at
+       FROM device_login_approval
+       WHERE user_id=$1 AND status='pending' AND expires_at > NOW()
+       ORDER BY created_at DESC`,
+      [Number(userId)],
+    )
+  ).rows;
+}
+
+export async function decideDeviceLoginApproval({
+  publicToken, userId, approve, sessionId, blockMinutes,
+}) {
+  const result = await q(
+    `UPDATE device_login_approval
+     SET status=$3,decided_at=NOW(),decided_by_session_id=$4,
+       rejection_block_until=CASE WHEN $3='rejected'
+         THEN NOW()+($5::text||' minutes')::interval ELSE NULL END
+     WHERE public_token=$1 AND user_id=$2 AND status='pending'
+       AND expires_at > NOW()
+     RETURNING *`,
+    [publicToken, Number(userId), approve ? "approved" : "rejected",
+      Number(sessionId) || null, Number(blockMinutes) || 60],
+  );
+  return result.rows[0] || null;
+}
+
+export async function enableDeviceOtpFallback(publicToken) {
+  const result = await q(
+    `UPDATE device_login_approval SET otp_fallback_allowed=TRUE
+     WHERE public_token=$1 AND status='pending' AND expires_at > NOW()
+       AND (rejection_block_until IS NULL OR rejection_block_until <= NOW())
+     RETURNING *`,
+    [publicToken],
+  );
+  return result.rows[0] || null;
+}
+
+export async function completeDeviceLoginApproval(publicToken) {
+  const result = await q(
+    `UPDATE device_login_approval SET status='completed'
+     WHERE public_token=$1 AND status IN ('approved','pending')
+       AND expires_at > NOW() RETURNING *`,
+    [publicToken],
+  );
+  return result.rows[0] || null;
 }
 
 export async function listCustomerAddresses(customerUserId) {

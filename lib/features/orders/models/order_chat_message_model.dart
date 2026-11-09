@@ -1,4 +1,4 @@
-﻿class OrderChatMessageModel {
+class OrderChatMessageModel {
   final int id;
   final int orderId;
   final int senderUserId;

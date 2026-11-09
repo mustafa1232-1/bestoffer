@@ -98,13 +98,16 @@ class _AddStoryCircle extends StatelessWidget {
               height: 68,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: SocialDesignTheme.indigo,
-                border: Border.all(color: SocialDesignTheme.gold, width: 2),
+                color: SocialDesignTheme.indigo(context),
+                border: Border.all(
+                  color: SocialDesignTheme.gold(context),
+                  width: 2,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.add_rounded,
                 size: 28,
-                color: SocialDesignTheme.gold,
+                color: SocialDesignTheme.gold(context),
               ),
             ),
             const SizedBox(height: 6),
@@ -131,7 +134,7 @@ class _StoryCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasImage = (group.author.imageUrl ?? '').trim().isNotEmpty;
     final ringColor = group.hasUnviewed
-        ? SocialDesignTheme.gold
+        ? SocialDesignTheme.gold(context)
         : const Color(0xFFB9B7B1);
     return InkWell(
       borderRadius: BorderRadius.circular(14),

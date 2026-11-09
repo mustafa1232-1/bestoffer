@@ -12,6 +12,7 @@ class RegisterUseCase {
     required String block,
     required String buildingNumber,
     required String apartment,
+    String? otpProof,
     required bool analyticsConsentAccepted,
     String analyticsConsentVersion = 'analytics_v1',
   }) {
@@ -22,6 +23,7 @@ class RegisterUseCase {
       block: block,
       buildingNumber: buildingNumber,
       apartment: apartment,
+      otpProof: otpProof,
       analyticsConsentAccepted: analyticsConsentAccepted,
       analyticsConsentVersion: analyticsConsentVersion,
     );

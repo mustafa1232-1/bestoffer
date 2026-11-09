@@ -7,6 +7,7 @@ import '../../../core/diagnostics/build_diagnostics_screen.dart';
 import '../../../core/diagnostics/build_info.dart';
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/i18n/locale_text.dart';
+import '../../../core/platform/app_flavor.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../../core/widgets/maslaki_back_button.dart';
 import '../../../core/widgets/maslaki_user_drawer.dart';
@@ -34,6 +35,7 @@ class SettingsScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final permissions = ref.watch(appPermissionMatrixProvider);
     final settings = ref.watch(appSettingsControllerProvider);
+    final flavor = ref.watch(appFlavorProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     Future<void> open(Widget page) {
@@ -51,10 +53,7 @@ class SettingsScreen extends ConsumerWidget {
       endDrawer: showUserDrawer ? const MaslakiUserDrawer() : null,
       appBar: MaslakiTopBar(
         title: l10n.commonSettings,
-        subtitle: context.lt(
-          ar: 'اللغة والمظهر والأمان والدعم في مكان واحد.',
-          en: 'Language, appearance, security, and support in one place.',
-        ),
+        subtitle: _settingsSubtitle(context, flavor),
         leading: canPop
             ? const MaslakiBackButton(fallbackTabIndex: 4)
             : (showUserDrawer ? const MaslakiUserDrawerButton() : null),
@@ -193,6 +192,31 @@ class SettingsScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  String _settingsSubtitle(BuildContext context, AppFlavor flavor) {
+    return switch (flavor) {
+      AppFlavor.store => context.lt(
+        ar: 'إعدادات المتجر والطباعة والحساب والدعم.',
+        en: 'Store, printing, account, and support settings.',
+      ),
+      AppFlavor.delivery => context.lt(
+        ar: 'إعدادات الدلفري والتنبيهات والحساب والدعم.',
+        en: 'Courier, alerts, account, and support settings.',
+      ),
+      AppFlavor.taxiCaptain => context.lt(
+        ar: 'إعدادات الكابتن والرحلات والاتصال والدعم.',
+        en: 'Captain, rides, calling, and support settings.',
+      ),
+      AppFlavor.company => context.lt(
+        ar: 'إعدادات الشركة والحساب والدعم.',
+        en: 'Company, account, and support settings.',
+      ),
+      AppFlavor.user => context.lt(
+        ar: 'اللغة والمظهر والأمان والدعم في مكان واحد.',
+        en: 'Language, appearance, security, and support in one place.',
+      ),
+    };
   }
 }
 

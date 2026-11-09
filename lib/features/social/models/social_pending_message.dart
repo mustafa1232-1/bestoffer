@@ -129,35 +129,47 @@ class LocalPendingMessageController extends ChangeNotifier {
   }
 
   void markUploading(String clientMessageId, {double uploadProgress = 0}) {
-    _replace(clientMessageId, (current) => current.copyWith(
-          status: LocalPendingMessageStatus.uploading,
-          uploadProgress: uploadProgress,
-          clearErrorCode: true,
-        ));
+    _replace(
+      clientMessageId,
+      (current) => current.copyWith(
+        status: LocalPendingMessageStatus.uploading,
+        uploadProgress: uploadProgress,
+        clearErrorCode: true,
+      ),
+    );
   }
 
   void markSent(String clientMessageId) {
-    _replace(clientMessageId, (current) => current.copyWith(
-          status: LocalPendingMessageStatus.sent,
-          uploadProgress: 1,
-          clearErrorCode: true,
-        ));
+    _replace(
+      clientMessageId,
+      (current) => current.copyWith(
+        status: LocalPendingMessageStatus.sent,
+        uploadProgress: 1,
+        clearErrorCode: true,
+      ),
+    );
   }
 
   void markFailed(String clientMessageId, {String? errorCode}) {
-    _replace(clientMessageId, (current) => current.copyWith(
-          status: LocalPendingMessageStatus.failed,
-          uploadProgress: current.uploadProgress,
-          errorCode: errorCode,
-        ));
+    _replace(
+      clientMessageId,
+      (current) => current.copyWith(
+        status: LocalPendingMessageStatus.failed,
+        uploadProgress: current.uploadProgress,
+        errorCode: errorCode,
+      ),
+    );
   }
 
   void retry(String clientMessageId) {
-    _replace(clientMessageId, (current) => current.copyWith(
-          status: LocalPendingMessageStatus.uploading,
-          uploadProgress: 0,
-          clearErrorCode: true,
-        ));
+    _replace(
+      clientMessageId,
+      (current) => current.copyWith(
+        status: LocalPendingMessageStatus.uploading,
+        uploadProgress: 0,
+        clearErrorCode: true,
+      ),
+    );
   }
 
   void cancel(String clientMessageId) {

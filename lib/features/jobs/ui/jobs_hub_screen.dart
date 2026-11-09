@@ -24,6 +24,8 @@ import 'job_super_admin_monitor_screen.dart';
 import 'package:maslaki/core/media/cached_app_image.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 final jobsApiProvider = Provider<JobsApi>((ref) {
   final dio = ref.read(dioClientProvider).dio;
@@ -703,78 +705,82 @@ class _JobsHubScreenState extends ConsumerState<JobsHubScreen> {
               label: Text(context.l10n.jobsHubPostJob),
             )
           : null,
-      body: SafeArea(top: false, child: Directionality(
-        textDirection: context.appTextDirection,
-        child: RefreshIndicator(
-          onRefresh: _refresh,
-          child: ListView(
-            controller: _scrollController,
-            padding: const EdgeInsets.all(12),
-            children: [
-              _buildHeaderCard(context),
-              const SizedBox(height: 10),
-              _buildQuickActions(context),
-              const SizedBox(height: 10),
-              _buildSnapshotCards(),
-              const SizedBox(height: 10),
-              if (_canManageJobs && !_isSuperAdmin) _buildModeSwitch(),
-              if (_canManageJobs && !_isSuperAdmin) const SizedBox(height: 10),
-              _buildSearchBar(),
-              const SizedBox(height: 10),
-              _buildFilterSummary(),
-              const SizedBox(height: 8),
-              if (_loadingMeta)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6),
-                  child: LinearProgressIndicator(minHeight: 2),
-                ),
-              const SizedBox(height: 8),
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 42),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_jobs.isEmpty)
-                _buildEmptyState()
-              else ...[
-                Text(
-                  '${context.l10n.jobsHubShowing}: ${_jobs.length} ${context.l10n.jobsHubOf} $_total',
-                  style: Theme.of(context).textTheme.bodySmall,
-                  textAlign: TextAlign.right,
-                ),
+      body: SafeArea(
+        top: false,
+        child: Directionality(
+          textDirection: context.appTextDirection,
+          child: RefreshIndicator(
+            onRefresh: _refresh,
+            child: ListView(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(12),
+              children: [
+                _buildHeaderCard(context),
+                const SizedBox(height: 10),
+                _buildQuickActions(context),
+                const SizedBox(height: 10),
+                _buildSnapshotCards(),
+                const SizedBox(height: 10),
+                if (_canManageJobs && !_isSuperAdmin) _buildModeSwitch(),
+                if (_canManageJobs && !_isSuperAdmin)
+                  const SizedBox(height: 10),
+                _buildSearchBar(),
+                const SizedBox(height: 10),
+                _buildFilterSummary(),
                 const SizedBox(height: 8),
-                ..._jobs.map(
-                  (job) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _JobCard(
-                      job: job,
-                      salaryText: _salaryText(job),
-                      typeLabel: _typeLabel(job.employmentType),
-                      workplaceLabel: _workplaceLabel(job.workplaceType),
-                      experienceLabel: _experienceLabel(job.experienceLevel),
-                      statusLabel: _statusLabel(job.status),
-                      onTap: () => _openJobDetails(job),
-                    ),
-                  ),
-                ),
-                if (_loadingMore)
+                if (_loadingMeta)
                   const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 18),
-                    child: Center(child: CircularProgressIndicator()),
+                    padding: EdgeInsets.symmetric(vertical: 6),
+                    child: LinearProgressIndicator(minHeight: 2),
                   ),
-                if (!_loadingMore && _hasMore)
-                  Center(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _loadJobs(reset: false),
-                      icon: const Icon(Icons.expand_more_rounded),
-                      label: Text(context.l10n.settingsActivityLoadMore),
+                const SizedBox(height: 8),
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 42),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_jobs.isEmpty)
+                  _buildEmptyState()
+                else ...[
+                  Text(
+                    '${context.l10n.jobsHubShowing}: ${_jobs.length} ${context.l10n.jobsHubOf} $_total',
+                    style: Theme.of(context).textTheme.bodySmall,
+                    textAlign: TextAlign.right,
+                  ),
+                  const SizedBox(height: 8),
+                  ..._jobs.map(
+                    (job) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _JobCard(
+                        job: job,
+                        salaryText: _salaryText(job),
+                        typeLabel: _typeLabel(job.employmentType),
+                        workplaceLabel: _workplaceLabel(job.workplaceType),
+                        experienceLabel: _experienceLabel(job.experienceLevel),
+                        statusLabel: _statusLabel(job.status),
+                        onTap: () => _openJobDetails(job),
+                      ),
                     ),
                   ),
+                  if (_loadingMore)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 18),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  if (!_loadingMore && _hasMore)
+                    Center(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _loadJobs(reset: false),
+                        icon: const Icon(Icons.expand_more_rounded),
+                        label: Text(context.l10n.settingsActivityLoadMore),
+                      ),
+                    ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
-      )),
+      ),
     );
   }
 
@@ -841,7 +847,9 @@ class _JobsHubScreenState extends ConsumerState<JobsHubScreen> {
           end: Alignment.bottomLeft,
           colors: [Color(0xFF5B2A6D), Color(0xFF121C61), Color(0xFF040D2B)],
         ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.12),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -1241,7 +1249,9 @@ class _JobCard extends StatelessWidget {
           end: Alignment.bottomLeft,
           colors: [Color(0xFF2E2451), Color(0xFF121C61), Color(0xFF040D2B)],
         ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.1),
+        ),
       ),
       child: Material(
         color: Colors.transparent,
@@ -1269,7 +1279,9 @@ class _JobCard extends StatelessWidget {
                         height: 40,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
-                          color: Colors.white.withValues(alpha: 0.14),
+                          color: context.maslakiTokens.textPrimary.withValues(
+                            alpha: 0.14,
+                          ),
                         ),
                         child: const Icon(Icons.storefront_rounded),
                       ),

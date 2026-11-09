@@ -331,9 +331,16 @@ class _ReelComposerV3State extends ConsumerState<ReelComposerV3>
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-          context.lt(ar: 'تعذر فتح إعدادات النشر، حاول مرة أخرى', en: 'Could not open publishing settings. Please retry.'),
-        )));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              context.lt(
+                ar: 'تعذر فتح إعدادات النشر، حاول مرة أخرى',
+                en: 'Could not open publishing settings. Please retry.',
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       _openingPublish = false;
@@ -443,16 +450,15 @@ class _ReelComposerV3State extends ConsumerState<ReelComposerV3>
     final darkTheme = Theme.of(context).copyWith(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: SocialDesignTheme.dark,
-      colorScheme: const ColorScheme.dark(
-        primary: SocialDesignTheme.gold,
-        onPrimary: SocialDesignTheme.ink,
-        surface: Color(0xFF171A20),
+      colorScheme: ColorScheme.dark(
+        primary: SocialDesignTheme.gold(context),
+        onPrimary: SocialDesignTheme.ink(context),
+        surface: const Color(0xFF171A20),
         onSurface: Colors.white,
       ),
       iconTheme: const IconThemeData(color: Colors.white),
-      textTheme: Theme.of(
-        context,
-      ).textTheme.apply(bodyColor: Colors.white, displayColor: Colors.white),
+      textTheme: Theme.of(context).textTheme
+          .apply(bodyColor: Colors.white, displayColor: Colors.white),
     );
     return Theme(
       data: darkTheme,
@@ -735,7 +741,7 @@ class _PlaybackControls extends StatelessWidget {
                       edits.startMs.toDouble(),
                       edits.effectiveEndMs.toDouble(),
                     ),
-                    activeColor: SocialDesignTheme.gold,
+                    activeColor: SocialDesignTheme.gold(context),
                     onChanged: (v) =>
                         controller.seekTo(Duration(milliseconds: v.round())),
                   ),

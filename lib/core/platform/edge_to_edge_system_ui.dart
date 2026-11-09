@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart' show MaslakiSystemUiStyles;
 
-Future<void> configureEdgeToEdgeSystemUi() async {
+Future<void> configureEdgeToEdgeSystemUi({bool darkSurfaces = false}) async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
 
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -16,7 +16,11 @@ Future<void> configureEdgeToEdgeSystemUi() async {
   // enableEdgeToEdge() in MainActivity.onCreate, so these colors are redundant here.
   // Only icon brightness is set — it routes to the non-deprecated WindowInsetsController
   // appearance APIs.
-  SystemChrome.setSystemUIOverlayStyle(MaslakiSystemUiStyles.lightIcons);
+  SystemChrome.setSystemUIOverlayStyle(
+    darkSurfaces
+        ? MaslakiSystemUiStyles.lightIcons
+        : MaslakiSystemUiStyles.darkIcons,
+  );
 }
 
 class EdgeToEdgeSystemUi extends StatefulWidget {
@@ -35,7 +39,7 @@ class _EdgeToEdgeSystemUiState extends State<EdgeToEdgeSystemUi>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      configureEdgeToEdgeSystemUi();
+      configureEdgeToEdgeSystemUi(darkSurfaces: _isDark);
     });
   }
 
@@ -48,20 +52,31 @@ class _EdgeToEdgeSystemUiState extends State<EdgeToEdgeSystemUi>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      configureEdgeToEdgeSystemUi();
+      configureEdgeToEdgeSystemUi(darkSurfaces: _isDark);
     }
+  }
+
+  bool get _isDark =>
+      WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+      Brightness.dark;
+
+  @override
+  void didChangePlatformBrightness() {
+    configureEdgeToEdgeSystemUi(darkSurfaces: _isDark);
   }
 
   @override
   void didChangeMetrics() {
-    configureEdgeToEdgeSystemUi();
+    configureEdgeToEdgeSystemUi(darkSurfaces: _isDark);
   }
 
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Colors intentionally omitted — see configureEdgeToEdgeSystemUi above.
-      value: MaslakiSystemUiStyles.lightIcons,
+      value: Theme.of(context).brightness == Brightness.dark
+          ? MaslakiSystemUiStyles.lightIcons
+          : MaslakiSystemUiStyles.darkIcons,
       child: widget.child,
     );
   }

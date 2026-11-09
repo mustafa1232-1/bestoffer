@@ -732,6 +732,17 @@ export async function cleanupLoadArtifactsByRunTag(runTag) {
       await client.query(`DELETE FROM user_session WHERE user_id = ANY($1::bigint[])`, [
         userIds,
       ]);
+      // Test users' electronic payment records (real customers are never hard-deleted).
+      // Checked first: a failed statement would abort this whole transaction.
+      const paymentsTable = await client.query(
+        `SELECT to_regclass('public.payment_checkout') AS t`
+      );
+      if (paymentsTable.rows[0]?.t) {
+        await client.query(
+          `DELETE FROM payment_checkout WHERE customer_user_id = ANY($1::bigint[])`,
+          [userIds]
+        );
+      }
       await client.query(`DELETE FROM app_user WHERE id = ANY($1::bigint[])`, [userIds]);
     }
 

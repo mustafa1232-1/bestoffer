@@ -37,19 +37,17 @@ class SocialSearchState {
 }
 
 final socialSearchControllerProvider =
-    StateNotifierProvider.autoDispose<SocialSearchController, SocialSearchState>(
-      (ref) => SocialSearchController(ref),
-    );
+    StateNotifierProvider.autoDispose<
+      SocialSearchController,
+      SocialSearchState
+    >((ref) => SocialSearchController(ref));
 
 class SocialSearchController extends StateNotifier<SocialSearchState> {
   final Ref ref;
 
   SocialSearchController(this.ref) : super(const SocialSearchState());
 
-  Future<void> search({
-    required String query,
-    String? tab,
-  }) async {
+  Future<void> search({required String query, String? tab}) async {
     final effectiveTab = tab ?? state.tab;
     state = state.copyWith(
       loading: true,
@@ -58,10 +56,9 @@ class SocialSearchController extends StateNotifier<SocialSearchState> {
       error: null,
     );
     try {
-      final out = await ref.read(socialApiProvider).searchSocial(
-            search: query,
-            tab: effectiveTab,
-          );
+      final out = await ref
+          .read(socialApiProvider)
+          .searchSocial(search: query, tab: effectiveTab);
       state = state.copyWith(
         loading: false,
         results: SocialSearchResults.fromJson(out),

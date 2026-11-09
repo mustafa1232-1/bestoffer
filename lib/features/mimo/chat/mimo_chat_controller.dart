@@ -54,6 +54,7 @@ class MimoChatMessage {
     this.refs,
     this.failed = false,
     this.feedback,
+    this.cacheId,
     this.photos = const [],
   });
 
@@ -74,6 +75,7 @@ class MimoChatMessage {
 
   /// true = 👍, false = 👎, null = not rated.
   final bool? feedback;
+  final int? cacheId;
 
   /// Photos the user attached (shown as thumbnails in their bubble).
   final List<Uint8List> photos;
@@ -87,6 +89,7 @@ class MimoChatMessage {
     String? refs,
     bool? failed,
     bool? feedback,
+    int? cacheId,
   }) {
     return MimoChatMessage(
       id: id,
@@ -98,6 +101,7 @@ class MimoChatMessage {
       refs: refs ?? this.refs,
       failed: failed ?? this.failed,
       feedback: feedback ?? this.feedback,
+      cacheId: cacheId ?? this.cacheId,
       photos: photos,
     );
   }
@@ -279,7 +283,7 @@ class MimoChatController extends StateNotifier<MimoChatState> {
   void setMood(MimoMood mood) => state = state.copyWith(mood: mood);
 
   /// 👍/👎 — sent to the server so Mimo learns what helps.
-  void rate(int messageId, {required bool up}) {
+  void rate(int messageId, {required bool up, String? reason}) {
     final index = state.messages.indexWhere((m) => m.id == messageId);
     if (index < 0) return;
     final answer = state.messages[index];
@@ -300,6 +304,8 @@ class MimoChatController extends StateNotifier<MimoChatState> {
           question: question,
           answer: answer.text,
           refs: answer.refs,
+          cacheId: answer.cacheId,
+          reason: reason,
         );
   }
 
@@ -538,7 +544,12 @@ class MimoChatController extends StateNotifier<MimoChatState> {
         }
         _replaceMessage(
           id,
-          (m) => m.copyWith(streaming: false, clearStatus: true, refs: refs),
+          (m) => m.copyWith(
+            streaming: false,
+            clearStatus: true,
+            refs: refs,
+            cacheId: (e.data['cacheId'] as num?)?.toInt(),
+          ),
         );
         state = state.copyWith(
           sending: false,

@@ -40,14 +40,16 @@ class MerchantFinancialSummaryModel {
     );
     final storePays = Map<String, dynamic>.from(
       (Map<String, dynamic>.from(
-        (json['storePaysApp'] as Map?) ?? const {},
-      )['breakdown'] as Map?) ??
+                (json['storePaysApp'] as Map?) ?? const {},
+              )['breakdown']
+              as Map?) ??
           const {},
     );
     final appPays = Map<String, dynamic>.from(
       (Map<String, dynamic>.from(
-        (json['appPaysStore'] as Map?) ?? const {},
-      )['breakdown'] as Map?) ??
+                (json['appPaysStore'] as Map?) ?? const {},
+              )['breakdown']
+              as Map?) ??
           const {},
     );
     final totals = Map<String, dynamic>.from(

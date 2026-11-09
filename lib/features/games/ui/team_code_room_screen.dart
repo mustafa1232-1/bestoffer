@@ -161,22 +161,25 @@ class _TeamCodeRoomScreenState extends ConsumerState<TeamCodeRoomScreen>
             ),
           ],
         ),
-        body: SafeArea(top: false, child: state.loading && snapshot == null
-            ? const Center(child: CircularProgressIndicator())
-            : snapshot == null
-            ? _RoomError(
-                message: state.error,
-                onRetry: () => ref
-                    .read(
-                      teamCodeRoomControllerProvider(widget.roomId).notifier,
-                    )
-                    .refresh(),
-                onReturn: () => Navigator.of(context).pop(),
-              )
-            : AnimatedSwitcher(
-                duration: const Duration(milliseconds: 280),
-                child: _content(snapshot, state),
-              )),
+        body: SafeArea(
+          top: false,
+          child: state.loading && snapshot == null
+              ? const Center(child: CircularProgressIndicator())
+              : snapshot == null
+              ? _RoomError(
+                  message: state.error,
+                  onRetry: () => ref
+                      .read(
+                        teamCodeRoomControllerProvider(widget.roomId).notifier,
+                      )
+                      .refresh(),
+                  onReturn: () => Navigator.of(context).pop(),
+                )
+              : AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 280),
+                  child: _content(snapshot, state),
+                ),
+        ),
       ),
     );
   }
@@ -803,7 +806,9 @@ class _ProposalPanel extends ConsumerWidget {
               final approvals = votes
                   .where((vote) => vote['vote'] == 'approve')
                   .length;
-              return Text('$approvals موافقة من $required مطلوبة (أغلبية الفريق)');
+              return Text(
+                '$approvals موافقة من $required مطلوبة (أغلبية الفريق)',
+              );
             },
           ),
           if (!alreadyVoted) ...[
@@ -812,7 +817,8 @@ class _ProposalPanel extends ConsumerWidget {
               children: [
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: () => controller.vote(_int(proposal['id']), true),
+                    onPressed: () =>
+                        controller.vote(_int(proposal['id']), true),
                     icon: const Icon(Icons.check_rounded),
                     label: const Text('موافقة'),
                   ),
@@ -820,7 +826,8 @@ class _ProposalPanel extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => controller.vote(_int(proposal['id']), false),
+                    onPressed: () =>
+                        controller.vote(_int(proposal['id']), false),
                     icon: const Icon(Icons.close_rounded),
                     label: const Text('رفض'),
                   ),
@@ -1164,26 +1171,29 @@ class _MessageLine extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         opacity: pending ? .6 : 1,
         child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        constraints: const BoxConstraints(maxWidth: 280),
-        decoration: BoxDecoration(
-          color: mine
-              ? context.maslakiTokens.primaryAccent.withValues(alpha: .12)
-              : context.maslakiTokens.surfaceSecondary,
-          borderRadius: BorderRadius.circular(8),
+          margin: const EdgeInsets.symmetric(vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          constraints: const BoxConstraints(maxWidth: 280),
+          decoration: BoxDecoration(
+            color: mine
+                ? context.maslakiTokens.primaryAccent.withValues(alpha: .12)
+                : context.maslakiTokens.surfaceSecondary,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${message['senderName']}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text('${message['body']}'),
+            ],
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${message['senderName']}',
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
-            ),
-            Text('${message['body']}'),
-          ],
-        ),
-      ),
       ),
     );
   }

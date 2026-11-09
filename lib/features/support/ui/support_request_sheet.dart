@@ -217,8 +217,9 @@ class _SupportRequestSheetState extends ConsumerState<_SupportRequestSheet> {
                 Expanded(
                   child: Text(
                     context.lt(ar: 'طلب دعم', en: 'Get support'),
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ],

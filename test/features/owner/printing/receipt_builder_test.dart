@@ -38,7 +38,7 @@ Map<String, dynamic> _orderJson() {
 }
 
 void main() {
-  test('ReceiptPrintData and thermal builder preserve stored service fee', () {
+  test('receipt uses the approved gross, discount, and net layout', () {
     final order = OrderModel.fromJson(_orderJson());
     final data = ReceiptPrintData.fromOrder(
       order: order,
@@ -58,10 +58,10 @@ void main() {
       ),
     );
 
-    final serviceLine = document.lines.firstWhere(
-      (line) => line.contains('Service Fee'),
-    );
-    expect(serviceLine, contains('500'));
-    expect(serviceLine, contains('IQD'));
+    expect(document.text, contains('Gross Total'));
+    expect(document.text, contains('Discounts'));
+    expect(document.text, contains('Net Total'));
+    expect(document.text, isNot(contains('Service Fee')));
+    expect(document.text, contains('IQD'));
   });
 }

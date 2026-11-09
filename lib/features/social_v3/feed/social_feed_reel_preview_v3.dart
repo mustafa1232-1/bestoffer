@@ -89,7 +89,11 @@ class _CenterPlayIcon extends StatelessWidget {
           color: Color(0x55000000),
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 34),
+        child: const Icon(
+          Icons.play_arrow_rounded,
+          color: Colors.white,
+          size: 34,
+        ),
       ),
     );
   }

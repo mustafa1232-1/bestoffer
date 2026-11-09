@@ -6,6 +6,8 @@ import '../../../core/i18n/locale_text.dart';
 import '../../../core/utils/currency.dart';
 import '../../products/models/product_model.dart';
 import 'product_summary_card.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 Future<List<Map<String, dynamic>>?> showProductVariantPickerSheet(
   BuildContext context, {
@@ -188,8 +190,9 @@ class _ProductVariantPickerSheetState
       if (!widget.product.canOrderVariant(variant)) return false;
       final values = {
         for (final item in variant.selections)
-          item['groupCode']!.trim().toLowerCase():
-              item['optionCode']!.trim().toLowerCase(),
+          item['groupCode']!.trim().toLowerCase(): item['optionCode']!
+              .trim()
+              .toLowerCase(),
       };
       return proposed.entries.every(
         (entry) => values[entry.key] == entry.value,
@@ -273,7 +276,8 @@ class _ProductVariantPickerSheetState
     );
     final unavailablePrompt = context.lt(
       ar: widget.unavailablePromptAr ?? 'هذا اللون/المقاس غير متوفر حالياً',
-      en: widget.unavailablePromptEn ??
+      en:
+          widget.unavailablePromptEn ??
           'This color/size is currently unavailable',
     );
     final totalPrice =
@@ -288,7 +292,9 @@ class _ProductVariantPickerSheetState
         decoration: BoxDecoration(
           color: const Color(0xFF0F1B2A),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          border: Border.all(
+            color: context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
+          ),
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -299,7 +305,9 @@ class _ProductVariantPickerSheetState
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.28),
+                    color: context.maslakiTokens.cardPrimary.withValues(
+                      alpha: 0.28,
+                    ),
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
@@ -319,7 +327,7 @@ class _ProductVariantPickerSheetState
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontSize: 14,
-                  color: Colors.white.withValues(alpha: 0.78),
+                  color: context.maslakiTokens.textMuted,
                 ),
               ),
               const SizedBox(height: 12),
@@ -352,7 +360,7 @@ class _ProductVariantPickerSheetState
                   ),
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
+                    color: context.maslakiTokens.textMuted,
                     fontSize: 12,
                   ),
                 ),

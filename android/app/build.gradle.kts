@@ -48,6 +48,7 @@ data class FlavorConfig(
     val applicationId: String,
     val appLabel: String,
     val deepLinkScheme: String,
+    val applicationClass: String = "com.maslaki.user.MainApplication",
 )
 
 val flavorConfigs =
@@ -92,7 +93,7 @@ if (hasConfiguredFirebaseClient) {
 android {
     // Root mobile surface is the user app only.
     namespace = "com.maslaki.user"
-    compileSdk = maxOf(flutter.compileSdkVersion, 35)
+    compileSdk = maxOf(flutter.compileSdkVersion, 36)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -102,8 +103,9 @@ android {
     }
 
     defaultConfig {
+        // Keep Android 7 support; Sentry Flutter 9.x remains compatible with API 24.
         minSdk = flutter.minSdkVersion
-        targetSdk = maxOf(flutter.targetSdkVersion, 35)
+        targetSdk = maxOf(flutter.targetSdkVersion, 36)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         // Custom Application: native decline of incoming calls while the app is closed.
@@ -121,6 +123,8 @@ android {
                 applicationId = config.applicationId
                 manifestPlaceholders["appLabel"] = config.appLabel
                 manifestPlaceholders["deepLinkScheme"] = config.deepLinkScheme
+                manifestPlaceholders["applicationName"] =
+                    if (name == "store") "android.app.Application" else config.applicationClass
             }
         }
     }
@@ -137,6 +141,11 @@ android {
     }
 
     buildTypes {
+        // Flutter's profile build (AOT, debug-signed) for on-device performance checks.
+        maybeCreate("profile").apply {
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
+            signingConfig = signingConfigs.getByName("debug")
+        }
         debug {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
         }

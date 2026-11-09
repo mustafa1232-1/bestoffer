@@ -42,10 +42,12 @@ class _AppGuideScreenState extends ConsumerState<AppGuideScreen> {
       setState(() => _sections = sections);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = context.lt(
-            ar: 'تعذّر تحميل الدليل.',
-            en: 'Unable to load the guide.',
-          ));
+      setState(
+        () => _error = context.lt(
+          ar: 'تعذّر تحميل الدليل.',
+          en: 'Unable to load the guide.',
+        ),
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -55,9 +57,11 @@ class _AppGuideScreenState extends ConsumerState<AppGuideScreen> {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return _sections;
     return _sections
-        .where((s) =>
-            '${s['title'] ?? ''}'.toLowerCase().contains(q) ||
-            '${s['body'] ?? ''}'.toLowerCase().contains(q))
+        .where(
+          (s) =>
+              '${s['title'] ?? ''}'.toLowerCase().contains(q) ||
+              '${s['body'] ?? ''}'.toLowerCase().contains(q),
+        )
         .toList(growable: false);
   }
 
@@ -67,59 +71,77 @@ class _AppGuideScreenState extends ConsumerState<AppGuideScreen> {
       appBar: AppBar(
         title: Text(context.lt(ar: 'دليل الاستخدام', en: 'Usage guide')),
         actions: [
-          IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded)),
+          IconButton(
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
         ],
       ),
-      body: SafeArea(top: false, child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Text(_error!))
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(MaslakiSpacing.md),
-                      child: TextField(
-                        onChanged: (v) => setState(() => _query = v),
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.search_rounded),
-                          hintText: context.lt(ar: 'ابحث في الدليل', en: 'Search the guide'),
-                          border: const OutlineInputBorder(),
+      body: SafeArea(
+        top: false,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+            ? Center(child: Text(_error!))
+            : Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(MaslakiSpacing.md),
+                    child: TextField(
+                      onChanged: (v) => setState(() => _query = v),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        hintText: context.lt(
+                          ar: 'ابحث في الدليل',
+                          en: 'Search the guide',
                         ),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
-                    Expanded(
-                      child: _filtered.isEmpty
-                          ? MaslakiEmptyState(
-                              icon: Icons.menu_book_outlined,
-                              title: context.lt(ar: 'لا توجد نتائج', en: 'No results'),
-                              body: context.lt(
-                                ar: 'لا يوجد قسم مطابق لبحثك.',
-                                en: 'No section matches your search.',
-                              ),
-                            )
-                          : ListView(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: MaslakiSpacing.md,
-                              ),
-                              children: [
-                                for (final s in _filtered)
-                                  Card(
-                                    child: ExpansionTile(
-                                      title: Text('${s['title'] ?? ''}'),
-                                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                                      children: [
-                                        Align(
-                                          alignment: AlignmentDirectional.centerStart,
-                                          child: Text('${s['body'] ?? ''}'),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
+                  ),
+                  Expanded(
+                    child: _filtered.isEmpty
+                        ? MaslakiEmptyState(
+                            icon: Icons.menu_book_outlined,
+                            title: context.lt(
+                              ar: 'لا توجد نتائج',
+                              en: 'No results',
                             ),
-                    ),
-                  ],
-                )),
+                            body: context.lt(
+                              ar: 'لا يوجد قسم مطابق لبحثك.',
+                              en: 'No section matches your search.',
+                            ),
+                          )
+                        : ListView(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: MaslakiSpacing.md,
+                            ),
+                            children: [
+                              for (final s in _filtered)
+                                Card(
+                                  child: ExpansionTile(
+                                    title: Text('${s['title'] ?? ''}'),
+                                    childrenPadding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      0,
+                                      16,
+                                      16,
+                                    ),
+                                    children: [
+                                      Align(
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        child: Text('${s['body'] ?? ''}'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }

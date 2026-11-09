@@ -15,8 +15,10 @@ import 'package:maslaki/features/orders/state/cart_controller.dart';
 import 'package:maslaki/features/orders/state/delivery_address_controller.dart';
 import 'package:maslaki/features/orders/state/orders_controller.dart';
 import 'package:maslaki/features/orders/ui/cart_screen.dart';
+import 'package:maslaki/features/payments/data/payments_api.dart';
 import 'package:maslaki/features/products/models/product_model.dart';
 import 'package:maslaki/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeSecureStore extends SecureStore {
   _FakeSecureStore() : super(flavor: AppFlavor.user);
@@ -257,6 +259,7 @@ UserModel _testUser() {
     workCompany: null,
     preferredLocale: 'en',
     isSuperAdmin: false,
+    phoneVerified: true,
   );
 }
 
@@ -288,6 +291,14 @@ ProductModel _testProduct() {
   });
 }
 
+/// The cart asks which payment methods exist; these tests are about cash.
+class _CashOnlyPaymentsApi extends PaymentsApi {
+  _CashOnlyPaymentsApi() : super(Dio());
+
+  @override
+  Future<PaymentMethodsInfo> methods() async => const PaymentMethodsInfo();
+}
+
 class _CartTestHarness {
   final _FakeOrdersApi api;
   final ProviderContainer container;
@@ -317,6 +328,7 @@ Future<_CartTestHarness> _pumpCartScreen(
           (ref) => _FakeDeliveryAddressController(ref, _selectedAddressState()),
         ),
         ordersApiProvider.overrideWithValue(api),
+        paymentsApiProvider.overrideWithValue(_CashOnlyPaymentsApi()),
         cartControllerProvider.overrideWith((ref) {
           final controller = cartControllerBuilder?.call() ?? CartController();
           if (cartControllerBuilder == null) {
@@ -389,6 +401,7 @@ void main() {
   String? previousLocale;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues(const <String, Object>{});
     previousLocale = Intl.defaultLocale;
     Intl.defaultLocale = 'en';
   });

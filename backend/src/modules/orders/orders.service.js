@@ -266,6 +266,14 @@ export async function createOrder(customerUserId, dto) {
           ? dto.paymentMethod.trim()
           : "cash_on_delivery",
       storeOrders: normalizedStoreOrders,
+      couponId:
+        dto.couponId == null || dto.couponId === ""
+          ? null
+          : Number(dto.couponId),
+      couponCode:
+        typeof dto.couponCode === "string" && dto.couponCode.trim()
+          ? dto.couponCode.trim().toUpperCase()
+          : null,
     })
     : await repo.createOrderWithItems({
         customer,
@@ -284,6 +292,64 @@ export async function createOrder(customerUserId, dto) {
         normalizedItems: normalizeItems(dto.items),
       });
 
+  invalidateOrderListCacheForUser(customerUserId);
+  return created;
+}
+
+/**
+ * The checkout payload as store orders, the same way previewOrder() prices a
+ * single-store cart. Prepaid orders always go through the order-group path so
+ * the payment method/status lives on order_group (where the courier's
+ * delivery job reads "amount to collect" from).
+ */
+export function toStoreOrdersDto(dto) {
+  const normalized = normalizeStoreOrders(dto);
+  if (normalized) return normalized;
+  return [
+    {
+      merchantId: Number(dto.merchantId),
+      note: typeof dto.note === "string" && dto.note.trim() ? dto.note.trim() : null,
+      imageUrl: null,
+      couponId: dto.couponId == null || dto.couponId === "" ? null : Number(dto.couponId),
+      couponCode:
+        typeof dto.couponCode === "string" && dto.couponCode.trim()
+          ? dto.couponCode.trim().toUpperCase()
+          : null,
+      normalizedItems: normalizeItems(dto.items),
+    },
+  ];
+}
+
+/**
+ * Creates the real order after an electronic payment was CONFIRMED by the
+ * provider. Exactly once per payment (order_group.payment_checkout_id UNIQUE).
+ */
+export async function createPrepaidOrderGroup(
+  customerUserId,
+  dto,
+  { paymentMethod, paymentCheckoutId, expectedAmountIqd }
+) {
+  const { customer, deliveryAddress } = await resolveCheckoutContext(customerUserId, dto);
+  const created = await repo.createOrderGroupWithItems({
+    customer,
+    deliveryAddress,
+    note: typeof dto.note === "string" && dto.note.trim() ? dto.note.trim() : null,
+    paymentMethod,
+    paymentStatus: "paid",
+    paymentCheckoutId,
+    expectedTotalAmountIqd: expectedAmountIqd,
+    storeOrders: toStoreOrdersDto(dto),
+    couponId:
+      Array.isArray(dto?.storeOrders) && dto.couponId != null
+        ? Number(dto.couponId)
+        : null,
+    couponCode:
+      Array.isArray(dto?.storeOrders) &&
+      typeof dto.couponCode === "string" &&
+      dto.couponCode.trim()
+        ? dto.couponCode.trim().toUpperCase()
+        : null,
+  });
   invalidateOrderListCacheForUser(customerUserId);
   return created;
 }
@@ -307,6 +373,14 @@ export async function previewOrder(customerUserId, dto) {
           ? dto.paymentMethod.trim()
           : "cash_on_delivery",
       storeOrders: normalizedStoreOrders,
+      couponId:
+        dto.couponId == null || dto.couponId === ""
+          ? null
+          : Number(dto.couponId),
+      couponCode:
+        typeof dto.couponCode === "string" && dto.couponCode.trim()
+          ? dto.couponCode.trim().toUpperCase()
+          : null,
     });
   }
   return repo.previewOrderGroup({

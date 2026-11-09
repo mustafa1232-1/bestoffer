@@ -440,16 +440,6 @@ class _MerchantProductsScreenState
     return list;
   }
 
-  Map<int, int> _countProductsByCategory(List<ProductModel> products) {
-    final counts = <int, int>{};
-    for (final product in products) {
-      final categoryId = product.categoryId;
-      if (categoryId == null) continue;
-      counts.update(categoryId, (value) => value + 1, ifAbsent: () => 1);
-    }
-    return counts;
-  }
-
   Widget _buildSingleProductCard(
     ProductModel product,
     List<ProductModel> allProducts, {
@@ -1286,7 +1276,14 @@ class _MerchantProductsScreenState
                 orders.favoriteProductIds,
                 visibleCategoryIds,
               );
-              final productCounts = _countProductsByCategory(visibleProducts);
+              final productCounts = <int, int>{
+                for (final category in data.categories)
+                  category.id: category.availableProductsCount,
+              };
+              final totalProductsCount = data.categories.fold<int>(
+                0,
+                (total, category) => total + category.availableProductsCount,
+              );
               final productSections = _buildProductSections(
                 visibleProducts,
                 visibleProducts,
@@ -1312,7 +1309,7 @@ class _MerchantProductsScreenState
                   _CategoryFilterRow(
                     categories: data.categories,
                     selectedCategoryId: selectedCategoryId,
-                    totalProductsCount: visibleProducts.length,
+                    totalProductsCount: totalProductsCount,
                     productCounts: productCounts,
                     onSelect: (id) =>
                         _changeCatalogFilter(() => selectedCategoryId = id),
@@ -1384,7 +1381,8 @@ class _MerchantProductsScreenState
                               width: 164,
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(12),
-                                color: Colors.white.withValues(alpha: 0.04),
+                                color: context.maslakiTokens.textPrimary
+                                    .withValues(alpha: 0.04),
                                 border: Border.all(
                                   color: Colors.orange.withValues(alpha: 0.35),
                                 ),
@@ -1413,7 +1411,9 @@ class _MerchantProductsScreenState
                                                     fit: BoxFit.cover,
                                                   )
                                                 : Container(
-                                                    color: Colors.white
+                                                    color: context
+                                                        .maslakiTokens
+                                                        .cardPrimary
                                                         .withValues(
                                                           alpha: 0.08,
                                                         ),
@@ -1488,9 +1488,9 @@ class _MerchantProductsScreenState
                                             style: TextStyle(
                                               decoration:
                                                   TextDecoration.lineThrough,
-                                              color: Colors.white.withValues(
-                                                alpha: 0.62,
-                                              ),
+                                              color: context
+                                                  .maslakiTokens
+                                                  .textMuted,
                                               fontSize: 11,
                                             ),
                                           ),
@@ -2125,15 +2125,17 @@ class _CategorySectionHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        color: Colors.white.withValues(alpha: 0.06),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.06),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
+        ),
       ),
       child: Row(
         children: [
           Text(
             countLabel,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.72),
+              color: context.maslakiTokens.textMuted,
               fontSize: 12,
             ),
           ),
@@ -2218,11 +2220,11 @@ class _CategoryChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             color: selected
                 ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.22)
-                : Colors.white.withValues(alpha: 0.08),
+                : context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
             border: Border.all(
               color: selected
                   ? Theme.of(context).colorScheme.primary
-                  : Colors.white.withValues(alpha: 0.12),
+                  : context.maslakiTokens.textPrimary.withValues(alpha: 0.12),
             ),
           ),
           child: Text(label, style: const TextStyle(fontSize: 13)),

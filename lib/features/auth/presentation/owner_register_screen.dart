@@ -521,14 +521,15 @@ class _OwnerRegisterScreenState extends ConsumerState<OwnerRegisterScreen> {
 
   Widget _buildActivityStep(BuildContext context) {
     final l10n = context.l10n;
+    final tokens = context.maslakiTokens;
     final selectedActivity = _selectedActivity;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           l10n.addMerchantActivityTypeLabel,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: tokens.textPrimary,
             fontWeight: FontWeight.w700,
             fontSize: 16,
           ),
@@ -536,10 +537,7 @@ class _OwnerRegisterScreenState extends ConsumerState<OwnerRegisterScreen> {
         const SizedBox(height: 6),
         Text(
           l10n.ownerRegisterDescription,
-          style: TextStyle(
-            color: Colors.white.withOpacity(0.78),
-            fontSize: 12.5,
-          ),
+          style: TextStyle(color: tokens.textSecondary, fontSize: 12.5),
         ),
         const SizedBox(height: 12),
         if (_loadingActivities)
@@ -885,6 +883,7 @@ class _OwnerRegisterScreenState extends ConsumerState<OwnerRegisterScreen> {
     buildField,
   }) {
     final l10n = context.l10n;
+    final tokens = context.maslakiTokens;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -909,8 +908,8 @@ class _OwnerRegisterScreenState extends ConsumerState<OwnerRegisterScreen> {
         const SizedBox(height: 14),
         Text(
           l10n.ownerRegisterSectionMerchantData,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: tokens.textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -947,8 +946,8 @@ class _OwnerRegisterScreenState extends ConsumerState<OwnerRegisterScreen> {
         const SizedBox(height: 12),
         Text(
           l10n.ownerRegisterBasmayaLocationTitle,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: tokens.textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -1050,6 +1049,7 @@ class _OwnerRegisterScreenState extends ConsumerState<OwnerRegisterScreen> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     final l10n = context.l10n;
+    final tokens = context.maslakiTokens;
 
     Widget buildField({
       required String field,
@@ -1089,15 +1089,13 @@ class _OwnerRegisterScreenState extends ConsumerState<OwnerRegisterScreen> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(24),
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.18),
-                          ),
-                          color: Colors.white.withOpacity(0.08),
+                          border: Border.all(color: tokens.borderSubtle),
+                          color: tokens.surfacePrimary.withValues(alpha: 0.96),
                         ),
                         child: SingleChildScrollView(
                           child: Column(
@@ -1112,17 +1110,17 @@ class _OwnerRegisterScreenState extends ConsumerState<OwnerRegisterScreen> {
                                             _OwnerRegisterStep.activitySelection
                                         ? () => Navigator.of(context).pop()
                                         : _backToActivityStep,
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.arrow_back,
-                                      color: Colors.white,
+                                      color: tokens.primaryAccent,
                                     ),
                                   ),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
                                       l10n.authOwnerAccount,
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: TextStyle(
+                                        color: tokens.textPrimary,
                                         fontSize: 20,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -1133,8 +1131,8 @@ class _OwnerRegisterScreenState extends ConsumerState<OwnerRegisterScreen> {
                               const SizedBox(height: 8),
                               Text(
                                 l10n.ownerRegisterAccountOnly,
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: tokens.textPrimary,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -1142,7 +1140,7 @@ class _OwnerRegisterScreenState extends ConsumerState<OwnerRegisterScreen> {
                               Text(
                                 l10n.ownerRegisterDescription,
                                 style: TextStyle(
-                                  color: Colors.white.withOpacity(0.78),
+                                  color: tokens.textSecondary,
                                   fontSize: 12.5,
                                 ),
                               ),
@@ -1308,6 +1306,7 @@ class _Field extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.maslakiTokens;
     return TextFormField(
       controller: controller,
       focusNode: focusNode,
@@ -1315,13 +1314,20 @@ class _Field extends StatelessWidget {
       keyboardType: keyboardType,
       obscureText: obscure,
       textDirection: textDirection,
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: tokens.textPrimary),
+      cursorColor: tokens.primaryAccent,
       decoration: InputDecoration(
         labelText: label,
         errorText: errorText,
         hintText: hint,
-        hintStyle: TextStyle(color: Colors.white.withOpacity(0.55)),
-        labelStyle: TextStyle(color: Colors.white.withOpacity(0.85)),
+        filled: true,
+        fillColor: tokens.surfaceSecondary,
+        hintStyle: TextStyle(color: tokens.textMuted),
+        labelStyle: TextStyle(color: tokens.textSecondary),
+        floatingLabelStyle: TextStyle(
+          color: tokens.primaryAccent,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

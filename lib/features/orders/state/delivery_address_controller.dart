@@ -67,7 +67,41 @@ class DeliveryAddressController extends StateNotifier<DeliveryAddressState> {
 
   DeliveryAddressController(this.ref) : super(const DeliveryAddressState());
 
+  bool _requireCustomerSession() {
+    final auth = ref.read(authControllerProvider);
+    if (auth.isAuthed &&
+        auth.isCustomer &&
+        !auth.isGuest &&
+        !auth.isSessionRecoveryInProgress) {
+      return true;
+    }
+    state = state.copyWith(
+      loading: false,
+      saving: false,
+      error: resolveLocalizedText(
+        (l10n) => l10n.localeName.startsWith('ar')
+            ? 'سجّل الدخول للمتابعة وحفظ عنوان التوصيل.'
+            : 'Sign in to continue and save the delivery address.',
+      ),
+      validationError: null,
+    );
+    return false;
+  }
+
   Future<void> bootstrap({bool silent = false}) async {
+    final auth = ref.read(authControllerProvider);
+    if (!auth.isAuthed ||
+        !auth.isCustomer ||
+        auth.isSessionRecoveryInProgress) {
+      state = state.copyWith(
+        loading: false,
+        addresses: const <DeliveryAddressModel>[],
+        clearSelection: true,
+        error: null,
+        validationError: null,
+      );
+      return;
+    }
     if (!silent) {
       state = state.copyWith(loading: true, error: null, validationError: null);
     }
@@ -179,6 +213,7 @@ class DeliveryAddressController extends StateNotifier<DeliveryAddressState> {
     double? longitude,
     bool isDefault = false,
   }) async {
+    if (!_requireCustomerSession()) return;
     state = state.copyWith(saving: true, error: null, validationError: null);
     try {
       await ref.read(ordersApiProvider).createDeliveryAddress({
@@ -221,6 +256,7 @@ class DeliveryAddressController extends StateNotifier<DeliveryAddressState> {
     double? longitude,
     bool isDefault = false,
   }) async {
+    if (!_requireCustomerSession()) return;
     state = state.copyWith(saving: true, error: null, validationError: null);
     try {
       await ref.read(ordersApiProvider).updateDeliveryAddress(addressId, {
@@ -253,6 +289,7 @@ class DeliveryAddressController extends StateNotifier<DeliveryAddressState> {
   }
 
   Future<void> setDefaultAddress(int addressId) async {
+    if (!_requireCustomerSession()) return;
     state = state.copyWith(saving: true, error: null, validationError: null);
     try {
       await ref.read(ordersApiProvider).setDefaultDeliveryAddress(addressId);
@@ -281,6 +318,7 @@ class DeliveryAddressController extends StateNotifier<DeliveryAddressState> {
   }
 
   Future<void> deleteAddress(int addressId) async {
+    if (!_requireCustomerSession()) return;
     state = state.copyWith(saving: true, error: null, validationError: null);
     try {
       await ref.read(ordersApiProvider).deleteDeliveryAddress(addressId);

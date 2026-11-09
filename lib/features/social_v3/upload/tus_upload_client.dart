@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -51,11 +53,11 @@ class TusSessionSnapshot {
   final int assetId;
 
   Map<String, dynamic> toJson() => {
-        'uploadUrl': uploadUrl,
-        'totalBytes': totalBytes,
-        'offset': offset,
-        'assetId': assetId,
-      };
+    'uploadUrl': uploadUrl,
+    'totalBytes': totalBytes,
+    'offset': offset,
+    'assetId': assetId,
+  };
 
   factory TusSessionSnapshot.fromJson(Map<String, dynamic> j) =>
       TusSessionSnapshot(
@@ -90,8 +92,8 @@ class TusUploadClient {
     this.maxRetries = 5,
     int initialOffset = 0,
     Future<void> Function(TusSessionSnapshot snapshot)? persist,
-  })  : _offset = initialOffset,
-        _persist = persist;
+  }) : _offset = initialOffset,
+       _persist = persist;
 
   final TusTransport transport;
   final String uploadUrl;

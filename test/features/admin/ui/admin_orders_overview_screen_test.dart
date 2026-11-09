@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maslaki/features/admin/data/admin_api.dart';
 import 'package:maslaki/features/admin/state/admin_controller.dart';
 import 'package:maslaki/features/admin/ui/admin_orders_overview_screen.dart';
+import 'package:maslaki/core/utils/order_status.dart';
 import 'package:maslaki/features/orders/ui/widgets/order_item_widgets.dart';
 import 'package:maslaki/l10n/app_localizations.dart';
 
@@ -178,7 +179,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Test Customer'), findsOneWidget);
-      expect(find.text(l10n.commonCancelled), findsOneWidget);
+      // The order card uses the domain status label, while action dialogs use
+      // the localized common label. Keep this test aligned with what is shown.
+      expect(find.text(orderStatusLabel('cancelled')), findsOneWidget);
       expect(find.text(l10n.commonInProgress), findsNothing);
       await tester.tap(find.text('Test Customer'));
       await tester.pumpAndSettle();

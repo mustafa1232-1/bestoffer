@@ -71,14 +71,16 @@ class MerchantFinancialRequestModel {
       referenceCode: json['reference_code']?.toString(),
       receiverName: json['receiver_name']?.toString(),
       selectionMode: json['selection_mode']?.toString(),
-      linkedInvoiceCount: int.tryParse('${json['linked_invoice_count'] ?? ''}') ?? 0,
+      linkedInvoiceCount:
+          int.tryParse('${json['linked_invoice_count'] ?? ''}') ?? 0,
       selectionMeta: json['selection_meta_json'] is Map
           ? Map<String, dynamic>.from(json['selection_meta_json'] as Map)
           : const {},
       note: json['note']?.toString(),
       reviewNote: json['review_note']?.toString(),
       internalAdminNote: json['internal_admin_note']?.toString(),
-      createdAt: json['submitted_at']?.toString() ?? json['created_at']?.toString(),
+      createdAt:
+          json['submitted_at']?.toString() ?? json['created_at']?.toString(),
       updatedAt: json['updated_at']?.toString(),
     );
   }

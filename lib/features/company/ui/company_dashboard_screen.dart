@@ -120,9 +120,7 @@ class _CompanyDashboardScreenState extends State<CompanyDashboardScreen> {
                       runSpacing: 12,
                       children: [
                         if (company.code.isNotEmpty)
-                          CompanyStatusChip(
-                            label: company.code.toUpperCase(),
-                          ),
+                          CompanyStatusChip(label: company.code.toUpperCase()),
                         CompanyStatusChip(
                           label: companyStatusLabel(context, company.status),
                           color: company.status == 'active'
@@ -251,7 +249,9 @@ class _CompanyDashboardScreenState extends State<CompanyDashboardScreen> {
               ),
               const SizedBox(height: 16),
               GridView.count(
-                crossAxisCount: MediaQuery.of(context).size.width >= 1200 ? 4 : 2,
+                crossAxisCount: MediaQuery.of(context).size.width >= 1200
+                    ? 4
+                    : 2,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 mainAxisSpacing: 12,
@@ -380,7 +380,8 @@ class _CompanyDashboardScreenState extends State<CompanyDashboardScreen> {
                         children: [
                           CompanySectionHeader(
                             title: l10n.companyDashboardNeedsAttention,
-                            subtitle: l10n.companyDashboardNeedsAttentionDescription,
+                            subtitle:
+                                l10n.companyDashboardNeedsAttentionDescription,
                           ),
                           const SizedBox(height: 14),
                           _BranchHighlightCard(data: dashboard.weakestBranch),
@@ -426,9 +427,9 @@ class _BranchHighlightCard extends StatelessWidget {
         children: [
           Text(
             '${data!['name'] ?? l10n.companyDashboardBranchFallback}',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 10),
           Wrap(

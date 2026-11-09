@@ -34,9 +34,14 @@ class DeliveryAssignmentDriverModel {
   factory DeliveryAssignmentDriverModel.fromJson(Map<String, dynamic> json) {
     return DeliveryAssignmentDriverModel(
       id: parseInt(json['id'] ?? json['userId'] ?? json['user_id']),
-      name: parseNullableString(json['name'] ?? json['fullName'] ?? json['full_name']),
+      name: parseNullableString(
+        json['name'] ?? json['fullName'] ?? json['full_name'],
+      ),
       photoUrl: parseNullableString(
-        json['photoUrl'] ?? json['photo_url'] ?? json['imageUrl'] ?? json['image_url'],
+        json['photoUrl'] ??
+            json['photo_url'] ??
+            json['imageUrl'] ??
+            json['image_url'],
       ),
       phone: parseNullableString(json['phone']),
       rating: json['rating'] == null ? null : parseDouble(json['rating']),
@@ -101,7 +106,9 @@ class OrderDeliveryAssignmentModel {
         fallback: 'NOT_REQUIRED',
       ).trim().toUpperCase(),
       assignmentId: json['assignmentId'] == null
-          ? (json['assignment_id'] == null ? null : parseInt(json['assignment_id']))
+          ? (json['assignment_id'] == null
+                ? null
+                : parseInt(json['assignment_id']))
           : parseInt(json['assignmentId']),
       assignedAt: _parseDate(
         json['assignedAt'] ?? json['assigned_at'] ?? json['requested_at'],

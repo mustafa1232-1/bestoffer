@@ -22,7 +22,6 @@
   <meta name="description" content="Maslaki - Basmaya super-app for shopping, food, taxi, community, and daily services.">
   <meta name="theme-color" content="#F5EEE4">
   <meta name="color-scheme" content="light">
-  <meta name="assetBase" content="/web-assets-20261018-session1/">
   <meta property="og:title" content="Maslaki">
   <meta property="og:description" content="Maslaki - Basmaya super-app for shopping, food, taxi, community, and daily services.">
   <meta property="og:type" content="website">
@@ -58,36 +57,41 @@
 </head>
 <body>
   <script>
-    window.__MASLAKI_WEB_RELEASE__ = "1.0.15+61-web-20261018-session1";
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", function () {
-        navigator.serviceWorker.getRegistrations().then(function (registrations) {
-          registrations.forEach(function (registration) {
-            var url = registration.active && registration.active.scriptURL
+    window.__MASLAKI_WEB_RELEASE__ = "1.0.15+64-web-20261106-phone-verify";
+    window.__MASLAKI_WEB_CACHE_CLEANUP__ = (async function () {
+      try {
+        if ("serviceWorker" in navigator) {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(registrations.map(function (registration) {
+            const url = registration.active && registration.active.scriptURL
               ? registration.active.scriptURL
               : "";
-            if (url.indexOf("flutter_service_worker.js") !== -1) {
-              registration.unregister();
-            }
-          });
-        });
-        if ("caches" in window) {
-          caches.keys().then(function (keys) {
-            keys.forEach(function (key) {
-              if (key.indexOf("flutter-app-cache") !== -1 ||
-                  key.indexOf("flutter-temp-cache") !== -1 ||
-                  key.indexOf("flutter-cache") !== -1) {
-                caches.delete(key);
-              }
-            });
-          });
+            return url.indexOf("flutter_service_worker.js") !== -1
+              ? registration.unregister()
+              : Promise.resolve();
+          }));
         }
-        navigator.serviceWorker.register("/firebase-messaging-sw.js");
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.filter(function (key) {
+            return key.indexOf("flutter-app-cache") !== -1 ||
+              key.indexOf("flutter-temp-cache") !== -1 ||
+              key.indexOf("flutter-cache") !== -1;
+          }).map(function (key) { return caches.delete(key); }));
+        }
+      } catch (_) {}
+    })();
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        Promise.resolve(window.__MASLAKI_WEB_CACHE_CLEANUP__)
+          .finally(function () {
+            navigator.serviceWorker.register("/firebase-messaging-sw.js");
+          });
       });
     }
   </script>
-  <script src="maslaki_boot_diagnostics.js?v=1.0.15+61-web-20261018-session1"></script>
-  <script src="maslaki_web_update.js?v=1.0.15+61-web-20261018-session1"></script>
-  <script src="flutter_bootstrap.js?v=1.0.15+61-web-20261018-session1" async></script>
+  <script src="maslaki_boot_diagnostics.js?v=1.0.15+64-web-20261106-phone-verify"></script>
+  <script src="maslaki_web_update.js?v=1.0.15+64-web-20261106-phone-verify"></script>
+  <script src="flutter_bootstrap.js?v=1.0.15+64-web-20261106-phone-verify" async></script>
 </body>
 </html>

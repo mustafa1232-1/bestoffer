@@ -61,6 +61,8 @@ class MimoChatApi {
     required String question,
     required String answer,
     String? refs,
+    int? cacheId,
+    String? reason,
   }) async {
     try {
       await dio.post(
@@ -70,6 +72,8 @@ class MimoChatApi {
           'question': question,
           'answer': answer,
           'refs': ?refs,
+          'cacheId': ?cacheId,
+          'reason': ?reason,
         },
       );
     } catch (_) {}

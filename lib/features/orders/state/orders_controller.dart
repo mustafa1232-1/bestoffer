@@ -118,9 +118,8 @@ class OrdersController extends StateNotifier<OrdersState> {
     _recoveryResyncInFlight = true;
     startLiveOrders();
     unawaited(
-      loadMyOrders(
-        silent: true,
-      ).whenComplete(() => _recoveryResyncInFlight = false),
+      loadMyOrders(silent: true)
+          .whenComplete(() => _recoveryResyncInFlight = false),
     );
   }
 
@@ -129,9 +128,8 @@ class OrdersController extends StateNotifier<OrdersState> {
     if (!_canRunCustomerPolling()) return;
     _externalRefreshInFlight = true;
     unawaited(
-      loadMyOrders(
-        silent: true,
-      ).whenComplete(() => _externalRefreshInFlight = false),
+      loadMyOrders(silent: true)
+          .whenComplete(() => _externalRefreshInFlight = false),
     );
   }
 
@@ -301,6 +299,12 @@ class OrdersController extends StateNotifier<OrdersState> {
               },
             )
             .toList();
+        if (couponId != null && couponId > 0) {
+          payload['couponId'] = couponId;
+        }
+        if (couponCode != null && couponCode.trim().isNotEmpty) {
+          payload['couponCode'] = couponCode.trim();
+        }
       } else {
         payload['merchantId'] = cart.merchantId;
         payload['items'] = cart.items
@@ -449,6 +453,13 @@ class OrdersController extends StateNotifier<OrdersState> {
   }
 
   Future<void> loadFavoriteProductIds() async {
+    final auth = ref.read(authControllerProvider);
+    if (!auth.isAuthed ||
+        !auth.isCustomer ||
+        auth.isSessionRecoveryInProgress) {
+      _setStateSafely(state.copyWith(favoriteProductIds: const <int>{}));
+      return;
+    }
     try {
       final ids = await ref.read(ordersApiProvider).listFavoriteProductIds();
       _setStateSafely(state.copyWith(favoriteProductIds: ids.toSet()));
@@ -458,6 +469,13 @@ class OrdersController extends StateNotifier<OrdersState> {
   }
 
   Future<void> toggleFavoriteProduct(int productId, bool nextFavorite) async {
+    final auth = ref.read(authControllerProvider);
+    if (!auth.isAuthed ||
+        !auth.isCustomer ||
+        auth.isSessionRecoveryInProgress) {
+      _setStateSafely(state.copyWith(error: 'يرجى تسجيل الدخول لحفظ المفضلة.'));
+      return;
+    }
     _setStateSafely(state.copyWith(error: null));
     final before = state.favoriteProductIds;
     final optimistic = <int>{...before};

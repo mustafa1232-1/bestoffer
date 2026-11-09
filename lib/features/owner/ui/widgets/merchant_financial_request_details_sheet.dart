@@ -157,7 +157,11 @@ class MerchantFinancialRequestDetailsSheet extends StatelessWidget {
                   request.receiverName!,
                 ),
               if ((request.note ?? '').isNotEmpty)
-                _detailRow(context, l10n.ownerFinancialRequestNotes, request.note!),
+                _detailRow(
+                  context,
+                  l10n.ownerFinancialRequestNotes,
+                  request.note!,
+                ),
               if ((request.reviewNote ?? '').isNotEmpty)
                 _detailRow(
                   context,

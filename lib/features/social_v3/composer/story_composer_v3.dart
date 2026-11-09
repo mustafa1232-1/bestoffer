@@ -19,6 +19,9 @@ import '../pickers/social_media_picker_v3.dart';
 import 'story_composer_source.dart';
 import 'story_media_type_picker.dart';
 
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
+
 /// Backwards-compatible marker persisted inside storyStyle for the base media.
 /// Existing Story documents need no database migration: x/y/scale/rotation are
 /// carried by the existing layer schema and [text] stores `contain` / `cover`.
@@ -343,11 +346,16 @@ class _StoryComposerV3State extends ConsumerState<StoryComposerV3> {
           child: Text(
             draft.caption.trim(),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
               fontSize: 30,
               fontWeight: FontWeight.w800,
-              shadows: [Shadow(color: Colors.black87, blurRadius: 10)],
+              shadows: [
+                Shadow(
+                  color: context.maslakiTokens.textPrimary,
+                  blurRadius: 10,
+                ),
+              ],
             ),
           ),
         ),
@@ -799,9 +807,11 @@ class _LocalVideoPreviewState extends State<_LocalVideoPreview> {
   Widget build(BuildContext context) {
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) {
-      return const ColoredBox(
-        color: Color(0xFF0D1B2A),
-        child: Center(child: CircularProgressIndicator(color: Colors.white54)),
+      return ColoredBox(
+        color: context.maslakiTokens.textPrimary,
+        child: const Center(
+          child: CircularProgressIndicator(color: Colors.white54),
+        ),
       );
     }
     final size = controller.value.size;
@@ -836,9 +846,9 @@ class _SharedReelPreview extends StatelessWidget {
 
     Widget foreground() {
       if (poster.isEmpty) {
-        return const ColoredBox(
-          color: Color(0xFF0D1B2A),
-          child: Center(
+        return ColoredBox(
+          color: context.maslakiTokens.textPrimary,
+          child: const Center(
             child: Icon(
               Icons.play_circle_outline_rounded,
               color: Colors.white54,

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/state/auth_controller.dart';
 import '../../behavior/data/behavior_api.dart';
 import '../models/recent_activity.dart';
 
@@ -35,6 +36,13 @@ class RecentActivityController
   }
 
   Future<void> _performLoad() async {
+    final auth = ref.read(authControllerProvider);
+    if (!auth.isAuthed ||
+        !auth.isCustomer ||
+        auth.isSessionRecoveryInProgress) {
+      state = const AsyncValue.data(null);
+      return;
+    }
     if (!state.hasValue) {
       state = const AsyncValue.loading();
     }

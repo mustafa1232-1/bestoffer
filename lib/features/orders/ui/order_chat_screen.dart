@@ -12,6 +12,8 @@ import '../../../core/network/api_error_mapper.dart';
 import '../../auth/state/auth_controller.dart';
 import '../data/order_chat_api.dart';
 import '../models/order_chat_message_model.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 final orderChatApiProvider = Provider<OrderChatApi>((ref) {
   final dio = ref.read(dioClientProvider).dio;
@@ -321,7 +323,7 @@ class _ChatBubble extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           color: isMine
               ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.24)
-              : Colors.white.withValues(alpha: 0.08),
+              : context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
           border: Border.all(
             color: isMine
                 ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.46)

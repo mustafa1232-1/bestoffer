@@ -19,6 +19,8 @@ import '../state/hr_controller.dart';
 import 'package:maslaki/core/media/cached_app_image.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 enum _HrTab {
   dashboard,
@@ -175,7 +177,10 @@ class _HrDashboardScreenState extends ConsumerState<HrDashboardScreen> {
   List<String> _permissionListFromProfile(Map<String, dynamic> profile) {
     final raw = profile['permissions'] ?? profile['permissions_json'];
     if (raw is List) {
-      return raw.map((value) => '$value').where((value) => value.trim().isNotEmpty).toList(growable: false);
+      return raw
+          .map((value) => '$value')
+          .where((value) => value.trim().isNotEmpty)
+          .toList(growable: false);
     }
     return const <String>[];
   }
@@ -197,7 +202,9 @@ class _HrDashboardScreenState extends ConsumerState<HrDashboardScreen> {
       children: permissions
           .map(
             (permission) => Chip(
-              visualDensity: dense ? VisualDensity.compact : VisualDensity.standard,
+              visualDensity: dense
+                  ? VisualDensity.compact
+                  : VisualDensity.standard,
               label: Text(
                 workspacePermissionLabelFor(
                   context,
@@ -515,8 +522,8 @@ class _HrDashboardScreenState extends ConsumerState<HrDashboardScreen> {
                     child: Text(
                       'الصلاحيات / Permissions',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -538,7 +545,8 @@ class _HrDashboardScreenState extends ConsumerState<HrDashboardScreen> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(context.l10n.socialProfileManageActive),
                     value: isActive,
-                    onChanged: (value) => setDialogState(() => isActive = value),
+                    onChanged: (value) =>
+                        setDialogState(() => isActive = value),
                   ),
                   if (selectedPermissions.isNotEmpty) ...[
                     const SizedBox(height: 6),
@@ -576,7 +584,9 @@ class _HrDashboardScreenState extends ConsumerState<HrDashboardScreen> {
                     setDialogState(() => dialogError = 'رمز PIN مطلوب.');
                     return;
                   }
-                  await ref.read(hrControllerProvider.notifier).inviteEmployee(
+                  await ref
+                      .read(hrControllerProvider.notifier)
+                      .inviteEmployee(
                         fullName: fullNameCtrl.text.trim(),
                         phone: phoneCtrl.text.trim(),
                         pin: pinCtrl.text.trim(),
@@ -599,8 +609,9 @@ class _HrDashboardScreenState extends ConsumerState<HrDashboardScreen> {
                         notes: notesCtrl.text.trim().isEmpty
                             ? null
                             : notesCtrl.text.trim(),
-                        permissions:
-                            selectedPermissions.toList(growable: false),
+                        permissions: selectedPermissions.toList(
+                          growable: false,
+                        ),
                         reason: reasonCtrl.text.trim().isEmpty
                             ? null
                             : reasonCtrl.text.trim(),
@@ -629,8 +640,9 @@ class _HrDashboardScreenState extends ConsumerState<HrDashboardScreen> {
                         notes: notesCtrl.text.trim().isEmpty
                             ? null
                             : notesCtrl.text.trim(),
-                        permissions:
-                            selectedPermissions.toList(growable: false),
+                        permissions: selectedPermissions.toList(
+                          growable: false,
+                        ),
                         reason: reasonCtrl.text.trim().isEmpty
                             ? null
                             : reasonCtrl.text.trim(),
@@ -1465,9 +1477,7 @@ class _HrDashboardScreenState extends ConsumerState<HrDashboardScreen> {
                                         .trim()
                                         .isNotEmpty) ...[
                                       const SizedBox(height: 4),
-                                      Text(
-                                        'Email: ${profile['contactEmail']}',
-                                      ),
+                                      Text('Email: ${profile['contactEmail']}'),
                                     ],
                                     const SizedBox(height: 4),
                                     Text(
@@ -1532,9 +1542,8 @@ class _HrDashboardScreenState extends ConsumerState<HrDashboardScreen> {
                       const SizedBox(height: 16),
                       Text(
                         'سجل النشاط / Activity log',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w900,
-                            ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 8),
                       if (state.employeeActivityLogs.isEmpty)
@@ -2265,7 +2274,7 @@ class _HeroStatPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
       ),

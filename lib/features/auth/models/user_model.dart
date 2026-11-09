@@ -17,6 +17,9 @@ class UserModel {
   final bool isServicesOperator;
   final bool isTaxiCaptain;
   final bool mustChangePin;
+  final bool phoneVerified;
+  final int phoneVerificationVersion;
+  final bool phoneVerificationRequired;
 
   UserModel({
     required this.id,
@@ -34,6 +37,9 @@ class UserModel {
     this.isServicesOperator = false,
     this.isTaxiCaptain = false,
     this.mustChangePin = false,
+    this.phoneVerified = false,
+    this.phoneVerificationVersion = 0,
+    this.phoneVerificationRequired = false,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> j) => UserModel(
@@ -68,6 +74,17 @@ class UserModel {
       j['mustChangePin'] ?? j['must_change_pin'],
       fallback: false,
     ),
+    phoneVerified: parseBool(
+      j['phoneVerified'] ?? j['phone_verified'],
+      fallback: false,
+    ),
+    phoneVerificationVersion: parseInt(
+      j['phoneVerificationVersion'] ?? j['phone_verification_version'],
+    ),
+    phoneVerificationRequired: parseBool(
+      j['phoneVerificationRequired'] ?? j['phone_verification_required'],
+      fallback: false,
+    ),
   );
 
   UserModel copyWith({
@@ -85,6 +102,9 @@ class UserModel {
     bool? isServicesOperator,
     bool? isTaxiCaptain,
     bool? mustChangePin,
+    bool? phoneVerified,
+    int? phoneVerificationVersion,
+    bool? phoneVerificationRequired,
     bool clearImageUrl = false,
     bool clearWorkTitle = false,
     bool clearWorkCompany = false,
@@ -107,6 +127,11 @@ class UserModel {
       isServicesOperator: isServicesOperator ?? this.isServicesOperator,
       isTaxiCaptain: isTaxiCaptain ?? this.isTaxiCaptain,
       mustChangePin: mustChangePin ?? this.mustChangePin,
+      phoneVerified: phoneVerified ?? this.phoneVerified,
+      phoneVerificationVersion:
+          phoneVerificationVersion ?? this.phoneVerificationVersion,
+      phoneVerificationRequired:
+          phoneVerificationRequired ?? this.phoneVerificationRequired,
     );
   }
 }

@@ -69,11 +69,20 @@ class MonthlySubscriptionCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    context.lt(ar: 'الاشتراك الشهري', en: 'Monthly subscription'),
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    context.lt(
+                      ar: 'الاشتراك الشهري',
+                      en: 'Monthly subscription',
+                    ),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
                   ),
                 ),
-                _StatusChip(label: statusLabel(context, status), status: status),
+                _StatusChip(
+                  label: statusLabel(context, status),
+                  status: status,
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -91,7 +100,10 @@ class MonthlySubscriptionCard extends StatelessWidget {
                   value: billingMonth,
                 ),
               _Row(
-                label: context.lt(ar: 'قيمة الاشتراك', en: 'Subscription amount'),
+                label: context.lt(
+                  ar: 'قيمة الاشتراك',
+                  en: 'Subscription amount',
+                ),
                 value: formatIqd(subscriptionAmount),
               ),
               _Row(
@@ -128,7 +140,11 @@ class MonthlySubscriptionCard extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value, this.emphasize = false});
+  const _Row({
+    required this.label,
+    required this.value,
+    this.emphasize = false,
+  });
 
   final String label;
   final String value;
@@ -189,7 +205,11 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12),
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
       ),
     );
   }

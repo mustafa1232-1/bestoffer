@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 import { env } from "../config/env.js";
+import { isProductionAllowed } from "./e2eTargetSafety.js";
 
 function readString(value) {
   return String(value ?? "").trim();
@@ -84,7 +85,7 @@ export function formatDatabaseTarget(target) {
 export function assertSafeE2EDatabaseTarget({
   scriptName = "e2e",
   databaseUrl = env.databaseUrl || "",
-  allowProductionOverride = process.env.ALLOW_E2E_PRODUCTION_TARGET,
+  allowProductionOverride = isProductionAllowed(),
   isProduction = env.isProduction,
 } = {}) {
   const target = parseDatabaseTarget(databaseUrl);
@@ -100,7 +101,7 @@ export function assertSafeE2EDatabaseTarget({
   const productionLike = isProductionLikeDatabaseTarget(target, { isProduction });
   if (productionLike && !isTruthyFlag(allowProductionOverride)) {
     throw new Error(
-      `Refusing to run ${scriptName} against a production-like database target. Set ALLOW_E2E_PRODUCTION_TARGET=true to override intentionally.`
+      `Refusing to run ${scriptName} against a production-like database target. Set ALLOW_E2E_PRODUCTION_TARGET=true (or pass --allow-production) to override intentionally.`
     );
   }
 

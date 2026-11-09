@@ -53,7 +53,11 @@ class _FakeAuthController extends AuthController {
   Future<void> bootstrap() async {}
 
   @override
-  Future<bool> deleteAccount({String? reasonCode, String? note}) async {
+  Future<bool> deleteAccount({
+    required String otpProof,
+    String? reasonCode,
+    String? note,
+  }) async {
     deleteCalls += 1;
     if (deleteResult) {
       state = const AuthState();
@@ -93,7 +97,9 @@ void main() {
     late _FakeAuthController auth;
     await tester.pumpWidget(
       _app(
-        child: const SettingsAccountScreen(),
+        child: SettingsAccountScreen(
+          otpProofRequester: (_, _) async => 'verified-test-proof',
+        ),
         authFactory: (ref) {
           auth = _FakeAuthController(ref);
           return auth;
@@ -131,7 +137,9 @@ void main() {
       late _FakeAuthController auth;
       await tester.pumpWidget(
         _app(
-          child: const SettingsAccountScreen(),
+          child: SettingsAccountScreen(
+            otpProofRequester: (_, _) async => 'verified-test-proof',
+          ),
           authFactory: (ref) {
             auth = _FakeAuthController(ref, deleteResult: false);
             return auth;

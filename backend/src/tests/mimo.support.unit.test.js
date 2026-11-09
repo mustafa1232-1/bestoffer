@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { findGuide } from "../modules/mimo/mimo.appguide.js";
+import { APP_GUIDE, findGuide, ORDER_STATUS_GUIDE, resolveMimoGuideLocally, validateMimoAppGuide } from "../modules/mimo/mimo.appguide.js";
 import { diagnose, escalate, learnPlaybook, ticketsStatus } from "../modules/mimo/mimo.support.js";
 import { agreedToEscalate, createMimoToolbox } from "../modules/mimo/mimo.tools.js";
 
@@ -175,4 +175,53 @@ test("app guide answers how-to questions with the real rules", () => {
   assert.match(order.how, /FIB/);
   assert.match(order.how, /توصيل مجمّع واحد/);
   assert.doesNotMatch(order.how, /الدفع كاش عند الاستلام/);
+  assert.match(findGuide("شلون تنحسب أجور توصيل عدة متاجر؟")[0].how, /1,000 د\.ع/u);
+  assert.match(findGuide("شنو الفرق بين رمز المؤثر وكوبون المؤثر؟")[0].how, /غير كوبون المؤثر/u);
+  assert.match(findGuide("انتهت الجلسة شسوي؟")[0].how, /سجّل من جديد/u);
+  assert.match(findGuide("شلون اربط رحلة بتذكرة الدعم؟")[0].how, /رحلة نشطة/u);
+  assert.match(findGuide("شلون احظر مستخدم مسيء؟")[0].how, /الحظر والإبلاغ إجراءان مختلفان/u);
+  assert.match(findGuide("المكالمة تنقطع عند غلق الشاشة شسوي؟")[0].how, /نشاط الخلفية/u);
+  assert.match(findGuide("الطرف الثاني ما يسمعني بالمكالمة")[0].how, /صلاحية الميكروفون/u);
+});
+
+test("app guide is immutable, unique and contains no embedded credentials", () => {
+  const report = validateMimoAppGuide();
+  assert.ok(report.entries >= 25);
+  assert.ok(report.topics >= 8);
+  assert.equal(Object.isFrozen(APP_GUIDE), true);
+  assert.ok(APP_GUIDE.every((entry) => Object.isFrozen(entry) && Object.isFrozen(entry.keys)));
+  assert.equal(Object.isFrozen(ORDER_STATUS_GUIDE), true);
+  assert.equal(ORDER_STATUS_GUIDE.cancelled, "الطلب ملغي");
+  assert.throws(
+    () => validateMimoAppGuide([
+      { id: "same", topic: "orders", keys: ["واحد"], text: "شرح صحيح وطويل كفاية" },
+      { id: "same", topic: "orders", keys: ["اثنين"], text: "شرح ثاني وطويل كفاية" },
+    ]),
+    /DUPLICATE_MIMO_APP_GUIDE_ID/u,
+  );
+  assert.throws(
+    () => validateMimoAppGuide([
+      { id: "secret", topic: "account", keys: ["رمز"], text: "رمز الدخول: 1234 لاستخدامه بالحساب" },
+    ]),
+    /UNSAFE_MIMO_APP_GUIDE/u,
+  );
+});
+
+test("stable app procedures resolve locally while live customer actions do not", () => {
+  const notifications = resolveMimoGuideLocally("الاشعارات ما توصلني شلون اصلحها؟");
+  assert.equal(notifications?.topic, "troubleshooting");
+  assert.match(notifications?.text || "", /إشعارات مسلكي/);
+
+  const ordering = resolveMimoGuideLocally("شلون اطلب من أكثر من متجر؟");
+  assert.equal(ordering?.topic, "orders");
+  assert.ok(ordering?.ui.some((item) => item.type === "open_section" && item.section === "orders"));
+
+  const fees = resolveMimoGuideLocally("شلون تنحسب اجور التوصيل لعدة محلات؟");
+  assert.match(fees?.text || "", /500 د\.ع لكل متجر إضافي/u);
+  const location = resolveMimoGuideLocally("الموقع شغال بس ما اكدر انشئ حساب شلون اصلحه؟");
+  assert.match(location?.text || "", /الموقع الدقيق/u);
+
+  assert.equal(resolveMimoGuideLocally("شلون الغي طلبي الحالي؟"), null);
+  assert.equal(resolveMimoGuideLocally("وين وصل طلبي؟"), null);
+  assert.equal(resolveMimoGuideLocally("محد قبل رحلة التكسي شسوي؟"), null);
 });

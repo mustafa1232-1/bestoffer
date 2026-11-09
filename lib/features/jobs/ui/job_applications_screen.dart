@@ -1320,7 +1320,9 @@ class _JobApplicationsScreenState extends ConsumerState<JobApplicationsScreen>
           end: Alignment.bottomLeft,
           colors: [Color(0xFF234B83), Color(0xFF142E56)],
         ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.14),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12),

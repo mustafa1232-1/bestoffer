@@ -10,10 +10,8 @@ class NoneArProvider implements ArEffectProvider {
   String get id => 'none';
 
   @override
-  Future<ArCapability> capability() async => const ArCapability.unavailable(
-        'none',
-        'no_ar_sdk_linked',
-      );
+  Future<ArCapability> capability() async =>
+      const ArCapability.unavailable('none', 'no_ar_sdk_linked');
 
   @override
   Future<bool> initialize() async => false;

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/currency.dart';
 import '../../models/owner_merchant_model.dart';
 import '../../state/owner_controller.dart';
 import '../../../orders/models/order_model.dart';
+
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class OwnerDashboardOverviewPanel extends StatelessWidget {
   final OwnerState state;
@@ -454,15 +456,17 @@ class _OwnerHeroPanel extends StatelessWidget {
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [
-            AppColors.brandGreen.withValues(alpha: 0.18),
-            AppColors.brandGold.withValues(alpha: 0.10),
+            context.maslakiTokens.primaryAccent.withValues(alpha: 0.18),
+            context.maslakiTokens.secondaryAccent.withValues(alpha: 0.10),
             Colors.white.withValues(alpha: 0.92),
           ],
         ),
-        border: Border.all(color: AppColors.brandGold.withValues(alpha: 0.28)),
+        border: Border.all(
+          color: context.maslakiTokens.secondaryAccent.withValues(alpha: 0.28),
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandNavy.withValues(alpha: 0.12),
+            color: Colors.black.withValues(alpha: 0.12),
             blurRadius: 24,
             offset: const Offset(0, 12),
           ),
@@ -481,20 +485,18 @@ class _OwnerHeroPanel extends StatelessWidget {
                     Text(
                       metrics.merchant?.name ?? 'لوحة صاحب المتجر',
                       textDirection: TextDirection.rtl,
-                      style: const TextStyle(
-                        color: AppColors.brandNavy,
+                      style: TextStyle(
+                        color: context.maslakiTokens.textPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      metrics.tagline?.isNotEmpty == true
-                          ? metrics.tagline!
-                          : 'مراقبة المبيعات، التقارير، المستحقات، وأداء التشغيل من مكان واحد.',
+                      metrics.tagline?.isNotEmpty == true ? metrics.tagline! : 'مراقبة المبيعات، التقارير، المستحقات، وأداء التشغيل من مكان واحد.',
                       textDirection: TextDirection.rtl,
-                      style: const TextStyle(
-                        color: AppColors.brandNavy,
+                      style: TextStyle(
+                        color: context.maslakiTokens.textPrimary,
                         fontWeight: FontWeight.w600,
                         height: 1.5,
                       ),
@@ -509,7 +511,7 @@ class _OwnerHeroPanel extends StatelessWidget {
                   _Badge(
                     icon: Icons.storefront_outlined,
                     label: metrics.merchantTypeLabel,
-                    accent: AppColors.brandGreen,
+                    accent: context.maslakiTokens.primaryAccent,
                   ),
                   const SizedBox(height: 8),
                   _Badge(
@@ -860,7 +862,7 @@ class _TrendMiniChart extends StatelessWidget {
               'اتجاه الطلبات',
               textDirection: TextDirection.rtl,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppColors.brandNavy,
+                color: context.maslakiTokens.textPrimary,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -869,7 +871,9 @@ class _TrendMiniChart extends StatelessWidget {
               'آخر تحديث مباشر',
               textDirection: TextDirection.rtl,
               style: TextStyle(
-                color: AppColors.brandNavy.withValues(alpha: 0.68),
+                color: context.maslakiTokens.textPrimary.withValues(
+                  alpha: 0.68,
+                ),
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -906,10 +910,9 @@ class _TrendMiniChart extends StatelessWidget {
                                     begin: Alignment.topCenter,
                                     end: Alignment.bottomCenter,
                                     colors: [
-                                      AppColors.brandGreen,
-                                      AppColors.brandGold.withValues(
-                                        alpha: 0.72,
-                                      ),
+                                      context.maslakiTokens.primaryAccent,
+                                      context.maslakiTokens.secondaryAccent
+                                          .withValues(alpha: 0.72),
                                     ],
                                   ),
                                 ),
@@ -920,15 +923,15 @@ class _TrendMiniChart extends StatelessWidget {
                           Text(
                             point.label,
                             textDirection: TextDirection.rtl,
-                            style: const TextStyle(
-                              color: AppColors.brandNavy,
+                            style: TextStyle(
+                              color: context.maslakiTokens.textPrimary,
                               fontSize: 12,
                             ),
                           ),
                           Text(
                             point.value.toString(),
-                            style: const TextStyle(
-                              color: AppColors.brandNavy,
+                            style: TextStyle(
+                              color: context.maslakiTokens.textPrimary,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1125,10 +1128,12 @@ class _PanelSectionCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         color: Colors.white.withValues(alpha: 0.95),
-        border: Border.all(color: AppColors.brandGold.withValues(alpha: 0.22)),
+        border: Border.all(
+          color: context.maslakiTokens.secondaryAccent.withValues(alpha: 0.22),
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandNavy.withValues(alpha: 0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -1140,8 +1145,8 @@ class _PanelSectionCard extends StatelessWidget {
           Text(
             title,
             textDirection: TextDirection.rtl,
-            style: const TextStyle(
-              color: AppColors.brandNavy,
+            style: TextStyle(
+              color: context.maslakiTokens.textPrimary,
               fontSize: 16,
               fontWeight: FontWeight.w900,
             ),
@@ -1152,7 +1157,9 @@ class _PanelSectionCard extends StatelessWidget {
               subtitle!,
               textDirection: TextDirection.rtl,
               style: TextStyle(
-                color: AppColors.brandNavy.withValues(alpha: 0.72),
+                color: context.maslakiTokens.textPrimary.withValues(
+                  alpha: 0.72,
+                ),
                 fontSize: 12.5,
                 height: 1.4,
               ),
@@ -1214,7 +1221,9 @@ class _HeroStatCard extends StatelessWidget {
                 label,
                 textDirection: TextDirection.rtl,
                 style: TextStyle(
-                  color: AppColors.brandNavy.withValues(alpha: 0.74),
+                  color: context.maslakiTokens.textPrimary.withValues(
+                    alpha: 0.74,
+                  ),
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1223,8 +1232,8 @@ class _HeroStatCard extends StatelessWidget {
               Text(
                 value,
                 textDirection: TextDirection.rtl,
-                style: const TextStyle(
-                  color: AppColors.brandNavy,
+                style: TextStyle(
+                  color: context.maslakiTokens.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
                 ),
@@ -1272,8 +1281,8 @@ class _Badge extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(
-              color: AppColors.brandNavy,
+            style: TextStyle(
+              color: context.maslakiTokens.textPrimary,
               fontWeight: FontWeight.w800,
               fontSize: 12,
             ),
@@ -1326,7 +1335,9 @@ class _MetricCard extends StatelessWidget {
                   label,
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
-                    color: AppColors.brandNavy.withValues(alpha: 0.72),
+                    color: context.maslakiTokens.textPrimary.withValues(
+                      alpha: 0.72,
+                    ),
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1335,8 +1346,8 @@ class _MetricCard extends StatelessWidget {
                 Text(
                   value,
                   textDirection: TextDirection.rtl,
-                  style: const TextStyle(
-                    color: AppColors.brandNavy,
+                  style: TextStyle(
+                    color: context.maslakiTokens.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
                   ),
@@ -1380,7 +1391,9 @@ class _QuickActionTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             color: Colors.white.withValues(alpha: 0.96),
             border: Border.all(
-              color: AppColors.brandGreen.withValues(alpha: 0.20),
+              color: context.maslakiTokens.primaryAccent.withValues(
+                alpha: 0.20,
+              ),
             ),
           ),
           child: Row(
@@ -1390,17 +1403,22 @@ class _QuickActionTile extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
-                  color: AppColors.brandGreen.withValues(alpha: 0.14),
+                  color: context.maslakiTokens.primaryAccent.withValues(
+                    alpha: 0.14,
+                  ),
                 ),
-                child: Icon(action.icon, color: AppColors.brandGreen),
+                child: Icon(
+                  action.icon,
+                  color: context.maslakiTokens.primaryAccent,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   action.label,
                   textDirection: TextDirection.rtl,
-                  style: const TextStyle(
-                    color: AppColors.brandNavy,
+                  style: TextStyle(
+                    color: context.maslakiTokens.textPrimary,
                     fontWeight: FontWeight.w800,
                     fontSize: 14,
                   ),
@@ -1408,7 +1426,9 @@ class _QuickActionTile extends StatelessWidget {
               ),
               Icon(
                 Icons.chevron_left_rounded,
-                color: AppColors.brandNavy.withValues(alpha: 0.58),
+                color: context.maslakiTokens.textPrimary.withValues(
+                  alpha: 0.58,
+                ),
               ),
             ],
           ),
@@ -1475,8 +1495,8 @@ class _PeriodCard extends StatelessWidget {
               Text(
                 spec.title,
                 textDirection: TextDirection.rtl,
-                style: const TextStyle(
-                  color: AppColors.brandNavy,
+                style: TextStyle(
+                  color: context.maslakiTokens.textPrimary,
                   fontWeight: FontWeight.w900,
                   fontSize: 15,
                 ),
@@ -1486,7 +1506,9 @@ class _PeriodCard extends StatelessWidget {
                 spec.subtitle,
                 textDirection: TextDirection.rtl,
                 style: TextStyle(
-                  color: AppColors.brandNavy.withValues(alpha: 0.70),
+                  color: context.maslakiTokens.textPrimary.withValues(
+                    alpha: 0.70,
+                  ),
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),

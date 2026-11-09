@@ -9,8 +9,9 @@ import {
   readId,
   request,
 } from "./e2eTestUtils.js";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 
 function toInt(value, fallback, { min = 1, max = 500 } = {}) {
   const parsed = Number(value);
@@ -182,6 +183,7 @@ async function cleanupViaAdmin(baseUrl, admin, runTag) {
 
 async function main() {
   const cfg = parseArgs();
+  cfg.baseUrl = assertSafeE2EBaseUrl(cfg.baseUrl, { scriptName: "load-fixtures-seed" });
   const admin = createActor("load-admin", cfg.runTag, "load-fixtures/1");
   const adminLogin = await request(cfg.baseUrl, admin, "POST", "/api/auth/login", {
     phone: process.env.SUPER_ADMIN_PHONE,

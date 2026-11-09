@@ -24,6 +24,7 @@ export const ORDER_STATUS_GUIDE = {
   cancelled_by_customer: "انت لغيت الطلب",
   cancelled_by_store: "المحل لغى الطلب",
   cancelled_by_admin: "الإدارة لغت الطلب",
+  cancelled: "الطلب ملغي",
   failed_delivery: "التوصيل فشل",
   returned_if_needed: "الطلب ترجّع",
 };
@@ -66,6 +67,18 @@ export const APP_GUIDE = [
     text: "الكوبونات تنحط بالسلة قبل التأكيد. كل كوبون إله حد أدنى للطلب ومدة ومحلات يشتغل عليها. تشوف كوبوناتك من «العروض والكوبونات» بالرئيسية.",
   },
   {
+    id: "grouped_delivery_fee",
+    topic: "orders",
+    keys: ["اجور التوصيل", "أجور التوصيل", "توصيل عدة متاجر", "توصيل مجمع", "رسوم التوصيل", "delivery fee", "عدة محلات"],
+    text: "بالتوصيل المجمّع: 1,000 د.ع لأول متجر و500 د.ع لكل متجر إضافي، وبحد أقصى 2,000 د.ع. التطبيق يعرضها بالسلة وبالمراجعة النهائية، لكن التسعيرة النهائية الراجعة من السيرفر هي المرجع.",
+  },
+  {
+    id: "influencer_code_coupon",
+    topic: "account",
+    keys: ["رمز المؤثر", "كود المؤثر", "كوبون المؤثر", "رمز المشهور", "influencer code", "referral code"],
+    text: "رمز المؤثر غير كوبون المؤثر: الرمز ينكتب عند إنشاء الحساب حتى ينسب التسجيل للمؤثر ويُستخدم مرة واحدة للحساب، أما الكوبون فهو خصم تسويقي مستقل تُطبق عليه شروطه عند الطلب. إدخال واحد ما يعوّض الثاني.",
+  },
+  {
     id: "address",
     topic: "account",
     keys: ["عنوان", "العنوان", "بلوك", "عمارة", "address", "location", "موقع"],
@@ -82,6 +95,24 @@ export const APP_GUIDE = [
     topic: "account",
     keys: ["لغة", "اللغة", "حذف الحساب", "احذف", "اشعارات", "notifications", "delete account", "language"],
     text: "من «الحساب» ← الإعدادات: تغيّر اللغة، الإشعارات، المظهر، وتشغيل/إطفاء ميمو. حذف الحساب من إعدادات الحساب (نهائي).",
+  },
+  {
+    id: "mimo_memory_privacy",
+    topic: "account",
+    keys: ["ذاكرة ميمو", "ميمو يتذكر", "شنو يعرف عني", "امسح ذاكرة ميمو", "خصوصية ميمو", "mimo memory"],
+    text: "ذاكرة ميمو اختيارية من إعداداته. يحفظ فقط تفضيلات طويلة الأمد تصرّح بيها مثل الأكل المفضل أو الحساسية، وما لازم يحفظ كلمة سر أو OTP أو بطاقة. تگدر تسأله شنو يعرف عنك، تطلب منه ينسى معلومة، أو تطفي الذاكرة والتخصيص.",
+  },
+  {
+    id: "session_expired",
+    topic: "account",
+    keys: ["انتهت الجلسة", "الجلسة منتهية", "سجل دخول مجددا", "session expired", "logged out"],
+    text: "رسالة «انتهت الجلسة» تعني أن رمز الدخول الحالي ما عاد صالحاً. ارجع لشاشة الدخول وسجّل من جديد؛ إذا تكررت بعد دخول ناجح، حدّث التطبيق وارفع المشكلة للدعم مع وقت ظهورها، بدون إرسال رمزك.",
+  },
+  {
+    id: "location_signup",
+    topic: "account",
+    keys: ["شغل الموقع", "الموقع شغال", "إنشاء حساب", "انشاء حساب", "صلاحية الموقع", "precise location", "location permission"],
+    text: "إذا التسجيل يطلب تشغيل الموقع وهو شغال: افتح إعدادات الهاتف ← مسلكي ← الموقع، فعّل السماح أثناء الاستخدام والموقع الدقيق إذا موجود، ثم ارجع للتطبيق وأعد المحاولة. إذا استمرت المشكلة أرسل للدعم نوع الجهاز وإصدار التطبيق.",
   },
   {
     id: "taxi_how",
@@ -106,6 +137,36 @@ export const APP_GUIDE = [
     topic: "community",
     keys: ["مجتمع", "منشور", "بوست", "ستوري", "ريلز", "community", "post", "story", "reel", "رسائل", "شات", "بلاغ", "ابلاغ"],
     text: "المجتمع (تبويب مجتمع): تنشر منشورات وصور وستوري وريلز، تتابع الناس، تعلّق وتتفاعل، وتراسل من تبويب الرسائل (بيها مكالمات وملصقات). إذا شفت شي مسيء: دوس على النقاط الثلاث ← إبلاغ.",
+  },
+  {
+    id: "community_block_report",
+    topic: "community",
+    keys: ["احظر مستخدم", "حظر شخص", "فك الحظر", "ابلغ عن منشور", "إبلاغ عن منشور", "محتوى مسيء", "block user", "report post"],
+    text: "من ملف المستخدم تگدر تحظره أو تفك الحظر. وللمنشور المسيء افتح قائمة النقاط الثلاث واختر «إبلاغ» وحدد السبب. الحظر والإبلاغ إجراءان مختلفان: الحظر يوقف العلاقة بين الحسابين، والإبلاغ يرسل المحتوى للمراجعة.",
+  },
+  {
+    id: "community_identity",
+    topic: "community",
+    keys: ["اسمي ما يظهر", "صورتي ما تظهر", "صاحب المنشور", "اسم المستخدم فوق الريل", "هوية المنشور", "profile missing", "post author"],
+    text: "المنشور والريل والتعليق المفروض يعرضون هوية صاحب المحتوى حسب بيانات حسابه. إذا الاسم أو الصورة ما ظهروا، حدّث الصفحة وتأكد أن الحساب مو محذوف؛ وإذا استمرت ارفع للدعم رابط أو صورة المحتوى بدون بيانات حساسة.",
+  },
+  {
+    id: "community_comments",
+    topic: "community",
+    keys: ["التعليقات ما تظهر", "افتح التعليقات", "تعليقات الريل", "تعليق المنشور", "comments missing", "reel comments"],
+    text: "التعليقات تُفتح من زر التعليقات بالمنشور أو الريل. إذا ما ظهرت، جرّب تحديث المحتوى وافحص الإنترنت؛ قد يكون التعليق محذوفاً أو المحتوى غير متاح. لا تعتبر عدد التعليقات دليلاً أن كلها ما زالت ظاهرة.",
+  },
+  {
+    id: "social_call_microphone",
+    topic: "community",
+    keys: ["الميكروفون ما يشتغل", "صوت المكالمة", "ما يسمعني", "مكالمة بدون صوت", "microphone call", "call no audio"],
+    text: "إذا الطرف الثاني ما يسمعك بالمكالمة: فعّل صلاحية الميكروفون لمسلكي من إعدادات الهاتف، تأكد أن زر الكتم مطفي، وافصل سماعة بلوتوث غير مقصودة. بعدها أعد فتح المكالمة؛ إذا استمرت ارفع للدعم نوع الجهاز ووقت المشكلة.",
+  },
+  {
+    id: "social_call_background",
+    topic: "community",
+    keys: ["المكالمة تنقطع بالخلفية", "تنقطع عند غلق الشاشة", "الاتصال بالخلفية", "مكالمة تغلق", "background call", "screen lock call"],
+    text: "إذا المكالمة تنقطع عند قفل الشاشة أو الخروج: فعّل إشعارات مسلكي، اسمح بنشاط الخلفية، واستثنه من توفير البطارية إذا جهازك يوفر هالخيار. لا تغلق التطبيق بالقوة أثناء المكالمة؛ وإذا استمرت المشكلة حدّث التطبيق وارفعها للدعم.",
   },
   {
     id: "pharmacy",
@@ -137,7 +198,48 @@ export const APP_GUIDE = [
     keys: ["دعم", "شكوى", "ادارة", "الإدارة", "support", "complaint", "مشكلة"],
     text: "الدعم: من «الحساب» ← الدعم ترفع تذكرة وتتابعها وتراسل الموظف. أو احچي ويه ميمو وهو يرفعها للإدارة إذا ما گدر يحلها.",
   },
+  {
+    id: "support_link_active",
+    topic: "support",
+    keys: ["اربط الطلب بالدعم", "ربط طلب", "ربط رحلة", "تذكرة عن طلب", "تذكرة عن رحلة", "link order", "link ride"],
+    text: "داخل محادثة الدعم تگدر تربط التذكرة بطلب أو رحلة نشطة تخص حسابك حتى يشوف الفريق الحالة الصحيحة. تظهر الكيانات النشطة الخاصة بك فقط؛ إذا ما ظهر الطلب أو الرحلة افتح تفاصيله أولاً وتأكد أنه مو منتهي.",
+  },
+  {
+    id: "forced_update",
+    topic: "troubleshooting",
+    keys: ["تحديث اجباري", "تحديث إجباري", "لازم احدث", "نسخة قديمة", "force update", "update required"],
+    text: "إذا ظهر تحديث إجباري، نزّل آخر نسخة من متجر جهازك وافتحها من جديد. على الويب حدّث الصفحة؛ وإذا بقيت النسخة القديمة أغلق التبويب وافتح الموقع مرة ثانية حتى يتجدد الكاش.",
+  },
 ];
+
+const APP_GUIDE_TOPICS = new Set([
+  "orders", "offers", "account", "taxi", "services", "community",
+  "pharmacy", "troubleshooting", "support",
+]);
+const APP_GUIDE_UNSAFE = /(?:https?:\/\/|(?:otp|password|passcode|cvv|pin|رمز\s*(?:الدخول|التحقق)|كلمة\s*(?:السر|المرور))\s*[:=\-]\s*\S+)/iu;
+
+export function validateMimoAppGuide(entries = APP_GUIDE) {
+  const ids = new Set();
+  for (const entry of entries) {
+    if (!entry?.id || !APP_GUIDE_TOPICS.has(entry.topic)
+        || !Array.isArray(entry.keys) || entry.keys.length === 0
+        || String(entry.text || "").trim().length < 10) {
+      throw new Error("INVALID_MIMO_APP_GUIDE_ENTRY");
+    }
+    if (ids.has(entry.id)) throw new Error(`DUPLICATE_MIMO_APP_GUIDE_ID:${entry.id}`);
+    if (APP_GUIDE_UNSAFE.test(entry.text)) throw new Error(`UNSAFE_MIMO_APP_GUIDE:${entry.id}`);
+    ids.add(entry.id);
+  }
+  return { entries: entries.length, topics: new Set(entries.map((entry) => entry.topic)).size };
+}
+
+validateMimoAppGuide();
+for (const entry of APP_GUIDE) {
+  Object.freeze(entry.keys);
+  Object.freeze(entry);
+}
+Object.freeze(APP_GUIDE);
+Object.freeze(ORDER_STATUS_GUIDE);
 
 /** Picks the guide entries most relevant to a question. */
 export function findGuide(query, { limit = 3 } = {}) {
@@ -159,4 +261,44 @@ export function findGuide(query, { limit = 3 } = {}) {
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
   return scored.map(({ g }) => ({ id: g.id, topic: g.topic, how: g.text }));
+}
+
+const GUIDE_SECTION = Object.freeze({
+  orders: "orders",
+  taxi: "taxi",
+  offers: "offers",
+  community: "community",
+  services: "services",
+  pharmacy: "pharmacy",
+});
+
+/**
+ * Answers stable Maslaki how-to/troubleshooting questions without spending an
+ * AI call. Live account state and mutations are deliberately excluded.
+ */
+export function resolveMimoGuideLocally(query) {
+  const normalized = normalizeMimoText(query);
+  if (!normalized) return null;
+  const asksProcedure = /(?:شلون|كيف|طريقه|طريقة|منين|وين الكه|وين القى|ما يشتغل|ما يفتح|ما توصل|مشكله|مشكلة|بطيء|يعلق|يعلگ|استخدم|استعمال|تفعيل|صلاحيات|اشعارات|إشعارات|تحديث|كاش|حذف الحساب)/u.test(normalized);
+  if (!asksProcedure) return null;
+
+  // These need authenticated live tools or an explicit confirmation, never a
+  // static article. Keep the patterns broad on purpose.
+  const needsLiveState = /(?:(?:الغ|الغي|الغاء|ابطل|cancel).*(?:طلب|رحله|تكسي)|(?:وين|اين|تتبع|حاله|وصل|تاخر).*(?:طلبي|الطلب|رحلتي)|(?:طلبي|رحلتي|حسابي|رصيدي|كوبوناتي)|(?:محد|ما حد|لا يوجد).*(?:سائق|سايق|كابتن)|(?:استرجاع|ارجع فلوس|refund)|(?:اشتك|شكوى|دعم).*(?:طلبي|حسابي))/u.test(normalized);
+  if (needsLiveState) return null;
+
+  const guides = findGuide(query, { limit: 2 });
+  if (!guides.length) return null;
+  const primary = guides[0];
+  return {
+    text: guides.map((item) => item.how).join("\n"),
+    topic: primary.topic,
+    guideIds: guides.map((item) => item.id),
+    ui: [
+      ...(GUIDE_SECTION[primary.topic]
+        ? [{ type: "open_section", section: GUIDE_SECTION[primary.topic] }]
+        : []),
+      { type: "mood", mood: "thinking" },
+    ],
+  };
 }

@@ -88,18 +88,22 @@ class SocialSavedController extends StateNotifier<SocialSavedState> {
           beforeId: beforeId,
         ),
       ]);
-      final collections = List<dynamic>.from(
-        responses[0]['collections'] as List? ?? const [],
-      )
-          .map(
-            (e) => SocialSavedCollection.fromJson(
-              Map<String, dynamic>.from(e as Map),
-            ),
-          )
-          .toList(growable: false);
-      final items = List<dynamic>.from(responses[1]['items'] as List? ?? const [])
-          .map((e) => SocialSavedItem.fromJson(Map<String, dynamic>.from(e as Map)))
-          .toList(growable: false);
+      final collections =
+          List<dynamic>.from(responses[0]['collections'] as List? ?? const [])
+              .map(
+                (e) => SocialSavedCollection.fromJson(
+                  Map<String, dynamic>.from(e as Map),
+                ),
+              )
+              .toList(growable: false);
+      final items =
+          List<dynamic>.from(responses[1]['items'] as List? ?? const [])
+              .map(
+                (e) => SocialSavedItem.fromJson(
+                  Map<String, dynamic>.from(e as Map),
+                ),
+              )
+              .toList(growable: false);
       state = state.copyWith(
         loading: false,
         collections: collections,
@@ -113,10 +117,10 @@ class SocialSavedController extends StateNotifier<SocialSavedState> {
   }
 
   Future<void> refresh() => load(
-        refresh: true,
-        entityType: state.entityType,
-        collectionId: state.collectionId,
-      );
+    refresh: true,
+    entityType: state.entityType,
+    collectionId: state.collectionId,
+  );
 
   Future<void> createCollection({
     required String title,
@@ -124,10 +128,9 @@ class SocialSavedController extends StateNotifier<SocialSavedState> {
   }) async {
     state = state.copyWith(mutating: true, error: null);
     try {
-      await ref.read(socialApiProvider).createSavedCollection(
-            title: title,
-            description: description,
-          );
+      await ref
+          .read(socialApiProvider)
+          .createSavedCollection(title: title, description: description);
       state = state.copyWith(mutating: false);
       await refresh();
     } catch (e) {
@@ -142,7 +145,9 @@ class SocialSavedController extends StateNotifier<SocialSavedState> {
   }) async {
     state = state.copyWith(mutating: true, error: null);
     try {
-      await ref.read(socialApiProvider).updateSavedCollection(
+      await ref
+          .read(socialApiProvider)
+          .updateSavedCollection(
             collectionId: collectionId,
             title: title,
             description: description,
@@ -172,7 +177,9 @@ class SocialSavedController extends StateNotifier<SocialSavedState> {
   }) async {
     state = state.copyWith(mutating: true, error: null);
     try {
-      final out = await ref.read(socialApiProvider).toggleSaved(
+      final out = await ref
+          .read(socialApiProvider)
+          .toggleSaved(
             entityType: entityType,
             entityId: entityId,
             collectionIds: collectionIds,

@@ -2512,7 +2512,7 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
     final value = '${raw['myReaction'] ?? raw['my_reaction'] ?? ''}'
         .trim()
         .toLowerCase();
-    return value.isEmpty ? null : value;
+    return value.isEmpty || value == 'null' ? null : value;
   }
 
   SocialChatMessage _optimisticMessageReaction(
@@ -2763,7 +2763,7 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
       case _ChatRealtimeStatus.connecting:
         return const Color(0xFF60A5FA);
       case _ChatRealtimeStatus.offline:
-        return const Color(0xFF94A3B8);
+        return const Color(0xFF64748B);
     }
   }
 

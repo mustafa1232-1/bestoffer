@@ -11,6 +11,8 @@ import '../../products/ui/product_summary_card.dart';
 import '../../products/ui/product_variant_picker_sheet.dart';
 import '../../products/utils/product_variant_label_set.dart';
 import '../../merchants/utils/catalog_taxonomy.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class CustomerGlobalProductSearchScreen extends ConsumerStatefulWidget {
   const CustomerGlobalProductSearchScreen({super.key});
@@ -458,7 +460,8 @@ class _CustomerGlobalProductSearchScreenState
                         ),
                         visualDensity: VisualDensity.compact,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        backgroundColor: Colors.white.withValues(alpha: 0.06),
+                        backgroundColor: context.maslakiTokens.cardPrimary
+                            .withValues(alpha: 0.06),
                         side: BorderSide(
                           color: Colors.white.withValues(alpha: 0.24),
                         ),

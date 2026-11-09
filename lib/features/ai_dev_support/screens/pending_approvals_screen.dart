@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/ops_action.dart';
@@ -14,7 +14,8 @@ class PendingApprovalsScreen extends ConsumerStatefulWidget {
       _PendingApprovalsScreenState();
 }
 
-class _PendingApprovalsScreenState extends ConsumerState<PendingApprovalsScreen> {
+class _PendingApprovalsScreenState
+    extends ConsumerState<PendingApprovalsScreen> {
   bool _loading = true;
   String? _error;
   List<OpsAction> _items = const <OpsAction>[];
@@ -55,15 +56,17 @@ class _PendingApprovalsScreenState extends ConsumerState<PendingApprovalsScreen>
     }
 
     try {
-      await ref.read(aiDevSupportApiProvider).approveAction(
+      await ref
+          .read(aiDevSupportApiProvider)
+          .approveAction(
             incidentId: action.incidentId,
             actionId: action.id,
             confirmationText: confirmation,
           );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Action approved')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Action approved')));
       await _load();
     } catch (e) {
       if (!mounted) return;
@@ -101,9 +104,9 @@ class _PendingApprovalsScreenState extends ConsumerState<PendingApprovalsScreen>
           .read(aiDevSupportApiProvider)
           .rejectAction(incidentId: action.incidentId, reason: reason);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Action rejected')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Action rejected')));
       await _load();
     } catch (e) {
       if (!mounted) return;

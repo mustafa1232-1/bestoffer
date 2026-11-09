@@ -67,15 +67,16 @@ class SocialInlineAttachmentMessageCard extends StatelessWidget {
                               scope: scope,
                               userId: userId,
                               fit: BoxFit.cover,
-                              placeholder: (context, url) => _InlineAttachmentPlaceholder(
-                                attachment: attachment,
-                                isVideo: kind == 'video',
-                              ),
+                              placeholder: (context, url) =>
+                                  _InlineAttachmentPlaceholder(
+                                    attachment: attachment,
+                                    isVideo: kind == 'video',
+                                  ),
                               errorWidget: (context, url, error) =>
                                   _InlineAttachmentPlaceholder(
-                                attachment: attachment,
-                                isVideo: kind == 'video',
-                              ),
+                                    attachment: attachment,
+                                    isVideo: kind == 'video',
+                                  ),
                             ),
                             if (kind == 'video')
                               Container(
@@ -105,12 +106,15 @@ class SocialInlineAttachmentMessageCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            if ((attachment.normalizedUploadState ?? '').isNotEmpty &&
+                            if ((attachment.normalizedUploadState ?? '')
+                                    .isNotEmpty &&
                                 attachment.normalizedUploadState != 'ready')
                               PositionedDirectional(
                                 top: 8,
                                 end: 8,
-                                child: _StateChip(state: attachment.normalizedUploadState!),
+                                child: _StateChip(
+                                  state: attachment.normalizedUploadState!,
+                                ),
                               ),
                           ],
                         ),
@@ -168,11 +172,7 @@ class SocialInlineAttachmentMessageCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 color: scheme.primary.withValues(alpha: 0.12),
               ),
-              child: Icon(
-                _kindIcon(kind),
-                color: scheme.primary,
-                size: 24,
-              ),
+              child: Icon(_kindIcon(kind), color: scheme.primary, size: 24),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -218,10 +218,7 @@ class SocialInlineAttachmentMessageCard extends StatelessWidget {
   static double _aspectRatioFor(SocialChatAttachment attachment) {
     final width = attachment.width;
     final height = attachment.height;
-    if (width != null &&
-        height != null &&
-        width > 0 &&
-        height > 0) {
+    if (width != null && height != null && width > 0 && height > 0) {
       final ratio = width / height;
       if (ratio.isFinite && ratio > 0.25 && ratio < 4) {
         return ratio;
@@ -243,7 +240,10 @@ class SocialInlineAttachmentMessageCard extends StatelessWidget {
     }
   }
 
-  static String _metaLine(BuildContext context, SocialChatAttachment attachment) {
+  static String _metaLine(
+    BuildContext context,
+    SocialChatAttachment attachment,
+  ) {
     final l10n = context.l10n;
     final parts = <String>[];
     switch (attachment.effectiveKind) {
@@ -300,7 +300,9 @@ class _InlineAttachmentPlaceholder extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              isVideo ? Icons.play_circle_outline_rounded : Icons.image_outlined,
+              isVideo
+                  ? Icons.play_circle_outline_rounded
+                  : Icons.image_outlined,
               color: scheme.primary,
               size: 42,
             ),

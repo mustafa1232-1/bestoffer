@@ -75,6 +75,106 @@ class AuthApi {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
+  Future<Map<String, dynamic>> deviceApprovalStatus(String token) async {
+    final response = await dio.get(
+      '/api/auth/device-approvals/$token/status',
+      options: _anonymousAuthOptions,
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> requestDeviceOtpFallback(String token) async {
+    final response = await dio.post(
+      '/api/auth/device-approvals/$token/otp-fallback',
+      options: _anonymousAuthOptions,
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> completeDeviceLogin({
+    required String token,
+    String? otpProof,
+  }) async {
+    final response = await dio.post(
+      '/api/auth/device-approvals/$token/complete',
+      data: {'otpProof': ?otpProof},
+      options: _anonymousAuthOptions,
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> pendingDeviceApprovals() async {
+    final response = await dio.get('/api/auth/device-approvals');
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> decideDeviceApproval({
+    required String token,
+    required bool approve,
+  }) async {
+    final response = await dio.post(
+      '/api/auth/device-approvals/$token/decision',
+      data: {'approve': approve},
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> requestOtp({
+    required String phone,
+    String purpose = 'register',
+  }) async {
+    final response = await dio.post(
+      '/api/auth/otp/request',
+      data: {'phone': phone, 'purpose': purpose},
+      options: _anonymousAuthOptions,
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> verifyOtp({
+    required String phone,
+    required String requestId,
+    required String code,
+    String purpose = 'register',
+  }) async {
+    final response = await dio.post(
+      '/api/auth/otp/verify',
+      data: {
+        'phone': phone,
+        'purpose': purpose,
+        'requestId': requestId,
+        'code': code,
+      },
+      options: _anonymousAuthOptions,
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> resetPinWithOtp({
+    required String phone,
+    required String proof,
+    required String newPin,
+  }) async {
+    final response = await dio.post(
+      '/api/auth/pin-reset/otp-complete',
+      data: {'phone': phone, 'proof': proof, 'newPin': newPin},
+      options: _anonymousAuthOptions,
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> restoreAccountWithOtp({
+    required String phone,
+    required String proof,
+  }) async {
+    final response = await dio.post(
+      '/api/auth/account/restore-with-otp',
+      data: {'phone': phone, 'proof': proof},
+      options: _anonymousAuthOptions,
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
   Future<Map<String, dynamic>> requestPinReset(String phone) async {
     final response = await dio.post(
       '/api/auth/pin-reset/request',
@@ -174,14 +274,29 @@ class AuthApi {
   }
 
   Future<Map<String, dynamic>> me() async {
+    late Map<String, dynamic> data;
     try {
       final response = await dio.get('/api/users/me');
-      return Map<String, dynamic>.from(response.data as Map);
+      data = Map<String, dynamic>.from(response.data as Map);
     } on DioException catch (error) {
       if (error.response?.statusCode != 404) rethrow;
       final fallback = await dio.get('/api/me');
-      return Map<String, dynamic>.from(fallback.data as Map);
+      data = Map<String, dynamic>.from(fallback.data as Map);
     }
+    try {
+      final status = await phoneVerificationStatus();
+      final rawUser = data['user'];
+      if (rawUser is Map) {
+        final user = Map<String, dynamic>.from(rawUser);
+        user['phoneVerified'] = status['verified'] == true;
+        user['phoneVerificationRequired'] = status['required'] == true;
+        user['phoneVerificationVersion'] = status['version'] ?? 0;
+        data['user'] = user;
+      }
+    } catch (_) {
+      // Backward compatible while the OTP migration/endpoint is rolling out.
+    }
+    return data;
   }
 
   Future<Map<String, dynamic>> updateAccount(Map<String, dynamic> body) async {
@@ -189,6 +304,19 @@ class AuthApi {
     // users profile endpoint intentionally ignores PIN fields, so credential
     // changes must always use the authenticated account endpoint.
     final response = await dio.patch('/api/auth/account', data: body);
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> phoneVerificationStatus() async {
+    final response = await dio.get('/api/auth/phone-verification/status');
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> completePhoneVerification(String proof) async {
+    final response = await dio.post(
+      '/api/auth/phone-verification/complete',
+      data: {'proof': proof},
+    );
     return Map<String, dynamic>.from(response.data as Map);
   }
 
@@ -222,12 +350,14 @@ class AuthApi {
   }
 
   Future<Map<String, dynamic>> deleteMyAccount({
+    required String otpProof,
     String? reasonCode,
     String? note,
   }) async {
     final response = await dio.delete(
       '/api/users/me',
       data: {
+        'otpProof': otpProof,
         if (reasonCode != null && reasonCode.trim().isNotEmpty)
           'reasonCode': reasonCode.trim(),
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),

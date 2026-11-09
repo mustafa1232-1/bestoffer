@@ -7,6 +7,8 @@ import '../../products/models/product_model.dart';
 import '../../products/ui/product_summary_card.dart';
 import '../../products/ui/product_variant_picker_sheet.dart';
 import '../../products/utils/product_variant_label_set.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class MerchantProductDetailsScreen extends StatefulWidget {
   final MerchantModel merchant;
@@ -478,9 +480,11 @@ class _MerchantProductDetailsScreenState
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
+            color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+            border: Border.all(
+              color: context.maslakiTokens.textPrimary.withValues(alpha: 0.10),
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.18),
@@ -856,7 +860,7 @@ class _MerchantProductDetailsScreenState
                       ),
                       textDirection: textDirection,
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.72),
+                        color: context.maslakiTokens.textMuted,
                       ),
                     ),
                   ),

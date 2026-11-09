@@ -48,9 +48,7 @@ class BasmayaTopAppBar extends StatelessWidget implements PreferredSizeWidget {
       child: AppBar(
         toolbarHeight: 50,
         automaticallyImplyLeading: false,
-        leading: canPop
-            ? const MaslakiBackButton(fallbackTabIndex: 2)
-            : null,
+        leading: canPop ? const MaslakiBackButton(fallbackTabIndex: 2) : null,
         leadingWidth: canPop ? 44 : null,
         centerTitle: false,
         titleSpacing: 8,

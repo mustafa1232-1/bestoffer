@@ -116,6 +116,22 @@ export const MIMO_TOOL_SCHEMAS = [
   fn("my_recent_orders", "The user's latest orders with status, store and items.", {
     limit: { type: "integer", minimum: 1, maximum: 5 },
   }),
+  fn(
+    "cancel_my_order",
+    "Cancel ONLY an order owned by the authenticated customer. Use only after the customer explicitly asks to cancel and the exact order is known. The server verifies ownership and allowed status; never use it for another user or as an admin action.",
+    {
+      order_id: { type: "integer", description: "Exact order ID from my_recent_orders or the customer." },
+      reason_code: {
+        type: "string",
+        enum: ["changed_mind", "address_issue", "duplicate_order", "other"],
+      },
+      reason_text: {
+        type: "string",
+        description: "Required only for reason_code=other. Use the customer's stated reason, never invent one.",
+      },
+    },
+    ["order_id", "reason_code"]
+  ),
   fn("my_coupons", "Coupons the user can use right now."),
   fn(
     "calculate",
@@ -410,6 +426,8 @@ export function toolStatusLine(name, args = {}, lang = "ar") {
       return ar ? "دا أختارلك الأحسن..." : "Picking the best one for you...";
     case "my_recent_orders":
       return ar ? "أشوف طلباتك..." : "Checking your orders...";
+    case "cancel_my_order":
+      return ar ? "أتأكد من الطلب وألغيّه إلك..." : "Checking and cancelling your order...";
     case "my_coupons":
       return ar ? "أشوف كوبوناتك..." : "Checking your coupons...";
     case "calculate":
@@ -685,6 +703,10 @@ export function createDefaultMimoDeps() {
       const m = await lazy("../orders/orders.repo.js");
       return m.listCustomerOrders(userId, { paginate: true, limit });
     },
+    async cancelCustomerOrder(userId, orderId, payload) {
+      const m = await lazy("../orders/orders.service.js");
+      return m.cancelOrderByCustomer(userId, orderId, payload);
+    },
     async coupons(userId) {
       const m = await lazy("../coupons/coupons.repo.js");
       return m.listCustomerCoupons({ customerId: userId, limit: 10 });
@@ -953,6 +975,62 @@ export function createMimoToolbox({
             .map((i) => `${str(i.product_name || i.productName || i.name, 40)} ×${i.quantity}`),
         })),
       };
+    },
+
+    async cancel_my_order({ order_id, reason_code, reason_text } = {}) {
+      const cancellationPattern = /(?:الغ|الغي|الغاء|إلغاء|ابطل|أبطل|cancel)/iu;
+      const explicitNow = cancellationPattern.test(lastUserMessage);
+      const confirmedContinuation =
+        cancellationPattern.test(transcriptText) &&
+        /(?:سبب|تأكيد|متأكد|متاكد|reason|confirm)/iu.test(lastMimoMessage);
+      if (!explicitNow && !confirmedContinuation) {
+        return {
+          cancelled: false,
+          error: "EXPLICIT_CUSTOMER_REQUEST_REQUIRED",
+          next: "Do not cancel. Ask the customer to explicitly confirm cancelling the exact order.",
+        };
+      }
+      const orderId = Number(order_id);
+      if (!Number.isSafeInteger(orderId) || orderId <= 0) {
+        return {
+          cancelled: false,
+          error: "INVALID_ORDER_ID",
+          next: "Ask which order they want to cancel, then use my_recent_orders.",
+        };
+      }
+      const reasonCode = String(reason_code || "").trim().toLowerCase();
+      const allowedReasons = new Set(["changed_mind", "address_issue", "duplicate_order", "other"]);
+      if (!allowedReasons.has(reasonCode)) {
+        return { cancelled: false, error: "INVALID_REASON" };
+      }
+      const reasonText = str(reason_text, 240);
+      if (reasonCode === "other" && !reasonText) {
+        return {
+          cancelled: false,
+          error: "REASON_REQUIRED",
+          next: "Ask the customer for the cancellation reason.",
+        };
+      }
+      try {
+        const order = await deps.cancelCustomerOrder(userId, orderId, {
+          reasonCode,
+          reasonText: reasonText || undefined,
+        });
+        return {
+          cancelled: true,
+          orderId: Number(order?.id || orderId),
+          status: order?.status || "cancelled_by_customer",
+          message: "The authenticated customer's order was cancelled successfully.",
+        };
+      } catch (error) {
+        const code = String(error?.message || error?.code || "ORDER_CANNOT_BE_CANCELLED");
+        return {
+          cancelled: false,
+          error: code,
+          supportAvailable: true,
+          next: "Do not claim it was cancelled. Explain that this order cannot be cancelled automatically at its current stage, open the orders section, and offer to contact support. Escalate only if the customer agrees or explicitly asks for support.",
+        };
+      }
     },
 
     async quote_order({ stores, coupon_code }) {
@@ -1569,7 +1647,7 @@ export function createMimoToolbox({
     const handler = handlers[name];
     if (!handler) return { error: "UNKNOWN_TOOL" };
     // Stateful tools depend on context — never answer them from the cache.
-    const cacheable = !["learn_fact", "remember", "forget", "reorder_last"].includes(name);
+    const cacheable = !["learn_fact", "remember", "forget", "reorder_last", "cancel_my_order"].includes(name);
     const sig = `${name}:${JSON.stringify(args || {})}`;
     if (cacheable && callCache.has(sig)) {
       return { ...callCache.get(sig), note: "Same call as before — you already have this. Don't repeat; call respond." };

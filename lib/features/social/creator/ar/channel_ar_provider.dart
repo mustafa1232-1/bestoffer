@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+
 import 'package:flutter/services.dart';
 
 import 'ar_effect_models.dart';
@@ -22,8 +24,8 @@ class ChannelArProvider implements ArEffectProvider {
     required this.id,
     required String channelName,
     required String licenseKey,
-  })  : _channel = MethodChannel(channelName),
-        _licenseKey = licenseKey;
+  }) : _channel = MethodChannel(channelName),
+       _licenseKey = licenseKey;
 
   bool get _hasLicense => _licenseKey.trim().isNotEmpty;
 
@@ -126,15 +128,15 @@ class ChannelArProvider implements ArEffectProvider {
 /// DeepAR provider — channel `maslaki/ar/deepar`, license via
 /// `--dart-define=MASLAKI_DEEPAR_LICENSE=...`.
 ChannelArProvider buildDeepArProvider() => ChannelArProvider(
-      id: 'deepar',
-      channelName: 'maslaki/ar/deepar',
-      licenseKey: const String.fromEnvironment('MASLAKI_DEEPAR_LICENSE'),
-    );
+  id: 'deepar',
+  channelName: 'maslaki/ar/deepar',
+  licenseKey: const String.fromEnvironment('MASLAKI_DEEPAR_LICENSE'),
+);
 
 /// Banuba provider — channel `maslaki/ar/banuba`, token via
 /// `--dart-define=MASLAKI_BANUBA_TOKEN=...`.
 ChannelArProvider buildBanubaProvider() => ChannelArProvider(
-      id: 'banuba',
-      channelName: 'maslaki/ar/banuba',
-      licenseKey: const String.fromEnvironment('MASLAKI_BANUBA_TOKEN'),
-    );
+  id: 'banuba',
+  channelName: 'maslaki/ar/banuba',
+  licenseKey: const String.fromEnvironment('MASLAKI_BANUBA_TOKEN'),
+);

@@ -254,7 +254,9 @@ class MafiaVoiceController extends ChangeNotifier {
           // The server closes the night room every morning. Losing only the
           // secondary room must not tear down the shared table audio: drop the
           // handle and re-ask which secondary room (if any) this phase allows.
-          if (!_disposed && !_tearingDown && !_manualDisconnect &&
+          if (!_disposed &&
+              !_tearingDown &&
+              !_manualDisconnect &&
               identical(room, _afterlifeRoom)) {
             unawaited(
               _disposeAfterlifeRoom().then((_) => refreshPermissions()),

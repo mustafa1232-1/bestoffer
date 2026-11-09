@@ -21,6 +21,7 @@ import '../../features/admin/ui/monitoring_detail_screen.dart';
 import '../../features/admin/ui/monitoring_operations_list_screen.dart';
 import '../../features/admin/ui/monitoring_taxi_rides_screen.dart';
 import '../../features/auth/state/auth_controller.dart';
+import '../../features/auth/presentation/mandatory_phone_verification_screen.dart';
 import '../../features/delivery/ui/courier_pages.dart';
 import '../../features/delivery/ui/delivery_reports_screens.dart';
 import '../../features/delivery/ui/delivery_restricted_screen.dart';
@@ -39,6 +40,9 @@ import '../../features/paid_upgrades/ui/paid_upgrades_home_screen.dart';
 import '../../features/pharmacy/ui/pharmacy_conversation_screen.dart';
 import '../../features/customer/ui/customer_car_listing_details_screen.dart';
 import '../../features/customer/ui/customer_cars_marketplace_screen.dart';
+import '../../features/customer/ui/customer_home_selector_screen.dart';
+import '../../features/customer/ui/customer_main_market_screen.dart';
+import '../../features/customer/ui/customer_notification_catalog_target_screen.dart';
 import '../../features/real_estate/ui/real_estate_listing_details_screen.dart';
 import '../../features/real_estate/ui/admin_real_estate_pending_screen.dart';
 import '../../features/real_estate/ui/real_estate_marketplace_screen.dart';
@@ -83,6 +87,11 @@ import 'notification_type_registry.dart';
 enum NotificationScreen {
   notifications,
   sectionUnavailable,
+  phoneVerification,
+  customerHome,
+  customerShopping,
+  customerMerchant,
+  customerProduct,
   customerOrdersCurrent,
   customerOrdersCompleted,
   customerOrdersCancelled,
@@ -924,6 +933,47 @@ class NotificationNavigation {
         payload: payload,
       );
       if (unavailable != null) return unavailable;
+      if (target == 'customer_home') {
+        return to(NotificationScreen.customerHome);
+      }
+      if (target == 'phone_verification') {
+        return to(NotificationScreen.phoneVerification);
+      }
+      if (target == 'customer_shopping' || target == 'customer_offers') {
+        return to(NotificationScreen.customerShopping);
+      }
+      if (target == 'customer_merchant' &&
+          payload.targetEntity == 'merchant' &&
+          payload.entityId != null) {
+        return to(NotificationScreen.customerMerchant, id: payload.entityId);
+      }
+      if (target == 'customer_product' &&
+          payload.targetEntity == 'product' &&
+          payload.entityId != null) {
+        final merchantId = int.tryParse(payload.scopeCode ?? '');
+        if (merchantId != null && merchantId > 0) {
+          return to(
+            NotificationScreen.customerProduct,
+            id: merchantId,
+            extra: payload.entityId,
+          );
+        }
+      }
+      if (target == 'notice_only') {
+        return to(NotificationScreen.notifications);
+      }
+      if (target == 'customer_orders') {
+        return to(NotificationScreen.customerOrders);
+      }
+      if (target == 'social_home') {
+        return to(NotificationScreen.socialHome);
+      }
+      if (target == 'social_reels') {
+        return to(NotificationScreen.socialReels);
+      }
+      if (target == 'taxi_map') {
+        return to(NotificationScreen.taxiMap);
+      }
       if (target == 'customer_orders_current') {
         return to(NotificationScreen.customerOrdersCurrent);
       }
@@ -1536,6 +1586,24 @@ class NotificationNavigation {
       NotificationScreen.sectionUnavailable => page(
         SectionUnavailableScreen(
           entry: destination.extra! as SectionAvailabilityEntry,
+        ),
+      ),
+      NotificationScreen.customerHome => page(
+        const CustomerHomeSelectorScreen(),
+      ),
+      NotificationScreen.phoneVerification => page(
+        const MandatoryPhoneVerificationScreen(),
+      ),
+      NotificationScreen.customerShopping => page(
+        const CustomerMainMarketScreen(),
+      ),
+      NotificationScreen.customerMerchant => page(
+        CustomerNotificationCatalogTargetScreen(merchantId: requiredId),
+      ),
+      NotificationScreen.customerProduct => page(
+        CustomerNotificationCatalogTargetScreen(
+          merchantId: requiredId,
+          productId: destination.extra as int?,
         ),
       ),
       NotificationScreen.customerOrdersCurrent => page(

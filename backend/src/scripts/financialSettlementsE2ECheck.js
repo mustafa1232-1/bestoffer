@@ -4,14 +4,11 @@ import "dotenv/config";
 
 import { env } from "../config/env.js";
 import { cleanupLoadArtifactsByRunTag } from "../shared/utils/testArtifactCleanup.js";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const BASE_URL = (
-  process.env.API_BASE_URL ||
-  process.env.E2E_BASE_URL ||
-  "https://bestoffer-production.up.railway.app"
-).replace(
-  /\/+$/,
-  ""
+const BASE_URL = assertSafeE2EBaseUrl(
+  process.env.API_BASE_URL || process.env.E2E_BASE_URL || localDefaultBaseUrl(),
+  { scriptName: "financial-e2e" }
 );
 
 function buildRunTag() {

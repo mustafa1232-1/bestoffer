@@ -127,9 +127,8 @@ class _MerchantsListScreenState extends ConsumerState<MerchantsListScreen> {
     selectedDiscoverySubcategory = _normalizeNullableToken(
       widget.initialDiscoverySubcategory,
     );
-    _normalizedInitialSearchQuery = normalizeText(
-      widget.initialSearchQuery,
-    ).trim();
+    _normalizedInitialSearchQuery = normalizeText(widget.initialSearchQuery)
+        .trim();
     _requiredKeywords = widget.requiredAnyKeywords
         .map((e) => normalizeText(e).trim().toLowerCase())
         .where((e) => e.isNotEmpty)
@@ -182,15 +181,13 @@ class _MerchantsListScreenState extends ConsumerState<MerchantsListScreen> {
   }
 
   Future<void> _openCart() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const CartScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const CartScreen()));
   }
 
   Future<void> _openOrders() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const CustomerOrdersScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const CustomerOrdersScreen()));
   }
 
   Future<void> _openNotifications() async {
@@ -412,9 +409,9 @@ class _MerchantsListScreenState extends ConsumerState<MerchantsListScreen> {
     required String? currentType,
   }) {
     if (source.length <= 1) return source;
-    final normalizedType = normalizeText(
-      currentType ?? '',
-    ).trim().toLowerCase();
+    final normalizedType = normalizeText(currentType ?? '')
+        .trim()
+        .toLowerCase();
     if (normalizedType.isNotEmpty && normalizedType != 'market') {
       return source;
     }
@@ -1861,37 +1858,43 @@ class _ShoppingMarketHeader extends StatelessWidget {
               key: const Key('shopping_market_location_button'),
               onTap: onOpenAddresses,
             ),
-            const Spacer(),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  title,
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(
-                    color: tokens.textPrimary,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w900,
-                    height: 1,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    textDirection: TextDirection.rtl,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: tokens.textPrimary,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900,
+                      height: 1,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  context.lt(
-                    ar: 'كل ما تحتاجه .. في مكان واحد',
-                    en: 'Everything you need in one place',
+                  const SizedBox(height: 5),
+                  Text(
+                    context.lt(
+                      ar: 'كل ما تحتاجه .. في مكان واحد',
+                      en: 'Everything you need in one place',
+                    ),
+                    textDirection: TextDirection.rtl,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: tokens.textMuted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(
-                    color: tokens.textMuted,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const Spacer(),
+            const SizedBox(width: 10),
             _HeaderActionIcon(
               key: const Key('shopping_market_notifications_button'),
               icon: Icons.notifications_none_rounded,
@@ -2070,7 +2073,7 @@ class _ShoppingSearchField extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: tokens.textPrimary.withValues(alpha: 0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 16,
             offset: const Offset(0, 7),
           ),
@@ -2334,7 +2337,9 @@ class _ShoppingCategoryCard extends StatelessWidget {
                     : color.withValues(alpha: 0.12),
                 border: Border.all(
                   color: selected
-                      ? Colors.white.withValues(alpha: 0.10)
+                      ? context.maslakiTokens.textPrimary.withValues(
+                          alpha: 0.10,
+                        )
                       : color.withValues(alpha: 0.20),
                 ),
               ),
@@ -2523,7 +2528,8 @@ class _CityPulseCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: value.clamp(0.0, 1.0),
                     minHeight: 7,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: context.maslakiTokens.cardPrimary
+                        .withValues(alpha: 0.10),
                     color: pulseColor,
                   ),
                 );
@@ -2743,13 +2749,17 @@ class _MerchantStoryBubbleState extends State<_MerchantStoryBubble>
                       imageUrl: widget.merchant.imageUrl!,
                       fit: BoxFit.cover,
                       errorWidget: (context, error, stackTrace) => Container(
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: context.maslakiTokens.cardPrimary.withValues(
+                          alpha: 0.08,
+                        ),
                         alignment: Alignment.center,
                         child: const Icon(Icons.storefront_rounded, size: 24),
                       ),
                     )
                   : Container(
-                      color: Colors.white.withValues(alpha: 0.08),
+                      color: context.maslakiTokens.cardPrimary.withValues(
+                        alpha: 0.08,
+                      ),
                       alignment: Alignment.center,
                       child: const Icon(Icons.storefront_rounded, size: 24),
                     ),
@@ -3166,7 +3176,9 @@ class _CategoryProfileCard extends StatelessWidget {
           end: Alignment.bottomLeft,
           colors: [Color(0xFF183E70), Color(0xFF102C52)],
         ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.12),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -3241,7 +3253,7 @@ class _MetricPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.10),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(11),
       ),
       child: Row(
@@ -3299,8 +3311,14 @@ class _MerchantQuickRail extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                color: Colors.white.withValues(alpha: 0.06),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                color: context.maslakiTokens.textPrimary.withValues(
+                  alpha: 0.06,
+                ),
+                border: Border.all(
+                  color: context.maslakiTokens.textPrimary.withValues(
+                    alpha: 0.12,
+                  ),
+                ),
               ),
               child: Row(
                 children: [
@@ -3315,12 +3333,14 @@ class _MerchantQuickRail extends StatelessWidget {
                               fit: BoxFit.cover,
                               errorWidget: (context, error, stackTrace) =>
                                   Container(
-                                    color: Colors.white.withValues(alpha: 0.08),
+                                    color: context.maslakiTokens.cardPrimary
+                                        .withValues(alpha: 0.08),
                                     child: const Icon(Icons.storefront_rounded),
                                   ),
                             )
                           : Container(
-                              color: Colors.white.withValues(alpha: 0.08),
+                              color: context.maslakiTokens.cardPrimary
+                                  .withValues(alpha: 0.08),
                               child: const Icon(Icons.storefront_rounded),
                             ),
                     ),
@@ -3481,7 +3501,9 @@ class _BasmayaLocationStrip extends ConsumerWidget {
           end: Alignment.bottomLeft,
           colors: [Color(0xFF1C4C89), Color(0xFF0D2A52)],
         ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.12),
+        ),
       ),
       child: Row(
         children: [
@@ -3611,9 +3633,8 @@ class _ActivityDiscoveryRail extends StatelessWidget {
       children: [
         Text(
           l10n.addMerchantActivityTypeLabel,
-          style: Theme.of(
-            context,
-          ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         SizedBox(
@@ -3646,9 +3667,8 @@ class _ActivityDiscoveryRail extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             l10n.addMerchantDiscoverySubcategoryLabel,
-            style: Theme.of(
-              context,
-            ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -3706,11 +3726,11 @@ class _DiscoveryPill extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             color: selected
                 ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.2)
-                : Colors.white.withValues(alpha: 0.08),
+                : context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
             border: Border.all(
               color: selected
                   ? Theme.of(context).colorScheme.primary
-                  : Colors.white.withValues(alpha: 0.12),
+                  : context.maslakiTokens.textPrimary.withValues(alpha: 0.12),
             ),
           ),
           child: Text(label, style: const TextStyle(fontSize: 12.5)),
@@ -3752,7 +3772,7 @@ class _CategoryPill extends StatelessWidget {
             border: Border.all(
               color: selected
                   ? Theme.of(context).colorScheme.primary
-                  : Colors.white.withValues(alpha: 0.10),
+                  : context.maslakiTokens.textPrimary.withValues(alpha: 0.10),
             ),
           ),
           child: Row(
@@ -3972,18 +3992,16 @@ class _MerchantTalabatCard extends StatelessWidget {
                 color: highlightPulse
                     ? Theme.of(context).colorScheme.secondary
                     : merchant.isOpen
-                    ? Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.25)
-                    : Colors.white.withValues(alpha: 0.10),
+                    ? Theme.of(context).colorScheme.primary
+                          .withValues(alpha: 0.25)
+                    : context.maslakiTokens.textPrimary.withValues(alpha: 0.10),
                 width: highlightPulse ? 1.8 : 1,
               ),
               boxShadow: highlightPulse
                   ? [
                       BoxShadow(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.secondary.withValues(alpha: 0.45),
+                        color: Theme.of(context).colorScheme.secondary
+                            .withValues(alpha: 0.45),
                         blurRadius: 18,
                         spreadRadius: 0.5,
                       ),
@@ -4262,7 +4280,7 @@ class _ShoppingMerchantRowCard extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: tokens.textPrimary.withValues(alpha: 0.06),
+                color: Colors.black.withValues(alpha: 0.06),
                 blurRadius: 18,
                 offset: const Offset(0, 8),
               ),
@@ -4330,9 +4348,10 @@ class _ShoppingMerchantRowCard extends StatelessWidget {
                               isFavorite
                                   ? Icons.favorite_rounded
                                   : Icons.favorite_border_rounded,
+                              // Always sits on a white chip over the photo.
                               color: isFavorite
                                   ? Colors.redAccent
-                                  : tokens.textPrimary,
+                                  : const Color(0xFF121815),
                               size: 24,
                             ),
                           ),
@@ -4405,30 +4424,47 @@ class _ShoppingMerchantRowCard extends StatelessWidget {
                       Row(
                         textDirection: TextDirection.rtl,
                         children: [
-                          _ShoppingStatusChip(
-                            label: statusLabel,
-                            isOpen: merchant.isOpen,
-                          ),
-                          const Spacer(),
-                          Icon(
-                            Icons.near_me_rounded,
-                            size: 18,
-                            color: tokens.textPrimary,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            context.lt(ar: 'داخل بسمّاية', en: 'Basmaya'),
-                            style: TextStyle(
-                              color: tokens.textSecondary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                          Flexible(
+                            child: _ShoppingStatusChip(
+                              label: statusLabel,
+                              isOpen: merchant.isOpen,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Icon(
-                            Icons.location_on_outlined,
-                            size: 18,
-                            color: tokens.textPrimary,
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              textDirection: TextDirection.rtl,
+                              children: [
+                                Icon(
+                                  Icons.near_me_rounded,
+                                  size: 18,
+                                  color: tokens.textPrimary,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    context.lt(
+                                      ar: 'داخل بسمّاية',
+                                      en: 'Basmaya',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: tokens.textSecondary,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.location_on_outlined,
+                                  size: 18,
+                                  color: tokens.textPrimary,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -4454,7 +4490,7 @@ class _ShoppingStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = isOpen ? const Color(0xFF1F9F62) : Colors.redAccent;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
         color: color.withValues(alpha: 0.13),
@@ -4468,12 +4504,12 @@ class _ShoppingStatusChip extends StatelessWidget {
             height: 8,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 7),
+          const SizedBox(width: 5),
           Text(
             label,
             style: TextStyle(
               color: color,
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -4525,7 +4561,7 @@ class _StoreLogo extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-        color: Colors.white.withValues(alpha: 0.06),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.06),
       ),
       clipBehavior: Clip.antiAlias,
       child: imageUrl != null
@@ -4646,7 +4682,7 @@ class _MetaChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
-        color: Colors.white.withValues(alpha: 0.10),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.10),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -692,10 +692,14 @@ class _DeliveryLiveTrackingScreenState
                       height: 52,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: context.maslakiTokens.cardPrimary.withValues(
+                          alpha: 0.08,
+                        ),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.12),
+                          color: context.maslakiTokens.textPrimary.withValues(
+                            alpha: 0.12,
+                          ),
                         ),
                       ),
                       child: Text(

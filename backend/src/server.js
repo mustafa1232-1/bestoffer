@@ -3,9 +3,18 @@ import os from "os";
 
 import { app } from "./app.js";
 import { ensureSchema, getDbFailoverState, pool, q } from "./config/db.js";
+import { closeMimoStore, ensureMimoStore, mimoDatabaseStatus } from "./config/mimo-db.js";
+import {
+  startMimoLearningWorker,
+  stopMimoLearningWorker,
+} from "./modules/mimo/mimo.learning.worker.js";
 import { env, validateRuntimeEnv } from "./config/env.js";
 import { closeRedisClient } from "./config/redis.js";
 import { runSqlMigrations } from "./config/sqlMigrations.js";
+import {
+  startPaymentsWorker,
+  stopPaymentsWorker,
+} from "./modules/payments/payments.worker.js";
 import {
   startSocialCallLifecycleWorker,
   startSocialScheduledMessageWorker,
@@ -18,6 +27,10 @@ import {
   startOrderAttentionReminderWorker,
   stopOrderAttentionReminderWorker,
 } from "./modules/notifications/order-attention.worker.js";
+import {
+  startMarketingCampaignWorker,
+  stopMarketingCampaignWorker,
+} from "./modules/notifications/marketing-campaigns.service.js";
 import {
   startInventoryReservationWorker,
   stopInventoryReservationWorker,
@@ -57,6 +70,10 @@ import {
   startRealtimeOutboxPump,
   stopRealtimeOutboxPump,
 } from "./shared/realtime/realtime-outbox.js";
+import {
+  startAccountDeletionWorker,
+  stopAccountDeletionWorker,
+} from "./modules/users/account-deletion.worker.js";
 
 /**
  * Purpose:
@@ -477,6 +494,16 @@ async function start() {
   await runSqlMigrations();
   await ensureSchema();
   try {
+    await ensureMimoStore();
+    const mimoDb = mimoDatabaseStatus();
+    console.log(
+      `[mimo-db] ready schema=${mimoDb.schema} physicallySeparate=${mimoDb.physicallySeparate}`
+    );
+  } catch (error) {
+    // Mimo storage is isolated and must not stop shopping, orders or auth.
+    console.warn("[mimo-db] startup unavailable; Mimo will continue without persistent cache:", error?.message || error);
+  }
+  try {
     await seedBuiltinStoreActivityDefinitions();
   } catch (error) {
     // Best-effort self-heal of the activity taxonomy; never block boot.
@@ -510,12 +537,16 @@ async function start() {
   startKnowledgeWorker();
   startMafiaWorker();
   startOrderAttentionReminderWorker();
+  startMarketingCampaignWorker();
   startInventoryReservationWorker();
   startDeliveryAssignmentRecoveryWorker();
   startNotificationOutboxWorker();
   startMerchantHoursWorker();
   startSupportSlaWorker();
   startPaidUpgradeMaintenanceWorker();
+  startPaymentsWorker();
+  startMimoLearningWorker();
+  startAccountDeletionWorker();
 
   const server = app.listen(port, host, () => {
     console.log(`Server running on http://${host}:${port}`);
@@ -567,6 +598,7 @@ async function shutdown(reason, exitCode = 0) {
 
   // Stop background workers first to prevent new DB activity
   stopOrderAttentionReminderWorker();
+  stopMarketingCampaignWorker();
   await stopKnowledgeWorker();
   await stopMafiaWorker();
   stopInventoryReservationWorker();
@@ -576,6 +608,9 @@ async function shutdown(reason, exitCode = 0) {
   await stopSupportSlaWorker();
   stopSocialStreamReconciliationWorker();
   stopPaidUpgradeMaintenanceWorker();
+  await stopPaymentsWorker();
+  await stopMimoLearningWorker();
+  await stopAccountDeletionWorker();
 
   try {
     if (activeServer) {
@@ -590,6 +625,13 @@ async function shutdown(reason, exitCode = 0) {
     await stopRealtimeOutboxPump();
   } catch (error) {
     console.error("[shutdown] realtime outbox close failed:", error);
+    exitCode = 1;
+  }
+
+  try {
+    await closeMimoStore();
+  } catch (error) {
+    console.error("[shutdown] mimo db pool close failed:", error);
     exitCode = 1;
   }
 

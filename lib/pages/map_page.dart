@@ -885,6 +885,7 @@ class _MapPageState extends ConsumerState<MapPage> with WidgetsBindingObserver {
     TaxiSheetStage stage, {
     bool immediate = false,
   }) async {
+    final reduceMotion = mounted && MediaQuery.disableAnimationsOf(context);
     final target = _sheetSizeForStage(stage);
     final alreadyAtTarget =
         _sheetStage == stage && (_lastSheetExtent - target).abs() < 0.01;
@@ -903,7 +904,7 @@ class _MapPageState extends ConsumerState<MapPage> with WidgetsBindingObserver {
     if (!_requestSheetController.isAttached) return;
     _sheetProgrammaticMotion = true;
     try {
-      if (immediate) {
+      if (immediate || reduceMotion) {
         _requestSheetController.jumpTo(target);
       } else {
         await _requestSheetController.animateTo(
@@ -3315,9 +3316,10 @@ out center 20;
   String? _cleanPlateDigits(String? value, {String? fallback}) {
     final raw = (value?.trim().isNotEmpty == true ? value : fallback)?.trim();
     if (raw == null || raw.isEmpty) return null;
-    final digits = RegExp(
-      r'[0-9\u0660-\u0669]+',
-    ).allMatches(raw).map((match) => match.group(0)).join();
+    final digits = RegExp(r'[0-9\u0660-\u0669]+')
+        .allMatches(raw)
+        .map((match) => match.group(0))
+        .join();
     return digits.isEmpty ? raw : digits;
   }
 
@@ -3406,7 +3408,9 @@ out center 20;
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: Colors.white.withValues(alpha: 0.10),
+                  backgroundColor: context.maslakiTokens.cardPrimary.withValues(
+                    alpha: 0.10,
+                  ),
                   backgroundImage: profileImage != null
                       ? AppCachedImageProvider(profileImage)
                       : null,
@@ -3444,7 +3448,8 @@ out center 20;
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.08),
+                                color: context.maslakiTokens.cardPrimary
+                                    .withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
@@ -4107,7 +4112,9 @@ out center 20;
       bottom: bottom,
       child: SafeArea(
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
           child: Material(
             key: ValueKey(_requestStep),
             elevation: 12,
@@ -4312,7 +4319,9 @@ out center 20;
               bottom: 12,
               child: SafeArea(
                 child: AnimatedPadding(
-                  duration: const Duration(milliseconds: 180),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
                   curve: Curves.easeOut,
                   padding: EdgeInsets.only(
                     bottom: MediaQuery.viewInsetsOf(context).bottom,
@@ -4338,18 +4347,20 @@ out center 20;
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          FloatingActionButton.extended(
-            heroTag: 'my_location',
-            onPressed: _goToMyLocation,
-            icon: _isLocating
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.my_location_rounded),
-            label: Text(context.l10n.mapPageCurrentLocation),
-          ),
+          if (ride != null || _dropoffPoint == null)
+            FloatingActionButton.extended(
+              heroTag: 'my_location',
+              tooltip: context.l10n.mapPageCurrentLocation,
+              onPressed: _isLocating ? null : _goToMyLocation,
+              icon: _isLocating
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.my_location_rounded),
+              label: Text(context.l10n.mapPageCurrentLocation),
+            ),
           if (_canShareRide) ...[
             const SizedBox(height: 8),
             FloatingActionButton.small(
@@ -4508,7 +4519,9 @@ out center 20;
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: context.maslakiTokens.cardPrimary.withValues(
+                    alpha: 0.08,
+                  ),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(
@@ -4949,7 +4962,9 @@ out center 20;
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.05),
+                          color: context.maslakiTokens.cardPrimary.withValues(
+                            alpha: 0.05,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: Colors.white.withValues(alpha: 0.08),
@@ -4978,9 +4993,8 @@ out center 20;
                                     [
                                           _string(vehicle['vehicleMake']),
                                           _string(vehicle['vehicleModel']),
-                                          _readInt(
-                                            vehicle['vehicleYear'],
-                                          )?.toString(),
+                                          _readInt(vehicle['vehicleYear'])
+                                              ?.toString(),
                                         ]
                                         .whereType<String>()
                                         .where((value) => value.isNotEmpty)
@@ -5389,7 +5403,7 @@ out center 20;
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
+            color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
           ),
@@ -5495,7 +5509,7 @@ out center 20;
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.04),
+            color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
           ),
@@ -5539,7 +5553,9 @@ out center 20;
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.05),
+                      color: context.maslakiTokens.cardPrimary.withValues(
+                        alpha: 0.05,
+                      ),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: _rideFieldErrors.containsKey('scheduledFor')
@@ -5593,7 +5609,7 @@ out center 20;
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.04),
+            color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
           ),
@@ -5813,7 +5829,9 @@ out center 20;
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
+                  color: context.maslakiTokens.cardPrimary.withValues(
+                    alpha: 0.04,
+                  ),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: Colors.white.withValues(alpha: 0.08),
@@ -6100,9 +6118,8 @@ out center 20;
           builder: (context, scrollController) {
             return Container(
               decoration: BoxDecoration(
-                color: Theme.of(
-                  context,
-                ).colorScheme.surface.withValues(alpha: 0.97),
+                color: Theme.of(context).colorScheme.surface
+                    .withValues(alpha: 0.97),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(22),
                 ),
@@ -6381,9 +6398,9 @@ out center 20;
                                     Text(
                                       _rideFieldErrors['scheduledFor']!,
                                       style: TextStyle(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.error,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .error,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -6471,7 +6488,10 @@ out center 20;
                                             size: 16,
                                           ),
                                           label: Text(
-                                            formatIqd(estimate.suggestedIqd),
+                                            _t(
+                                              'استخدم ${formatIqd(estimate.suggestedIqd)}',
+                                              'Use ${formatIqd(estimate.suggestedIqd)}',
+                                            ),
                                           ),
                                         ),
                                     ],
@@ -6496,9 +6516,9 @@ out center 20;
                                             .toString(),
                                       ),
                                       style: TextStyle(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.error,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .error,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -6675,7 +6695,7 @@ class _IraqiPlateBadge extends StatelessWidget {
       width: 168,
       height: 78,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.maslakiTokens.cardPrimary,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: Colors.black, width: 1.5),
         boxShadow: [
@@ -6882,7 +6902,7 @@ class _TaxiTopMetric extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
@@ -7239,182 +7259,188 @@ class _TaxiLocationSearchPageState extends State<_TaxiLocationSearchPage> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
-      body: SafeArea(top: false, child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-            child: TextField(
-              controller: _queryController,
-              textInputAction: TextInputAction.search,
-              onChanged: _onQueryChanged,
-              decoration: InputDecoration(
-                labelText: widget.title,
-                hintText: widget.hintText,
-                filled: true,
-                fillColor: scheme.surfaceContainerHighest,
-                border: const OutlineInputBorder(),
-                prefixIcon: Icon(Icons.search_rounded, color: scheme.primary),
-                suffixIcon: _loading
-                    ? const Padding(
-                        padding: EdgeInsets.all(10),
-                        child: SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    : (_queryController.text.trim().isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: context.lt(
-                                ar: 'مسح البحث',
-                                en: 'Clear search',
-                              ),
-                              onPressed: () {
-                                _debounce?.cancel();
-                                _queryController.clear();
-                                setState(() {
-                                  _hasSearched = false;
-                                  _results = const [];
-                                  _error = null;
-                                });
-                              },
-                              icon: const Icon(Icons.close_rounded),
-                            )),
-              ),
-            ),
-          ),
-          SizedBox(
-            height: 42,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              scrollDirection: Axis.horizontal,
-              itemCount: _quickSearches.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final value = _quickSearches[index];
-                return ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: const Icon(Icons.near_me_rounded, size: 16),
-                  label: Text(value),
-                  onPressed: () => _useQuickSearch(value),
-                );
-              },
-            ),
-          ),
-          if (_error != null)
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Text(
-                _error!,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.error,
-                  fontWeight: FontWeight.w600,
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+              child: TextField(
+                controller: _queryController,
+                textInputAction: TextInputAction.search,
+                onChanged: _onQueryChanged,
+                decoration: InputDecoration(
+                  labelText: widget.title,
+                  hintText: widget.hintText,
+                  filled: true,
+                  fillColor: scheme.surfaceContainerHighest,
+                  border: const OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.search_rounded, color: scheme.primary),
+                  suffixIcon: _loading
+                      ? const Padding(
+                          padding: EdgeInsets.all(10),
+                          child: SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : (_queryController.text.trim().isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: context.lt(
+                                  ar: 'مسح البحث',
+                                  en: 'Clear search',
+                                ),
+                                onPressed: () {
+                                  _debounce?.cancel();
+                                  _queryController.clear();
+                                  setState(() {
+                                    _hasSearched = false;
+                                    _results = const [];
+                                    _error = null;
+                                  });
+                                },
+                                icon: const Icon(Icons.close_rounded),
+                              )),
                 ),
               ),
             ),
-          Expanded(
-            child: _loading && _results.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : _results.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _hasSearched
-                                ? Icons.location_off_outlined
-                                : Icons.travel_explore_rounded,
-                            size: 46,
-                            color: scheme.primary,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            _hasSearched
-                                ? context.lt(
-                                    ar: 'لم نعثر على هذا المكان بعد',
-                                    en: 'We could not find this place yet',
-                                  )
-                                : context.lt(
-                                    ar: 'اكتب اسم المنطقة أو المعلم أو المتجر',
-                                    en: 'Search for an area, landmark, or store',
-                                  ),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: scheme.onSurface,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _hasSearched
-                                ? context.lt(
-                                    ar: 'جرّب كتابة اسم أقصر أو اختر النقطة مباشرة من الخريطة.',
-                                    en: 'Try a shorter name or choose the point directly on the map.',
-                                  )
-                                : context.lt(
-                                    ar: 'مثال: الكرادة، كهرمانة، جامعة بغداد، أو مطار بغداد.',
-                                    en: 'For example: Karrada, Kahramana, Baghdad University, or Baghdad Airport.',
-                                  ),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: scheme.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
-                    itemCount: _results.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final item = _results[index];
-                      return Material(
-                        color: scheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(14),
-                        clipBehavior: Clip.antiAlias,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 4,
-                          ),
-                          leading: CircleAvatar(
-                            backgroundColor: scheme.primaryContainer,
-                            foregroundColor: scheme.onPrimaryContainer,
-                            child: const Icon(Icons.place_outlined),
-                          ),
-                          title: Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textDirection: TextDirection.rtl,
-                            style: TextStyle(
-                              color: scheme.onSurface,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          subtitle: Text(
-                            item.address,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textDirection: TextDirection.rtl,
-                            style: TextStyle(color: scheme.onSurfaceVariant),
-                          ),
-                          trailing: Icon(
-                            Icons.arrow_back_rounded,
-                            color: scheme.primary,
-                          ),
-                          onTap: () => Navigator.of(context).pop(item),
-                        ),
-                      );
-                    },
+            SizedBox(
+              height: 42,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                scrollDirection: Axis.horizontal,
+                itemCount: _quickSearches.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final value = _quickSearches[index];
+                  return ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    avatar: const Icon(Icons.near_me_rounded, size: 16),
+                    label: Text(value),
+                    onPressed: () => _useQuickSearch(value),
+                  );
+                },
+              ),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Text(
+                  _error!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontWeight: FontWeight.w600,
                   ),
-          ),
-        ],
-      )),
+                ),
+              ),
+            Expanded(
+              child: _loading && _results.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : _results.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _hasSearched
+                                  ? Icons.location_off_outlined
+                                  : Icons.travel_explore_rounded,
+                              size: 46,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _hasSearched
+                                  ? context.lt(
+                                      ar: 'لم نعثر على هذا المكان بعد',
+                                      en: 'We could not find this place yet',
+                                    )
+                                  : context.lt(
+                                      ar: 'اكتب اسم المنطقة أو المعلم أو المتجر',
+                                      en: 'Search for an area, landmark, or store',
+                                    ),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: scheme.onSurface,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              _hasSearched
+                                  ? context.lt(
+                                      ar: 'جرّب كتابة اسم أقصر أو اختر النقطة مباشرة من الخريطة.',
+                                      en: 'Try a shorter name or choose the point directly on the map.',
+                                    )
+                                  : context.lt(
+                                      ar: 'مثال: الكرادة، كهرمانة، جامعة بغداد، أو مطار بغداد.',
+                                      en: 'For example: Karrada, Kahramana, Baghdad University, or Baghdad Airport.',
+                                    ),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: scheme.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
+                      itemCount: _results.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final item = _results[index];
+                        return Material(
+                          color: scheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(14),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 4,
+                            ),
+                            leading: CircleAvatar(
+                              backgroundColor: scheme.primaryContainer,
+                              foregroundColor: scheme.onPrimaryContainer,
+                              child: const Icon(Icons.place_outlined),
+                            ),
+                            title: Text(
+                              item.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(
+                                color: scheme.onSurface,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            subtitle: Text(
+                              item.address,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(color: scheme.onSurfaceVariant),
+                            ),
+                            trailing: Icon(
+                              Icons.arrow_back_rounded,
+                              color: scheme.primary,
+                            ),
+                            onTap: () => Navigator.of(context).pop(item),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

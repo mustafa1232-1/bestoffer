@@ -254,7 +254,7 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -262,9 +262,8 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
             children: [
               Text(
                 'إعادة تنشيط الغرفة',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 6),
               const Text('ستبدأ قاعة انتظار جديدة برمز جديد وآمن.'),
@@ -420,9 +419,8 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
     const SizedBox(height: 8),
     Text(
       'اختر لعبتك',
-      style: Theme.of(
-        context,
-      ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+      style: Theme.of(context).textTheme.headlineSmall
+          ?.copyWith(fontWeight: FontWeight.w900),
     ),
     const SizedBox(height: 4),
     Text(
@@ -466,9 +464,8 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
       icon: Icons.explore_rounded,
       color: const Color(0xFF174C3A),
       artwork: const _VaultIllustration(size: 82),
-      onTap: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const KnowledgeGameScreen())),
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const KnowledgeGameScreen())),
     ),
     if (_error != null) ...[
       const SizedBox(height: 14),
@@ -497,9 +494,8 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
     const SizedBox(height: 20),
     Text(
       'غرفي',
-      style: Theme.of(
-        context,
-      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+      style: Theme.of(context).textTheme.titleLarge
+          ?.copyWith(fontWeight: FontWeight.w900),
     ),
     const SizedBox(height: 4),
     Text(
@@ -561,9 +557,8 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
             const SizedBox(height: 14),
             Text(
               'شفرة الفريق',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 6),
             Text(
@@ -598,26 +593,30 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
         ),
         const SizedBox(height: 10),
       ],
-      Row(
-        children: [
-          Expanded(
-            child: _ModeButton(
-              icon: Icons.person_rounded,
-              title: 'فردي',
-              subtitle: 'كل الملفات عندك',
-              onTap: enabled && !_acting ? () => _create('solo') : null,
+      IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(
+              child: _ModeButton(
+                icon: Icons.person_rounded,
+                title: 'فردي',
+                subtitle: 'كل الملفات عندك',
+                onTap: enabled && !_acting ? () => _create('solo') : null,
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _ModeButton(
-              icon: Icons.group_rounded,
-              title: 'إنشاء فريق',
-              subtitle: 'من 2 إلى 4',
-              onTap: enabled && !_acting ? () => _create('cooperative') : null,
+            const SizedBox(width: 10),
+            Expanded(
+              child: _ModeButton(
+                icon: Icons.group_rounded,
+                title: 'إنشاء فريق',
+                subtitle: 'من 2 إلى 4',
+                onTap: enabled && !_acting
+                    ? () => _create('cooperative')
+                    : null,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       const SizedBox(height: 10),
       OutlinedButton.icon(
@@ -628,9 +627,8 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
       const SizedBox(height: 22),
       Text(
         'سجل شفرة الفريق',
-        style: Theme.of(
-          context,
-        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+        style: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontWeight: FontWeight.w900),
       ),
       const SizedBox(height: 8),
       if (_history.isEmpty)
@@ -886,37 +884,47 @@ class _GameGuideSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'كيف تفتحون الخزنة؟',
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 14),
-          const _GuideStep(
-            number: '1',
-            text: 'اقرأ دليلك وشاركه بالكلام مع فريقك.',
-          ),
-          const _GuideStep(number: '2', text: 'الأرقام لا تتكرر داخل الشفرة.'),
-          const _GuideStep(
-            number: '3',
-            text: 'اقترحوا رمزًا وصوّتوا عليه بالإجماع.',
-          ),
-          const _GuideStep(number: '4', text: 'لكل خزنة 5 محاولات و3 تلميحات.'),
-          const SizedBox(height: 12),
-          const _TutorialExample(),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('فهمت، لنبدأ'),
-          ),
-        ],
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .82,
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'كيف تفتحون الخزنة؟',
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 14),
+            const _GuideStep(
+              number: '1',
+              text: 'اقرأ دليلك وشاركه بالكلام مع فريقك.',
+            ),
+            const _GuideStep(
+              number: '2',
+              text: 'الأرقام لا تتكرر داخل الشفرة.',
+            ),
+            const _GuideStep(
+              number: '3',
+              text: 'اقترحوا رمزًا وصوّتوا عليه بالإجماع.',
+            ),
+            const _GuideStep(
+              number: '4',
+              text: 'لكل خزنة 5 محاولات و3 تلميحات.',
+            ),
+            const SizedBox(height: 12),
+            const _TutorialExample(),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('فهمت، لنبدأ'),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -1263,16 +1271,20 @@ class _ModeButton extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
-      child: SizedBox(
-        height: 116,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 34, color: context.maslakiTokens.primaryAccent),
-            const SizedBox(height: 8),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
-            Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-          ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 116),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 34, color: context.maslakiTokens.primaryAccent),
+              const SizedBox(height: 8),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+              Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
         ),
       ),
     ),
@@ -1364,9 +1376,8 @@ class _MafiaSetupSheetState extends State<_MafiaSetupSheet> {
           children: [
             Text(
               'جهّز ليلتك',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 4),
             Text(

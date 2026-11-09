@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/media/cached_app_image.dart';
 import 'social_media_presentation.dart';
 
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
+
 /// The only image widget Social V3 uses for posters/thumbnails.
 ///
 /// It routes through [CachedAppImage] but first runs [assertNotStreamingManifest],
@@ -81,9 +84,12 @@ class _MaslakiMediaPlaceholder extends StatelessWidget {
       width: width,
       height: height,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF0D1B2A), Color(0xFF16324F)],
+            colors: [
+              context.maslakiTokens.textPrimary,
+              const Color(0xFF16324F),
+            ],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),

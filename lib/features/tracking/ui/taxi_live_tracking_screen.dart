@@ -2202,7 +2202,7 @@ class _TrackingIraqiPlateBadge extends StatelessWidget {
       width: 112,
       height: 52,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.maslakiTokens.cardPrimary,
         borderRadius: BorderRadius.circular(5),
         border: Border.all(color: Colors.black, width: 1.2),
         boxShadow: [

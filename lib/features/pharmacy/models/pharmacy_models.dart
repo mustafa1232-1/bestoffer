@@ -11,7 +11,9 @@ class PharmacyConversationCustomerModel {
     required this.phone,
   });
 
-  factory PharmacyConversationCustomerModel.fromJson(Map<String, dynamic> json) {
+  factory PharmacyConversationCustomerModel.fromJson(
+    Map<String, dynamic> json,
+  ) {
     return PharmacyConversationCustomerModel(
       userId: parseInt(json['userId'] ?? json['user_id']),
       fullName: parseNullableString(json['fullName'] ?? json['full_name']),
@@ -244,7 +246,9 @@ class PharmacyProposedCartItemModel {
       requiresPrescription: parseBool(
         json['requiresPrescription'] ?? json['requires_prescription'],
       ),
-      requiresReview: parseBool(json['requiresReview'] ?? json['requires_review']),
+      requiresReview: parseBool(
+        json['requiresReview'] ?? json['requires_review'],
+      ),
       alternativeGroupId: parseNullableString(
         json['alternativeGroupId'] ?? json['alternative_group_id'],
       ),
@@ -346,7 +350,9 @@ class PharmacyConversationDetailsModel {
   });
 
   factory PharmacyConversationDetailsModel.fromJson(Map<String, dynamic> json) {
-    final rawMessages = List<dynamic>.from(json['messages'] ?? const <dynamic>[]);
+    final rawMessages = List<dynamic>.from(
+      json['messages'] ?? const <dynamic>[],
+    );
     final cartRaw = json['latestProposedCart'] ?? json['latest_proposed_cart'];
     return PharmacyConversationDetailsModel(
       conversation: PharmacyConversationModel.fromJson(
@@ -355,13 +361,14 @@ class PharmacyConversationDetailsModel {
       messages: rawMessages
           .whereType<Map>()
           .map(
-            (item) => PharmacyMessageModel.fromJson(
-              Map<String, dynamic>.from(item),
-            ),
+            (item) =>
+                PharmacyMessageModel.fromJson(Map<String, dynamic>.from(item)),
           )
           .toList(),
       latestProposedCart: cartRaw is Map
-          ? PharmacyProposedCartModel.fromJson(Map<String, dynamic>.from(cartRaw))
+          ? PharmacyProposedCartModel.fromJson(
+              Map<String, dynamic>.from(cartRaw),
+            )
           : null,
     );
   }

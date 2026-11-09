@@ -23,10 +23,7 @@ enum MerchantFinancialReportType {
 class MerchantFinancialReportScreen extends ConsumerStatefulWidget {
   final MerchantFinancialReportType reportType;
 
-  const MerchantFinancialReportScreen({
-    super.key,
-    required this.reportType,
-  });
+  const MerchantFinancialReportScreen({super.key, required this.reportType});
 
   @override
   ConsumerState<MerchantFinancialReportScreen> createState() =>
@@ -114,7 +111,9 @@ class _MerchantFinancialReportScreenState
   }
 
   List<MerchantFinancialRequestModel> get _confirmedPayments {
-    final requests = ref.watch(ownerControllerProvider).merchantPaymentRequestsV2;
+    final requests = ref
+        .watch(ownerControllerProvider)
+        .merchantPaymentRequestsV2;
     final start = _period == 'custom' ? _from : null;
     final end = _period == 'custom' ? _to : null;
 
@@ -128,8 +127,11 @@ class _MerchantFinancialReportScreenState
         return target == today;
       }
       if (_period == 'yesterday') {
-        final yesterday = DateTime(now.year, now.month, now.day)
-            .subtract(const Duration(days: 1));
+        final yesterday = DateTime(
+          now.year,
+          now.month,
+          now.day,
+        ).subtract(const Duration(days: 1));
         return target == yesterday;
       }
       if (_period == 'week') {
@@ -175,8 +177,8 @@ class _MerchantFinancialReportScreenState
           (request.paidAmount > 0
               ? request.paidAmount
               : request.requestedAmount > 0
-                  ? request.requestedAmount
-                  : request.amount),
+              ? request.requestedAmount
+              : request.amount),
     );
   }
 
@@ -194,7 +196,8 @@ class _MerchantFinancialReportScreenState
         l10n.ownerFinancialReportTitleStoreDelivery,
       MerchantFinancialReportType.netSales =>
         l10n.ownerFinancialReportTitleNetSales,
-      MerchantFinancialReportType.appDue => l10n.ownerFinancialReportTitleAppDue,
+      MerchantFinancialReportType.appDue =>
+        l10n.ownerFinancialReportTitleAppDue,
       MerchantFinancialReportType.paidAmount =>
         l10n.ownerFinancialReportTitlePaidAmount,
       MerchantFinancialReportType.remaining =>
@@ -335,135 +338,142 @@ class _MerchantFinancialReportScreenState
       appBar: AppBar(
         title: Text(_title(context)),
         actions: [
-          IconButton(
-            onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
+          IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
         ],
       ),
-      body: SafeArea(top: false, child: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(12),
-          children: [
-            _buildPeriodChips(context),
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                title: Text(_title(context)),
-                subtitle: Text('${l10n.commonPeriod}: ${_periodLabel(context)}'),
-                trailing: Text(
-                  formatIqd(_totalValue),
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
-            if (widget.reportType == MerchantFinancialReportType.appDue)
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(12),
+            children: [
+              _buildPeriodChips(context),
+              const SizedBox(height: 12),
               Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.ownerFinancialReportDueAndPaidSummary,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 8),
-                      Text('${l10n.commonTotalDue}: ${formatIqd(totalDue)}'),
-                      Text(
-                        '${l10n.commonConfirmedPaid}: ${formatIqd(_confirmedPaidAmount)}',
-                      ),
-                      Text(
-                        '${l10n.commonRemaining}: ${formatIqd(totalDue - _confirmedPaidAmount)}',
-                      ),
-                    ],
+                child: ListTile(
+                  title: Text(_title(context)),
+                  subtitle: Text(
+                    '${l10n.commonPeriod}: ${_periodLabel(context)}',
+                  ),
+                  trailing: Text(
+                    formatIqd(_totalValue),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
-            if (widget.reportType == MerchantFinancialReportType.paidAmount &&
-                payments.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 32),
-                child: Center(
-                  child: Text(l10n.ownerFinancialReportNoConfirmedPayments),
+              if (widget.reportType == MerchantFinancialReportType.appDue)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.ownerFinancialReportDueAndPaidSummary,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 8),
+                        Text('${l10n.commonTotalDue}: ${formatIqd(totalDue)}'),
+                        Text(
+                          '${l10n.commonConfirmedPaid}: ${formatIqd(_confirmedPaidAmount)}',
+                        ),
+                        Text(
+                          '${l10n.commonRemaining}: ${formatIqd(totalDue - _confirmedPaidAmount)}',
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.only(top: 40),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Text(_error!),
-                      const SizedBox(height: 8),
-                      OutlinedButton(
-                        onPressed: _load,
-                        child: Text(l10n.commonRetry),
+              if (widget.reportType == MerchantFinancialReportType.paidAmount &&
+                  payments.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 32),
+                  child: Center(
+                    child: Text(l10n.ownerFinancialReportNoConfirmedPayments),
+                  ),
+                ),
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.only(top: 40),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_error != null)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        Text(_error!),
+                        const SizedBox(height: 8),
+                        OutlinedButton(
+                          onPressed: _load,
+                          child: Text(l10n.commonRetry),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else if (widget.reportType ==
+                  MerchantFinancialReportType.paidAmount)
+                ...payments.map(
+                  (request) => Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      title: Text(
+                        '#${request.id} - ${formatIqd(request.paidAmount > 0 ? request.paidAmount : request.requestedAmount)}',
                       ),
-                    ],
-                  ),
-                ),
-              )
-            else if (widget.reportType == MerchantFinancialReportType.paidAmount)
-              ...payments.map(
-                (request) => Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    title: Text(
-                      '#${request.id} - ${formatIqd(request.paidAmount > 0 ? request.paidAmount : request.requestedAmount)}',
-                    ),
-                    subtitle: Text(
-                      '${l10n.commonMethod}: ${request.paymentMethod ?? '-'}\n'
-                      '${l10n.commonLinkedInvoices}: ${request.linkedInvoiceCount}',
+                      subtitle: Text(
+                        '${l10n.commonMethod}: ${request.paymentMethod ?? '-'}\n'
+                        '${l10n.commonLinkedInvoices}: ${request.linkedInvoiceCount}',
+                      ),
                     ),
                   ),
-                ),
-              )
-            else if (_invoiceRows.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 32),
-                child: Center(
-                  child: Text(l10n.ownerFinancialReportNoDataForPeriod),
-                ),
-              )
-            else
-              ..._invoiceRows.map((invoice) {
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    title: Text('${invoice.invoiceNumber} - #${invoice.orderId}'),
-                    subtitle: Text(
-                      '${l10n.commonMetric}: ${formatIqd(_metricValue(invoice))}\n'
-                      'Service fee: ${formatIqd(invoice.serviceFeeAmount)}\n'
-                      'Commission: ${formatIqd(invoice.commissionAmount)}\n'
-                      'Delivery fee: ${formatIqd(invoice.appDeliveryFeeAmount + invoice.storeDeliveryFeeAmount)}\n'
-                      'Store net received: ${formatIqd(invoice.effectiveStoreNetReceivedAmount)}\n'
-                      'App due from delivery: ${formatIqd(invoice.effectiveAppDueFromDelivery)}\n'
-                      'Difference: ${formatIqd(invoice.differenceAmount)}\n'
-                      '${l10n.commonRemaining}: ${formatIqd(invoice.outstandingAmount)}',
-                    ),
-                    trailing: Text(
-                      invoice.issuedAt == null
-                          ? '-'
-                          : DateFormat('yyyy-MM-dd').format(
-                              DateTime.tryParse(invoice.issuedAt!)?.toLocal() ??
-                                  DateTime.now(),
-                            ),
-                    ),
+                )
+              else if (_invoiceRows.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 32),
+                  child: Center(
+                    child: Text(l10n.ownerFinancialReportNoDataForPeriod),
                   ),
-                );
-              }),
-            const SizedBox(height: 90),
-          ],
+                )
+              else
+                ..._invoiceRows.map((invoice) {
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      title: Text(
+                        '${invoice.invoiceNumber} - #${invoice.orderId}',
+                      ),
+                      subtitle: Text(
+                        '${l10n.commonMetric}: ${formatIqd(_metricValue(invoice))}\n'
+                        'Service fee: ${formatIqd(invoice.serviceFeeAmount)}\n'
+                        'Commission: ${formatIqd(invoice.commissionAmount)}\n'
+                        'Delivery fee: ${formatIqd(invoice.appDeliveryFeeAmount + invoice.storeDeliveryFeeAmount)}\n'
+                        'Store net received: ${formatIqd(invoice.effectiveStoreNetReceivedAmount)}\n'
+                        'App due from delivery: ${formatIqd(invoice.effectiveAppDueFromDelivery)}\n'
+                        'Difference: ${formatIqd(invoice.differenceAmount)}\n'
+                        '${l10n.commonRemaining}: ${formatIqd(invoice.outstandingAmount)}',
+                      ),
+                      trailing: Text(
+                        invoice.issuedAt == null
+                            ? '-'
+                            : DateFormat('yyyy-MM-dd').format(
+                                DateTime.tryParse(
+                                      invoice.issuedAt!,
+                                    )?.toLocal() ??
+                                    DateTime.now(),
+                              ),
+                      ),
+                    ),
+                  );
+                }),
+              const SizedBox(height: 90),
+            ],
+          ),
         ),
-      )),
+      ),
     );
   }
 }

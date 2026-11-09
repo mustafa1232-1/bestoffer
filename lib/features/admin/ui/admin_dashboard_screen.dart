@@ -44,6 +44,7 @@ import 'admin_merchant_approvals_screen.dart';
 import 'admin_merchant_state_management_screen.dart';
 import 'admin_notification_center_screen.dart';
 import 'admin_notifications_operations_screen.dart';
+import 'admin_marketing_notifications_screen.dart';
 import 'admin_orders_overview_screen.dart';
 import 'admin_mimo_dashboard_screen.dart';
 import 'admin_permissions_matrix_screen.dart';
@@ -432,9 +433,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   }
 
   Future<void> _openPage(Widget page) async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => page));
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   Future<void> _openOrders(String status, {String? title}) async {
@@ -494,9 +494,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     final canManagePermissions = canPermission('employees.permissions.manage');
     final useDesktop = DesktopDashboardFrame.shouldUse(context);
     final allTimeFinancial = _allTimeFinancial(state);
-    final isArabic = Localizations.localeOf(
-      context,
-    ).languageCode.toLowerCase().startsWith('ar');
+    final isArabic = Localizations.localeOf(context).languageCode
+        .toLowerCase()
+        .startsWith('ar');
     String navText({required String ar, required String en}) =>
         isArabic ? ar : en;
     final groupHome = l10n.adminDashboardGroupDashboard;
@@ -537,14 +537,12 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     ref.listen<AdminState>(adminControllerProvider, (previous, next) {
       if (!mounted) return;
       if (next.error != null && next.error != previous?.error) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(next.error!)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(next.error!)));
       }
       if (next.success != null && next.success != previous?.success) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(next.success!)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(next.success!)));
       }
     });
 
@@ -560,6 +558,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         en: 'Search admin navigation',
       ),
       items: [
+        if (auth.isAdmin)
+          AppUserDrawerItem(
+            icon: Icons.campaign_rounded,
+            label: navText(ar: 'إرسال الإشعارات', en: 'Send notifications'),
+            subtitle: navText(
+              ar: 'إرسال فوري أو مجدول وفتح صفحة محددة للمستخدم',
+              en: 'Send now or schedule with an exact in-app destination',
+            ),
+            group: groupHome,
+            onTap: (_) => _openPage(const AdminMarketingNotificationsScreen()),
+          ),
         // أمان الحساب متاح لكل موظف/أدمن لتغيير رمزه الشخصي (PIN) دون صلاحية خاصة.
         AppUserDrawerItem(
           icon: Icons.lock_reset_rounded,
@@ -1804,17 +1813,15 @@ class _HeroPanel extends StatelessWidget {
         children: [
           Text(
             title,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
           Text(
             subtitle,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: 0.82),
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.82),
               height: 1.4,
             ),
           ),
@@ -1869,9 +1876,8 @@ class _HeroChip extends StatelessWidget {
                   Text(
                     value,
                     style: TextStyle(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.76),
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.76),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1908,9 +1914,8 @@ class _SectionHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 4),
               Text(
@@ -2002,19 +2007,16 @@ class _ActionMetricCard extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
               Text(
                 hint,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  height: 1.3,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant, height: 1.3),
               ),
             ],
           ),
@@ -2125,9 +2127,8 @@ class _ApprovalCard extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
               Text(
@@ -2168,9 +2169,8 @@ class _PeriodMetricCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        color: Theme.of(
-          context,
-        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.38),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest
+            .withValues(alpha: 0.38),
         border: Border.all(color: color.withValues(alpha: 0.20)),
       ),
       child: Column(
@@ -2193,9 +2193,8 @@ class _PeriodMetricCard extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
             ],
@@ -2205,10 +2204,8 @@ class _PeriodMetricCard extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w900,
-              color: color,
-            ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w900, color: color),
           ),
           const SizedBox(height: 4),
           Text(
@@ -2247,9 +2244,8 @@ class _ShortcutTile extends StatelessWidget {
         leading: CircleAvatar(child: Icon(icon)),
         title: Text(
           title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w800),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 8),

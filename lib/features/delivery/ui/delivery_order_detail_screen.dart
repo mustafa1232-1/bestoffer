@@ -12,6 +12,7 @@ import '../../../core/network/api_error_mapper.dart';
 import '../../../core/utils/currency.dart';
 import '../../../core/utils/order_status.dart';
 import '../../orders/models/order_model.dart';
+import '../../payments/payment_labels.dart';
 import '../../orders/ui/order_chat_screen.dart';
 import '../../tracking/ui/delivery_live_tracking_screen.dart';
 import '../../../core/navigation/waze_navigation.dart';
@@ -19,6 +20,8 @@ import '../state/delivery_controller.dart';
 import 'delivery_reconciliation_sheets.dart';
 import '../../orders/ui/widgets/order_item_widgets.dart';
 import '../../orders/ui/widgets/order_revision_widgets.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class DeliveryOrderDetailScreen extends ConsumerStatefulWidget {
   const DeliveryOrderDetailScreen({
@@ -243,6 +246,18 @@ class _DeliveryOrderDetailScreenState
           await controller.arrivedOrder(widget.orderId);
           break;
         case 'delivered':
+          final paidInApp = isPrepaidPaymentMethod(
+            _invoice['paymentMethod']?.toString(),
+            prepaidFlag: _invoice['prepaid'] == true,
+          );
+          if (paidInApp) {
+            if (!await confirmPrepaidDelivery(context)) break;
+            await controller.deliveredOrder(
+              widget.orderId,
+              customerReceivedActual: 0,
+            );
+            break;
+          }
           final delivery = await showCourierDeliveryCashSheet(
             context,
             invoiceTotal: _money(_invoice['totalAmount']),
@@ -471,7 +486,12 @@ class _DeliveryOrderDetailScreenState
     final paymentMethod =
         _string(_invoice['paymentMethodOther']) ??
         _string(_invoice['paymentMethod']);
-    final isCashPayment = (paymentMethod ?? '').toLowerCase().contains('cash');
+    final isPrepaid = isPrepaidPaymentMethod(
+      paymentMethod,
+      prepaidFlag: _invoice['prepaid'] == true,
+    );
+    final isCashPayment =
+        !isPrepaid && (paymentMethod ?? '').toLowerCase().contains('cash');
     final customerAddressQuery = [
       order?.customerCity,
       order?.customerBlock,
@@ -679,9 +699,11 @@ class _DeliveryOrderDetailScreenState
                             ),
                           _InfoRow(
                             label: context.lt(ar: 'الدفع', en: 'Payment'),
-                            value:
-                                paymentMethod ??
-                                context.lt(ar: 'غير محدد', en: 'Not set'),
+                            value: paymentMethod == null
+                                ? context.lt(ar: 'غير محدد', en: 'Not set')
+                                : isPrepaid
+                                ? '${paymentMethodLabel(paymentMethod)} — لا تستلم مبلغ'
+                                : paymentMethodLabel(paymentMethod),
                           ),
                         ],
                       ),
@@ -725,7 +747,8 @@ class _DeliveryOrderDetailScreenState
                                   height: 52,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.08),
+                                    color: context.maslakiTokens.cardPrimary
+                                        .withValues(alpha: 0.08),
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
                                       color: Colors.white.withValues(

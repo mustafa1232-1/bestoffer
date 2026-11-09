@@ -1,7 +1,7 @@
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'system_ui_styles.dart';
 import 'theme_preset.dart';
@@ -48,76 +48,148 @@ class MaslakiThemeTokens extends ThemeExtension<MaslakiThemeTokens> {
     required this.glowSecondary,
   });
 
+  /// Light base palette: warm neutral grouped background, white cards,
+  /// a calm emerald accent and muted gold used only for highlights.
   const MaslakiThemeTokens.darkPremium()
     : this(
-        backgroundPrimary: const Color(0xFFFBFAF6),
-        backgroundSecondary: const Color(0xFFF3F0E8),
-        backgroundTertiary: const Color(0xFFE7EEE5),
+        backgroundPrimary: const Color(0xFFF5F4F0),
+        backgroundSecondary: const Color(0xFFEFEDE7),
+        backgroundTertiary: const Color(0xFFE9E7E0),
         surfacePrimary: const Color(0xFFFFFFFF),
-        surfaceSecondary: const Color(0xFFF8F4EC),
+        surfaceSecondary: const Color(0xFFF3F2EE),
         cardPrimary: const Color(0xFFFFFFFF),
-        cardElevated: const Color(0xFFFCF8F0),
-        primaryAccent: const Color(0xFF2F5D46),
-        secondaryAccent: const Color(0xFFB88A2D),
-        textPrimary: const Color(0xFF071827),
-        textSecondary: const Color(0xFF2F4052),
-        textMuted: const Color(0xFF647181),
-        borderSubtle: const Color(0x5C9F8A56),
-        success: const Color(0xFF2F7D4E),
-        warning: const Color(0xFFB97817),
+        cardElevated: const Color(0xFFFAF9F6),
+        primaryAccent: const Color(0xFF2E6A51),
+        secondaryAccent: const Color(0xFF9A7434),
+        textPrimary: const Color(0xFF121815),
+        textSecondary: const Color(0xFF3F4A45),
+        textMuted: const Color(0xFF66706B),
+        borderSubtle: const Color(0xFFE2E0D9),
+        success: const Color(0xFF2E7D4F),
+        warning: const Color(0xFFA86A12),
         danger: const Color(0xFFB42318),
-        glowPrimary: const Color(0x332F5D46),
-        glowSecondary: const Color(0x2EB88A2D),
+        glowPrimary: const Color(0x1F2E6A51),
+        glowSecondary: const Color(0x1F9A7434),
       );
 
-  /// «مسلكي الأصلي» — نيلي/كحلي + كريمي + ذهبي (الاتجاه الرسمي، = darkPremium).
+  /// «مسلكي الأصلي» — الاتجاه الرسمي (= darkPremium، الاسم للتوافق فقط).
   const MaslakiThemeTokens.maslakiOriginal() : this.darkPremium();
 
-  /// «شفق مسلكي» — أزرق ليلي + تركوازي + بنفسجي مضيء، حديث دون التضحية بالوضوح.
+  /// «شفق مسلكي» — أخضر مائل للأزرق مع ذهبي أهدأ.
   const MaslakiThemeTokens.maslakiTwilight()
     : this(
-        backgroundPrimary: const Color(0xFFFBFCF8),
-        backgroundSecondary: const Color(0xFFF0F5EC),
-        backgroundTertiary: const Color(0xFFEEF3F4),
+        backgroundPrimary: const Color(0xFFF3F5F4),
+        backgroundSecondary: const Color(0xFFECEFEE),
+        backgroundTertiary: const Color(0xFFE6EAE9),
         surfacePrimary: const Color(0xFFFFFFFF),
-        surfaceSecondary: const Color(0xFFF6FAF3),
+        surfaceSecondary: const Color(0xFFF1F4F3),
         cardPrimary: const Color(0xFFFFFFFF),
-        cardElevated: const Color(0xFFFAFCF7),
-        primaryAccent: const Color(0xFF365F4B),
-        secondaryAccent: const Color(0xFF94723A),
-        textPrimary: const Color(0xFF071827),
-        textSecondary: const Color(0xFF2F4052),
-        textMuted: const Color(0xFF647181),
-        borderSubtle: const Color(0x5A365F4B),
-        success: const Color(0xFF2F7D4E),
-        warning: const Color(0xFFB7822C),
+        cardElevated: const Color(0xFFF8FAF9),
+        primaryAccent: const Color(0xFF2B6463),
+        secondaryAccent: const Color(0xFF8A6D3B),
+        textPrimary: const Color(0xFF111817),
+        textSecondary: const Color(0xFF3C4948),
+        textMuted: const Color(0xFF636F6E),
+        borderSubtle: const Color(0xFFDDE2E1),
+        success: const Color(0xFF2E7D4F),
+        warning: const Color(0xFFA86A12),
         danger: const Color(0xFFB42318),
-        glowPrimary: const Color(0x30365F4B),
-        glowSecondary: const Color(0x2694723A),
+        glowPrimary: const Color(0x1F2B6463),
+        glowSecondary: const Color(0x1F8A6D3B),
       );
 
-  /// «مسلكي المرجاني» — فحمي داكن + مرجاني + فيروزي + عاجي، جريء ومختلف.
+  /// «مسلكي المرجاني» — عاجي دافئ مع لمسة مرجانية.
   const MaslakiThemeTokens.maslakiCoral()
     : this(
-        backgroundPrimary: const Color(0xFFFFFAF2),
-        backgroundSecondary: const Color(0xFFF8EFE0),
-        backgroundTertiary: const Color(0xFFE9F0E7),
-        surfacePrimary: const Color(0xFFFFFCF7),
-        surfaceSecondary: const Color(0xFFFFF7EC),
+        backgroundPrimary: const Color(0xFFF7F3EE),
+        backgroundSecondary: const Color(0xFFF1EBE4),
+        backgroundTertiary: const Color(0xFFEBE4DC),
+        surfacePrimary: const Color(0xFFFFFFFF),
+        surfaceSecondary: const Color(0xFFF6F1EC),
         cardPrimary: const Color(0xFFFFFFFF),
-        cardElevated: const Color(0xFFFFF8EE),
-        primaryAccent: const Color(0xFF2C5A43),
-        secondaryAccent: const Color(0xFFC19A4A),
-        textPrimary: const Color(0xFF071827),
-        textSecondary: const Color(0xFF334252),
-        textMuted: const Color(0xFF6C7280),
-        borderSubtle: const Color(0x5CC19A4A),
-        success: const Color(0xFF2F7D4E),
-        warning: const Color(0xFFB97817),
+        cardElevated: const Color(0xFFFCF9F6),
+        primaryAccent: const Color(0xFF34604E),
+        secondaryAccent: const Color(0xFFB0573F),
+        textPrimary: const Color(0xFF17130F),
+        textSecondary: const Color(0xFF4A423B),
+        textMuted: const Color(0xFF6F6760),
+        borderSubtle: const Color(0xFFE6DED5),
+        success: const Color(0xFF2E7D4F),
+        warning: const Color(0xFFA86A12),
         danger: const Color(0xFFB42318),
-        glowPrimary: const Color(0x302C5A43),
-        glowSecondary: const Color(0x2EC19A4A),
+        glowPrimary: const Color(0x1F2E6A51),
+        glowSecondary: const Color(0x1FB0573F),
       );
+
+  /// Dark base palette: near-black background, layered grey surfaces and a
+  /// lighter emerald/gold so text and accents keep WCAG AA contrast.
+  const MaslakiThemeTokens.night()
+    : this(
+        backgroundPrimary: const Color(0xFF0B0D0C),
+        backgroundSecondary: const Color(0xFF111413),
+        backgroundTertiary: const Color(0xFF151917),
+        surfacePrimary: const Color(0xFF171B19),
+        surfaceSecondary: const Color(0xFF1F2421),
+        cardPrimary: const Color(0xFF171B19),
+        cardElevated: const Color(0xFF1F2421),
+        primaryAccent: const Color(0xFF6CBF97),
+        secondaryAccent: const Color(0xFFD4B06A),
+        textPrimary: const Color(0xFFF1F3F2),
+        textSecondary: const Color(0xFFC3CAC6),
+        textMuted: const Color(0xFF959E9A),
+        borderSubtle: const Color(0xFF2B312E),
+        success: const Color(0xFF5CC08A),
+        warning: const Color(0xFFE0A84A),
+        danger: const Color(0xFFF07167),
+        glowPrimary: const Color(0x266CBF97),
+        glowSecondary: const Color(0x26D4B06A),
+      );
+
+  const MaslakiThemeTokens.nightTwilight()
+    : this(
+        backgroundPrimary: const Color(0xFF0A0D0D),
+        backgroundSecondary: const Color(0xFF101414),
+        backgroundTertiary: const Color(0xFF141919),
+        surfacePrimary: const Color(0xFF161B1B),
+        surfaceSecondary: const Color(0xFF1E2424),
+        cardPrimary: const Color(0xFF161B1B),
+        cardElevated: const Color(0xFF1E2424),
+        primaryAccent: const Color(0xFF6BBDBB),
+        secondaryAccent: const Color(0xFFCDB07A),
+        textPrimary: const Color(0xFFF0F3F3),
+        textSecondary: const Color(0xFFC1CACA),
+        textMuted: const Color(0xFF939E9D),
+        borderSubtle: const Color(0xFF2A3131),
+        success: const Color(0xFF5CC08A),
+        warning: const Color(0xFFE0A84A),
+        danger: const Color(0xFFF07167),
+        glowPrimary: const Color(0x266BBDBB),
+        glowSecondary: const Color(0x26CDB07A),
+      );
+
+  const MaslakiThemeTokens.nightCoral()
+    : this(
+        backgroundPrimary: const Color(0xFF0D0B0A),
+        backgroundSecondary: const Color(0xFF141110),
+        backgroundTertiary: const Color(0xFF191514),
+        surfacePrimary: const Color(0xFF1B1716),
+        surfaceSecondary: const Color(0xFF241F1D),
+        cardPrimary: const Color(0xFF1B1716),
+        cardElevated: const Color(0xFF241F1D),
+        primaryAccent: const Color(0xFF79BD9C),
+        secondaryAccent: const Color(0xFFE8927C),
+        textPrimary: const Color(0xFFF4F1EF),
+        textSecondary: const Color(0xFFCBC3BE),
+        textMuted: const Color(0xFF9F9792),
+        borderSubtle: const Color(0xFF332C29),
+        success: const Color(0xFF5CC08A),
+        warning: const Color(0xFFE0A84A),
+        danger: const Color(0xFFF07167),
+        glowPrimary: const Color(0x266CBF97),
+        glowSecondary: const Color(0x26E8927C),
+      );
+
+  bool get isDark => backgroundPrimary.computeLuminance() < 0.2;
 
   @override
   MaslakiThemeTokens copyWith({
@@ -232,8 +304,8 @@ class MaslakiTypographyTokens extends ThemeExtension<MaslakiTypographyTokens> {
 
   const MaslakiTypographyTokens.luxury()
     : this(
-        displayFamily: 'Cairo',
-        bodyFamily: 'Tajawal',
+        displayFamily: 'TajawalLocal',
+        bodyFamily: 'TajawalLocal',
         displayLarge: 34,
         pageTitle: 26,
         sectionTitle: 20,
@@ -473,20 +545,35 @@ class AppVisualTheme extends ThemeExtension<AppVisualTheme> {
 
   const AppVisualTheme.premium()
     : this(
-        bgStart: const Color(0xFFF8F5EF),
-        bgMiddle: const Color(0xFFF2EDE4),
-        bgEnd: const Color(0xFFE9EFE7),
-        glassBase: const Color(0xFFFFFCF7),
+        bgStart: const Color(0xFFF5F4F0),
+        bgMiddle: const Color(0xFFF5F4F0),
+        bgEnd: const Color(0xFFF5F4F0),
+        glassBase: const Color(0xFFFFFFFF),
         glassStrong: const Color(0xFFFFFFFF),
-        heroTop: const Color(0xFFF7F0E4),
-        heroBottom: const Color(0xFFE3EBDD),
-        accentBlue: const Color(0xFF17324A),
-        accentViolet: const Color(0xFFCAD8CB),
-        accentCyan: const Color(0xFF2F5D46),
-        accentGold: const Color(0xFFB88A2D),
+        heroTop: const Color(0xFF2E6A51),
+        heroBottom: const Color(0xFF1D4A38),
+        accentBlue: const Color(0xFF2F4A63),
+        accentViolet: const Color(0xFFDCE6DF),
+        accentCyan: const Color(0xFF2E6A51),
+        accentGold: const Color(0xFF9A7434),
       );
 
   const AppVisualTheme.premiumLight() : this.premium();
+
+  const AppVisualTheme.night()
+    : this(
+        bgStart: const Color(0xFF0B0D0C),
+        bgMiddle: const Color(0xFF0B0D0C),
+        bgEnd: const Color(0xFF0B0D0C),
+        glassBase: const Color(0xFF171B19),
+        glassStrong: const Color(0xFF1F2421),
+        heroTop: const Color(0xFF1D3F31),
+        heroBottom: const Color(0xFF122A20),
+        accentBlue: const Color(0xFF8FB3D9),
+        accentViolet: const Color(0xFF26302B),
+        accentCyan: const Color(0xFF6CBF97),
+        accentGold: const Color(0xFFD4B06A),
+      );
 
   @override
   AppVisualTheme copyWith({
@@ -562,61 +649,95 @@ extension AppVisualThemeContextX on BuildContext {
 
 class AppTheme {
   static const MaslakiThemeTokens _tokens = MaslakiThemeTokens.darkPremium();
-  static const AppVisualTheme _visual = AppVisualTheme.premium();
   static const MaslakiTypographyTokens _type = MaslakiTypographyTokens.luxury();
   static const MaslakiMotionTokens _motion = MaslakiMotionTokens.luxury();
   static const MaslakiShellTokens _shell = MaslakiShellTokens.luxury();
 
-  /// يختار لوحة الألوان حسب الثيم الرسمي (المرحلة 9).
-  static MaslakiThemeTokens tokensForTheme(MaslakiTheme theme) {
+  /// Bundled Tajawal (assets/fonts). Shipping the font avoids the runtime
+  /// google_fonts download, so first launch renders final text immediately
+  /// and every Arabic glyph is available offline.
+  static const String fontFamily = 'TajawalLocal';
+
+  /// يختار لوحة الألوان حسب الثيم الرسمي والوضع (فاتح/داكن).
+  static MaslakiThemeTokens tokensForTheme(
+    MaslakiTheme theme, {
+    Brightness brightness = Brightness.light,
+  }) {
+    final dark = brightness == Brightness.dark;
     switch (theme) {
       case MaslakiTheme.twilight:
-        return const MaslakiThemeTokens.maslakiTwilight();
+        return dark
+            ? const MaslakiThemeTokens.nightTwilight()
+            : const MaslakiThemeTokens.maslakiTwilight();
       case MaslakiTheme.coral:
-        return const MaslakiThemeTokens.maslakiCoral();
+        return dark
+            ? const MaslakiThemeTokens.nightCoral()
+            : const MaslakiThemeTokens.maslakiCoral();
       case MaslakiTheme.original:
-        return const MaslakiThemeTokens.maslakiOriginal();
+        return dark
+            ? const MaslakiThemeTokens.night()
+            : const MaslakiThemeTokens.maslakiOriginal();
     }
   }
 
-  /// يبني ThemeData لأحد الثيمات الثلاثة.
-  static ThemeData themed(MaslakiTheme theme) {
-    return dark(tokens: tokensForTheme(theme));
+  /// يبني ThemeData لأحد الثيمات الثلاثة بالوضع المطلوب.
+  static ThemeData themed(
+    MaslakiTheme theme, {
+    Brightness brightness = Brightness.light,
+  }) {
+    return build(tokensForTheme(theme, brightness: brightness));
   }
 
   static ThemeData light({
     AppThemePreset preset = AppThemePreset.midnightBlue,
     MaslakiThemeTokens? tokens,
   }) {
-    return dark(preset: preset, tokens: tokens);
+    return build(tokens ?? _tokens);
   }
 
   static ThemeData dark({
     AppThemePreset preset = AppThemePreset.midnightBlue,
     MaslakiThemeTokens? tokens,
   }) {
-    final MaslakiThemeTokens t = tokens ?? _tokens;
+    return build(tokens ?? const MaslakiThemeTokens.night());
+  }
+
+  static ThemeData build(MaslakiThemeTokens t) {
+    final isDark = t.isDark;
+    final brightness = isDark ? Brightness.dark : Brightness.light;
+    final visual = isDark
+        ? const AppVisualTheme.night()
+        : const AppVisualTheme.premium();
+    final onAccent = isDark ? const Color(0xFF0B1F16) : Colors.white;
     final scheme = ColorScheme(
-      brightness: Brightness.light,
+      brightness: brightness,
       primary: t.primaryAccent,
-      onPrimary: Colors.white,
+      onPrimary: onAccent,
       secondary: t.secondaryAccent,
-      onSecondary: const Color(0xFF071827),
+      onSecondary: isDark ? const Color(0xFF1F1606) : Colors.white,
       tertiary: t.success,
-      onTertiary: Colors.white,
+      onTertiary: onAccent,
       error: t.danger,
-      onError: Colors.white,
+      onError: isDark ? const Color(0xFF2A0705) : Colors.white,
       surface: t.surfacePrimary,
       onSurface: t.textPrimary,
-      primaryContainer: t.surfaceSecondary,
+      onSurfaceVariant: t.textSecondary,
+      surfaceContainerLowest: t.backgroundPrimary,
+      surfaceContainerLow: t.backgroundSecondary,
+      surfaceContainer: t.surfaceSecondary,
+      surfaceContainerHigh: t.cardElevated,
+      surfaceContainerHighest: t.surfaceSecondary,
+      primaryContainer: t.primaryAccent.withValues(alpha: isDark ? 0.22 : 0.12),
       onPrimaryContainer: t.textPrimary,
-      secondaryContainer: t.cardElevated,
+      secondaryContainer: t.secondaryAccent.withValues(
+        alpha: isDark ? 0.22 : 0.14,
+      ),
       onSecondaryContainer: t.textPrimary,
       tertiaryContainer: t.backgroundSecondary,
       onTertiaryContainer: t.textPrimary,
       outline: t.borderSubtle,
-      outlineVariant: t.borderSubtle.withValues(alpha: 0.72),
-      shadow: const Color(0x330D1B2A),
+      outlineVariant: t.borderSubtle.withValues(alpha: 0.7),
+      shadow: Colors.black,
       scrim: Colors.black,
       inverseSurface: t.textPrimary,
       onInverseSurface: t.surfacePrimary,
@@ -626,14 +747,16 @@ class AppTheme {
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      brightness: Brightness.light,
-      extensions: <ThemeExtension<dynamic>>[t, _visual, _type, _motion, _shell],
+      brightness: brightness,
+      fontFamily: fontFamily,
+      extensions: <ThemeExtension<dynamic>>[t, visual, _type, _motion, _shell],
     );
 
-    final textTheme = _buildHybridTextTheme(base.textTheme, t);
+    final textTheme = _buildTextTheme(base.textTheme, t);
 
     return base.copyWith(
       textTheme: textTheme,
+      // Pages sit on the flat AppBackdrop colour painted under the navigator.
       scaffoldBackgroundColor: Colors.transparent,
       // Legacy DropdownButton routes use canvasColor as their menu surface.
       // Keep it opaque so menu options never blend into the form underneath.
@@ -642,21 +765,24 @@ class AppTheme {
       appBarTheme: AppBarTheme(
         // Color-free overlay: the M3 AppBar default sets a transparent
         // statusBarColor, which routes to deprecated Window APIs.
-        systemOverlayStyle: MaslakiSystemUiStyles.lightIcons,
+        systemOverlayStyle: isDark
+            ? MaslakiSystemUiStyles.lightIcons
+            : MaslakiSystemUiStyles.darkIcons,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
+        toolbarHeight: 58,
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         foregroundColor: t.textPrimary,
-        titleTextStyle: textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.w800,
-          color: t.textPrimary,
-        ),
-        iconTheme: IconThemeData(color: t.secondaryAccent),
+        titleTextStyle: textTheme.titleLarge?.copyWith(color: t.textPrimary),
+        iconTheme: IconThemeData(color: t.primaryAccent, size: 24),
+        actionsIconTheme: IconThemeData(color: t.primaryAccent, size: 24),
       ),
+      iconTheme: IconThemeData(color: t.textSecondary, size: 24),
       drawerTheme: DrawerThemeData(
-        backgroundColor: t.surfacePrimary.withValues(alpha: 0.98),
+        backgroundColor: t.surfacePrimary,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.horizontal(
             right: Radius.circular(_shell.screenRadius),
@@ -664,408 +790,384 @@ class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: t.cardPrimary.withValues(alpha: 0.98),
+        color: t.cardPrimary,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.black.withValues(alpha: isDark ? 0.4 : 0.06),
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(_shell.cardRadius),
-          side: BorderSide(color: t.borderSubtle.withValues(alpha: 0.90)),
+          side: BorderSide(
+            color: isDark ? t.borderSubtle : Colors.transparent,
+            width: 0.6,
+          ),
         ),
       ),
-      dividerColor: t.borderSubtle.withValues(alpha: 0.66),
+      dividerColor: t.borderSubtle,
+      dividerTheme: DividerThemeData(
+        color: t.borderSubtle,
+        thickness: 0.6,
+        space: 1,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: t.surfacePrimary,
+        fillColor: t.surfaceSecondary,
         errorMaxLines: 3,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 16,
+          horizontal: 16,
+          vertical: 15,
         ),
         errorStyle: textTheme.bodySmall?.copyWith(
           color: t.danger,
           fontWeight: FontWeight.w700,
         ),
-        border: _outlineBorder(t, _shell.fieldRadius),
-        enabledBorder: _outlineBorder(t, _shell.fieldRadius),
-        disabledBorder: _outlineBorder(t, _shell.fieldRadius),
+        border: _fieldBorder(_shell.fieldRadius),
+        enabledBorder: _fieldBorder(_shell.fieldRadius),
+        disabledBorder: _fieldBorder(_shell.fieldRadius),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(_shell.fieldRadius),
           borderSide: BorderSide(color: t.primaryAccent, width: 1.6),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(_shell.fieldRadius),
-          borderSide: BorderSide(color: t.danger, width: 1.1),
+          borderSide: BorderSide(color: t.danger, width: 1.2),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(_shell.fieldRadius),
-          borderSide: BorderSide(color: t.danger, width: 1.3),
+          borderSide: BorderSide(color: t.danger, width: 1.4),
         ),
-        labelStyle: textTheme.bodyMedium?.copyWith(
-          color: t.textSecondary,
-          fontWeight: FontWeight.w800,
-        ),
+        labelStyle: textTheme.bodyMedium?.copyWith(color: t.textSecondary),
         floatingLabelStyle: textTheme.bodyMedium?.copyWith(
           color: t.primaryAccent,
-          fontWeight: FontWeight.w900,
-        ),
-        hintStyle: textTheme.bodyMedium?.copyWith(
-          color: t.textMuted,
-          fontWeight: FontWeight.w600,
-        ),
-        prefixIconColor: t.primaryAccent,
-        suffixIconColor: t.secondaryAccent,
-      ),
-      dropdownMenuTheme: DropdownMenuThemeData(
-        textStyle: textTheme.bodyLarge?.copyWith(
-          color: t.textPrimary,
           fontWeight: FontWeight.w700,
         ),
-        menuStyle: MenuStyle(
-          backgroundColor: WidgetStatePropertyAll(t.surfacePrimary),
-          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-          shadowColor: WidgetStatePropertyAll(
-            t.textPrimary.withValues(alpha: 0.22),
-          ),
-          elevation: const WidgetStatePropertyAll(10),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(vertical: 8),
-          ),
-          side: WidgetStatePropertyAll(
-            BorderSide(color: t.borderSubtle.withValues(alpha: 0.95)),
-          ),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(_shell.fieldRadius),
-            ),
+        hintStyle: textTheme.bodyMedium?.copyWith(color: t.textMuted),
+        prefixIconColor: t.textMuted,
+        suffixIconColor: t.textMuted,
+      ),
+      searchBarTheme: SearchBarThemeData(
+        elevation: const WidgetStatePropertyAll(0),
+        backgroundColor: WidgetStatePropertyAll(t.surfaceSecondary),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        textStyle: WidgetStatePropertyAll(
+          textTheme.bodyLarge?.copyWith(color: t.textPrimary),
+        ),
+        hintStyle: WidgetStatePropertyAll(
+          textTheme.bodyMedium?.copyWith(color: t.textMuted),
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsetsDirectional.symmetric(horizontal: 16),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_shell.fieldRadius),
+            side: BorderSide(color: t.borderSubtle),
           ),
         ),
       ),
-      menuTheme: MenuThemeData(
-        style: MenuStyle(
-          backgroundColor: WidgetStatePropertyAll(t.surfacePrimary),
-          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-          shadowColor: WidgetStatePropertyAll(
-            t.textPrimary.withValues(alpha: 0.22),
-          ),
-          elevation: const WidgetStatePropertyAll(10),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(vertical: 8),
-          ),
-          side: WidgetStatePropertyAll(
-            BorderSide(color: t.borderSubtle.withValues(alpha: 0.95)),
-          ),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(_shell.fieldRadius),
-            ),
-          ),
-        ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        textStyle: textTheme.bodyLarge?.copyWith(color: t.textPrimary),
+        menuStyle: _menuStyle(t),
       ),
+      menuTheme: MenuThemeData(style: _menuStyle(t)),
       popupMenuTheme: PopupMenuThemeData(
         color: t.surfacePrimary,
         surfaceTintColor: Colors.transparent,
-        shadowColor: t.textPrimary.withValues(alpha: 0.22),
-        elevation: 10,
+        shadowColor: Colors.black.withValues(alpha: 0.2),
+        elevation: 8,
         position: PopupMenuPosition.under,
-        menuPadding: const EdgeInsets.symmetric(vertical: 8),
+        menuPadding: const EdgeInsets.symmetric(vertical: 6),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_shell.fieldRadius),
-          side: BorderSide(color: t.borderSubtle.withValues(alpha: 0.95)),
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: t.borderSubtle),
         ),
-        textStyle: textTheme.bodyLarge?.copyWith(
-          color: t.textPrimary,
-          fontWeight: FontWeight.w700,
-        ),
+        textStyle: textTheme.bodyLarge?.copyWith(color: t.textPrimary),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           return textTheme.bodyLarge?.copyWith(
             color: states.contains(WidgetState.disabled)
                 ? t.textMuted
                 : t.textPrimary,
-            fontWeight: FontWeight.w700,
           );
         }),
         iconColor: t.primaryAccent,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          minimumSize: const Size(0, 54),
+          minimumSize: const Size(0, 52),
           elevation: 0,
           backgroundColor: t.primaryAccent,
-          foregroundColor: Colors.white,
+          foregroundColor: onAccent,
+          disabledBackgroundColor: t.surfaceSecondary,
+          disabledForegroundColor: t.textMuted,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(_shell.fieldRadius),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          textStyle: textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w900,
-            fontFamily: GoogleFonts.tajawal().fontFamily,
+          textStyle: textTheme.labelLarge?.copyWith(fontSize: 16),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 52),
+          backgroundColor: t.primaryAccent,
+          foregroundColor: onAccent,
+          disabledBackgroundColor: t.surfaceSecondary,
+          disabledForegroundColor: t.textMuted,
+          textStyle: textTheme.labelLarge?.copyWith(fontSize: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_shell.fieldRadius),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 50),
+          minimumSize: const Size(0, 48),
           foregroundColor: t.textPrimary,
-          side: BorderSide(color: t.borderSubtle.withValues(alpha: 0.95)),
+          side: BorderSide(color: t.borderSubtle, width: 1.2),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(_shell.fieldRadius),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          textStyle: textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          textStyle: textTheme.labelLarge,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: t.secondaryAccent,
-          textStyle: textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          foregroundColor: t.primaryAccent,
+          minimumSize: const Size(44, 44),
+          textStyle: textTheme.labelLarge,
         ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: t.primaryAccent,
-        foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_shell.fieldRadius),
-        ),
+        foregroundColor: onAccent,
+        elevation: 2,
+        highlightElevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        extendedTextStyle: textTheme.labelLarge?.copyWith(fontSize: 15),
       ),
       tabBarTheme: TabBarThemeData(
         labelColor: t.primaryAccent,
         unselectedLabelColor: t.textMuted,
-        indicatorColor: t.secondaryAccent,
-        dividerColor: t.borderSubtle.withValues(alpha: 0.58),
-        labelStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w900),
+        indicatorColor: t.primaryAccent,
+        indicatorSize: TabBarIndicatorSize.label,
+        dividerColor: t.borderSubtle,
+        labelStyle: textTheme.labelLarge,
         unselectedLabelStyle: textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          side: WidgetStatePropertyAll(BorderSide(color: t.borderSubtle)),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? t.primaryAccent : null,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? onAccent : t.textPrimary,
+          ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: t.surfacePrimary.withValues(alpha: 0.99),
-        indicatorColor: t.primaryAccent.withValues(alpha: 0.12),
-        indicatorShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_shell.navRadius),
-        ),
+        height: 66,
+        backgroundColor: t.surfacePrimary.withValues(alpha: 0.94),
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: Colors.transparent,
         elevation: 0,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelSmall?.copyWith(
             color: selected ? t.primaryAccent : t.textMuted,
-            fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return IconThemeData(color: selected ? t.primaryAccent : t.textMuted);
+          return IconThemeData(
+            color: selected ? t.primaryAccent : t.textMuted,
+            size: 25,
+          );
         }),
       ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: t.surfacePrimary,
+        indicatorColor: t.primaryAccent.withValues(alpha: 0.14),
+        selectedIconTheme: IconThemeData(color: t.primaryAccent),
+        unselectedIconTheme: IconThemeData(color: t.textMuted),
+        selectedLabelTextStyle: textTheme.labelLarge?.copyWith(
+          color: t.primaryAccent,
+        ),
+        unselectedLabelTextStyle: textTheme.labelLarge?.copyWith(
+          color: t.textMuted,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
       chipTheme: base.chipTheme.copyWith(
-        backgroundColor: t.surfaceSecondary.withValues(alpha: 0.72),
-        selectedColor: t.primaryAccent.withValues(alpha: 0.16),
-        side: BorderSide(color: t.borderSubtle.withValues(alpha: 0.94)),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_shell.chipRadius),
-        ),
-        labelStyle: textTheme.bodyMedium?.copyWith(
-          color: t.textSecondary,
-          fontWeight: FontWeight.w700,
-        ),
-        secondaryLabelStyle: textTheme.bodyMedium?.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
+        backgroundColor: t.surfaceSecondary,
+        selectedColor: t.primaryAccent.withValues(alpha: isDark ? 0.24 : 0.14),
+        side: BorderSide.none,
+        shape: const StadiumBorder(),
+        showCheckmark: false,
+        labelStyle: textTheme.labelMedium?.copyWith(color: t.textPrimary),
+        secondaryLabelStyle: textTheme.labelMedium?.copyWith(
+          color: t.primaryAccent,
         ),
       ),
       listTileTheme: ListTileThemeData(
         iconColor: t.primaryAccent,
         textColor: t.textPrimary,
-        titleTextStyle: textTheme.titleSmall?.copyWith(
-          color: t.textPrimary,
-          fontWeight: FontWeight.w900,
-        ),
+        minVerticalPadding: 10,
+        titleTextStyle: textTheme.titleSmall?.copyWith(color: t.textPrimary),
         subtitleTextStyle: textTheme.bodySmall?.copyWith(
           color: t.textSecondary,
-          fontWeight: FontWeight.w600,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_shell.fieldRadius),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      switchTheme: SwitchThemeData(
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) =>
+              s.contains(WidgetState.selected) ? t.success : t.surfaceSecondary,
         ),
+        thumbColor: const WidgetStatePropertyAll(Colors.white),
+        trackOutlineColor: WidgetStatePropertyAll(t.borderSubtle),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: t.surfaceSecondary.withValues(alpha: 0.98),
-        contentTextStyle: textTheme.bodyMedium?.copyWith(color: t.textPrimary),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_shell.fieldRadius),
-          side: BorderSide(color: t.borderSubtle.withValues(alpha: 0.92)),
+        backgroundColor: isDark
+            ? const Color(0xFF2A302D)
+            : const Color(0xFF1C211E),
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
         ),
+        actionTextColor: isDark ? t.secondaryAccent : const Color(0xFFE2C27F),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      ),
+      tooltipTheme: TooltipThemeData(
+        waitDuration: const Duration(milliseconds: 450),
+        showDuration: const Duration(seconds: 3),
+        preferBelow: true,
+        textStyle: textTheme.bodySmall?.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+        ),
+        decoration: BoxDecoration(
+          color: const Color(0xEE1C211E),
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thickness: const WidgetStatePropertyAll(3),
+        radius: const Radius.circular(99),
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.dragged)
+              ? t.primaryAccent
+              : t.textMuted.withValues(alpha: 0.42);
+        }),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: t.primaryAccent,
-        circularTrackColor: t.borderSubtle.withValues(alpha: 0.42),
+        linearTrackColor: t.surfaceSecondary,
+        circularTrackColor: Colors.transparent,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: t.surfacePrimary.withValues(alpha: 0.98),
+        backgroundColor: t.surfacePrimary,
+        modalBackgroundColor: t.surfacePrimary,
         surfaceTintColor: Colors.transparent,
+        dragHandleColor: t.borderSubtle,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(_shell.screenRadius),
           ),
-          side: BorderSide(color: t.borderSubtle.withValues(alpha: 0.90)),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: t.surfacePrimary,
         surfaceTintColor: Colors.transparent,
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(_shell.cardRadius),
-          side: BorderSide(color: t.borderSubtle.withValues(alpha: 0.92)),
         ),
       ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 50),
-          backgroundColor: t.primaryAccent,
-          foregroundColor: Colors.white,
-          textStyle: textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w900,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_shell.fieldRadius),
-          ),
-        ),
+      badgeTheme: BadgeThemeData(
+        backgroundColor: t.danger,
+        textColor: Colors.white,
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: _RiseFadePageTransitionsBuilder(),
-          TargetPlatform.iOS: _RiseFadePageTransitionsBuilder(),
-          TargetPlatform.linux: _RiseFadePageTransitionsBuilder(),
-          TargetPlatform.macOS: _RiseFadePageTransitionsBuilder(),
-          TargetPlatform.windows: _RiseFadePageTransitionsBuilder(),
+          // Preserve each platform's navigation language. iOS keeps the edge
+          // swipe-back gesture; Android uses its Material forward transition.
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
         },
       ),
     );
   }
 
-  static OutlineInputBorder _outlineBorder(
-    MaslakiThemeTokens tokens,
-    double radius,
-  ) {
+  static OutlineInputBorder _fieldBorder(double radius) {
     return OutlineInputBorder(
       borderRadius: BorderRadius.circular(radius),
-      borderSide: BorderSide(
-        color: tokens.borderSubtle.withValues(alpha: 0.88),
+      borderSide: BorderSide.none,
+    );
+  }
+
+  static MenuStyle _menuStyle(MaslakiThemeTokens t) {
+    return MenuStyle(
+      backgroundColor: WidgetStatePropertyAll(t.surfacePrimary),
+      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+      shadowColor: WidgetStatePropertyAll(Colors.black.withValues(alpha: 0.2)),
+      elevation: const WidgetStatePropertyAll(8),
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
+      side: WidgetStatePropertyAll(BorderSide(color: t.borderSubtle)),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }
 
-  static TextTheme _buildHybridTextTheme(
-    TextTheme base,
-    MaslakiThemeTokens tokens,
-  ) {
-    // Bundled Arabic fallback (assets/fonts/NotoNaskhArabic). The primary fonts
-    // (Cairo/Tajawal) are fetched at runtime via google_fonts and can be
-    // unavailable in release/offline, and some weights miss glyphs — without a
-    // bundled fallback, letters like "ف" can drop out. Noto Naskh covers the
-    // full Arabic set so every glyph always renders.
-    const arabicFallback = <String>['TajawalLocal'];
-    final display = GoogleFonts.cairoTextTheme(base).apply(
-      bodyColor: tokens.textPrimary,
-      displayColor: tokens.textPrimary,
-      fontFamilyFallback: arabicFallback,
+  /// HIG-like hierarchy (Large Title / Title / Headline / Body / Footnote).
+  /// Tajawal ships in Regular and Bold, so weights collapse to those two.
+  static TextTheme _buildTextTheme(TextTheme base, MaslakiThemeTokens t) {
+    TextStyle? s(
+      TextStyle? x,
+      double size,
+      double height,
+      FontWeight w,
+      Color c,
+    ) => x?.copyWith(
+      fontFamily: fontFamily,
+      fontSize: size,
+      height: height,
+      fontWeight: w,
+      color: c,
+      letterSpacing: 0,
     );
-    final body = GoogleFonts.tajawalTextTheme(base).apply(
-      bodyColor: tokens.textPrimary,
-      displayColor: tokens.textPrimary,
-      fontFamilyFallback: arabicFallback,
-    );
-
+    const b = FontWeight.w700;
+    const r = FontWeight.w400;
     return base.copyWith(
-      displayLarge: display.displayLarge?.copyWith(
-        fontWeight: FontWeight.w900,
-        fontSize: 38,
-        height: 1.08,
-        letterSpacing: 0.1,
-        color: tokens.textPrimary,
-      ),
-      displayMedium: display.displayMedium?.copyWith(
-        fontWeight: FontWeight.w900,
-        fontSize: 32,
-        height: 1.1,
-        color: tokens.textPrimary,
-      ),
-      headlineLarge: display.headlineLarge?.copyWith(
-        fontWeight: FontWeight.w800,
-        fontSize: 28,
-        height: 1.15,
-        color: tokens.textPrimary,
-      ),
-      headlineMedium: display.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w800,
-        fontSize: 24,
-        height: 1.18,
-        color: tokens.textPrimary,
-      ),
-      headlineSmall: display.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w800,
-        fontSize: 21,
-        height: 1.2,
-        color: tokens.textPrimary,
-      ),
-      titleLarge: display.titleLarge?.copyWith(
-        fontWeight: FontWeight.w900,
-        fontSize: 19,
-        height: 1.24,
-        color: tokens.textPrimary,
-      ),
-      titleMedium: display.titleMedium?.copyWith(
-        fontWeight: FontWeight.w800,
-        fontSize: 16.5,
-        height: 1.25,
-        color: tokens.textPrimary,
-      ),
-      titleSmall: display.titleSmall?.copyWith(
-        fontWeight: FontWeight.w800,
-        fontSize: 14.5,
-        height: 1.22,
-        color: tokens.textPrimary,
-      ),
-      bodyLarge: body.bodyLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-        fontSize: 15.5,
-        height: 1.48,
-        color: tokens.textPrimary,
-      ),
-      bodyMedium: body.bodyMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        fontSize: 14.5,
-        height: 1.52,
-        color: tokens.textSecondary,
-      ),
-      bodySmall: body.bodySmall?.copyWith(
-        fontWeight: FontWeight.w600,
-        fontSize: 12.5,
-        height: 1.46,
-        color: tokens.textMuted,
-      ),
-      labelLarge: body.labelLarge?.copyWith(
-        fontWeight: FontWeight.w800,
-        fontSize: 14.5,
-        height: 1.14,
-        color: tokens.textPrimary,
-      ),
-      labelMedium: body.labelMedium?.copyWith(
-        fontWeight: FontWeight.w800,
-        fontSize: 12.5,
-        height: 1.14,
-        color: tokens.textSecondary,
-      ),
-      labelSmall: body.labelSmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        fontSize: 11,
-        height: 1.1,
-        color: tokens.textMuted,
-      ),
+      displayLarge: s(base.displayLarge, 36, 1.1, b, t.textPrimary),
+      displayMedium: s(base.displayMedium, 31, 1.12, b, t.textPrimary),
+      displaySmall: s(base.displaySmall, 28, 1.15, b, t.textPrimary),
+      headlineLarge: s(base.headlineLarge, 28, 1.18, b, t.textPrimary),
+      headlineMedium: s(base.headlineMedium, 24, 1.2, b, t.textPrimary),
+      headlineSmall: s(base.headlineSmall, 21, 1.24, b, t.textPrimary),
+      titleLarge: s(base.titleLarge, 19, 1.26, b, t.textPrimary),
+      titleMedium: s(base.titleMedium, 16.5, 1.3, b, t.textPrimary),
+      titleSmall: s(base.titleSmall, 15, 1.3, b, t.textPrimary),
+      bodyLarge: s(base.bodyLarge, 16, 1.5, r, t.textPrimary),
+      bodyMedium: s(base.bodyMedium, 14.5, 1.5, r, t.textSecondary),
+      bodySmall: s(base.bodySmall, 13, 1.45, r, t.textMuted),
+      labelLarge: s(base.labelLarge, 15, 1.2, b, t.textPrimary),
+      labelMedium: s(base.labelMedium, 13, 1.2, b, t.textSecondary),
+      labelSmall: s(base.labelSmall, 11.5, 1.15, b, t.textMuted),
     );
   }
 }
@@ -1087,34 +1189,4 @@ abstract final class MaslakiRadius {
   static const Radius lg = Radius.circular(20);
   static const Radius xl = Radius.circular(24);
   static const Radius xxl = Radius.circular(28);
-}
-
-class _RiseFadePageTransitionsBuilder extends PageTransitionsBuilder {
-  const _RiseFadePageTransitionsBuilder();
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-
-    return FadeTransition(
-      opacity: Tween<double>(begin: 0, end: 1).animate(curved),
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.026),
-          end: Offset.zero,
-        ).animate(curved),
-        child: child,
-      ),
-    );
-  }
 }

@@ -13,6 +13,8 @@ import '../../models/social_story_document.dart';
 import 'social_story_layer_widget.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class SocialStoryCanvas extends StatefulWidget {
   final SocialStoryDraft draft;
@@ -268,7 +270,7 @@ class _StoryBackground extends StatelessWidget {
             decoration: BoxDecoration(
               color: colorFromHex(
                 background.primaryColor,
-                fallback: const Color(0xFF0F172A),
+                fallback: const Color(0xFF142D51),
               ),
             ),
           );
@@ -699,7 +701,9 @@ class _AttachmentPreviewFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08)),
+      decoration: BoxDecoration(
+        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.08),
+      ),
       child: Icon(
         isReelShare ? Icons.play_circle_fill_rounded : Icons.article_outlined,
         color: Colors.white,

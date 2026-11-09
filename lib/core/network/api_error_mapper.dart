@@ -59,6 +59,16 @@ String mapDioError(
 form_errors.ParsedBackendFieldErrors parseBackendFieldErrors(Object? source) =>
     form_errors.parseBackendFieldErrors(source);
 
+/// Returns the stable backend error code carried by an API failure.
+///
+/// Feature screens can use this to offer a recovery action (for example,
+/// opening phone verification) without parsing the localized message shown to
+/// the user.
+String? extractApiErrorCode(Object? source) {
+  final data = source is DioException ? source.response?.data : source;
+  return _extractMessageCode(data);
+}
+
 String? _buildValidationMessage(dynamic data, AppLocalizations l10n) {
   final parsed = form_errors.parseBackendFieldErrors(data);
   if (!parsed.hasAnyErrors) return null;
@@ -158,6 +168,36 @@ String? _messageForCode(AppLocalizations l10n, String code) {
       return l10n.apiPhoneExists;
     case 'VALIDATION_ERROR':
       return l10n.apiValidationError;
+    case 'PAYMENT_AMOUNT_NOT_WHOLE_IQD':
+      return l10n.localeName.startsWith('ar')
+          ? 'الدفع الإلكتروني يحتاج مبلغ بالدينار بدون كسور. اختر الدفع نقداً لهذا الطلب.'
+          : 'Online payment needs a whole-dinar amount. Please choose cash for this order.';
+    case 'PAYMENT_PROVIDER_UNAVAILABLE':
+      return l10n.localeName.startsWith('ar')
+          ? 'خدمة FIB ما ترد هسه. حاول بعد شوية أو اختر الدفع نقداً.'
+          : 'FIB is not responding right now. Try again shortly or pay cash.';
+    case 'PAYMENT_METHOD_UNAVAILABLE':
+      return l10n.localeName.startsWith('ar')
+          ? 'طريقة الدفع هذي مو متاحة حالياً. اختر الدفع نقداً.'
+          : 'This payment method is not available right now. Please pay cash.';
+    case 'PAYMENT_NOT_FOUND':
+      return l10n.localeName.startsWith('ar')
+          ? 'ما لگينا هذي الدفعة.'
+          : 'Payment not found.';
+    case 'PAYMENT_IDEMPOTENCY_CONFLICT':
+      return l10n.localeName.startsWith('ar')
+          ? 'تغيّرت السلة أثناء بدء الدفع. ارجع للسلة وحاول مرة ثانية.'
+          : 'The cart changed while payment was starting. Return to the cart and try again.';
+    case 'PAYMENT_CALLBACK_BASE_URL_INVALID':
+    case 'PAYMENT_CALLBACK_BASE_URL_HTTPS_REQUIRED':
+    case 'PAYMENT_CALLBACK_BASE_URL_REQUIRED':
+      return l10n.localeName.startsWith('ar')
+          ? 'الدفع الإلكتروني غير متاح حالياً بسبب إعدادات الخدمة.'
+          : 'Online payment is temporarily unavailable because the service is not configured.';
+    case 'PREPAID_ORDER_NO_CASH':
+      return l10n.localeName.startsWith('ar')
+          ? 'هذا الطلب مدفوع إلكترونياً — لا تستلم أي مبلغ من الزبون (اكتب 0).'
+          : 'This order is prepaid — do not collect any money from the customer (enter 0).';
     case 'INFLUENCER_CODE_NOT_FOUND':
       return l10n.localeName.startsWith('ar')
           ? 'كود المؤثر غير موجود أو غير صحيح.'
@@ -216,6 +256,10 @@ String? _messageForCode(AppLocalizations l10n, String code) {
       return l10n.apiInvalidToken;
     case 'NO_TOKEN':
       return l10n.apiNoToken;
+    case 'SIGN_IN_REQUIRED':
+      return l10n.localeName.startsWith('ar')
+          ? 'سجّل الدخول للمتابعة.'
+          : 'Sign in to continue.';
     case 'SERVER_ERROR':
       return l10n.apiServerError;
     case 'ROUTE_NOT_FOUND':

@@ -34,10 +34,7 @@ class ReelActionRailV3 extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        _AvatarButton(
-          avatarUrl: reel.authorAvatarUrl,
-          onTap: onAvatar,
-        ),
+        _AvatarButton(avatarUrl: reel.authorAvatarUrl, onTap: onAvatar),
         const SizedBox(height: 20),
         _RailAction(
           icon: reel.isLiked ? Icons.favorite : Icons.favorite_border,
@@ -134,11 +131,11 @@ class _RailAction extends StatelessWidget {
               children: [
                 Icon(
                   icon,
-                  color: isActive ? (activeColor ?? Colors.white) : Colors.white,
+                  color: isActive
+                      ? (activeColor ?? Colors.white)
+                      : Colors.white,
                   size: 30,
-                  shadows: const [
-                    Shadow(color: Colors.black54, blurRadius: 6),
-                  ],
+                  shadows: const [Shadow(color: Colors.black54, blurRadius: 6)],
                 ),
                 if (count != null && count! > 0) ...[
                   const SizedBox(height: 4),

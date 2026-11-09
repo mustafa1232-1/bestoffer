@@ -6,6 +6,7 @@ import {
   removeUserStream,
   writeSseEvent,
 } from "../../shared/realtime/live-events.js";
+import * as marketing from "./marketing-campaigns.service.js";
 
 /**
  * Purpose:
@@ -105,6 +106,36 @@ export async function trackAction(req, res, next) {
   try {
     const out = await service.trackAction(req.userId, req.body || {});
     res.status(201).json({ item: out });
+  } catch (e) {
+    next(e);
+  }
+}
+
+export async function createMarketingCampaign(req, res, next) {
+  try {
+    const item = await marketing.createMarketingCampaign(req.userId, req.body || {});
+    res.status(201).json({ item });
+  } catch (e) {
+    next(e);
+  }
+}
+
+export async function listMarketingCampaigns(req, res, next) {
+  try {
+    const items = await marketing.listMarketingCampaigns(req.query || {});
+    res.json({ items });
+  } catch (e) {
+    next(e);
+  }
+}
+
+export async function updateMarketingCampaignStatus(req, res, next) {
+  try {
+    const item = await marketing.updateMarketingCampaignStatus(
+      req.params.campaignId,
+      req.body?.status
+    );
+    res.json({ item });
   } catch (e) {
     next(e);
   }

@@ -55,7 +55,8 @@ class TaxiApi {
     final inner = map['ride'];
     if (inner is! Map) return null; // no active ride
     final innerMap = Map<String, dynamic>.from(inner);
-    final topLevelTaxiCollections = map.containsKey('offers') ||
+    final topLevelTaxiCollections =
+        map.containsKey('offers') ||
         map.containsKey('offerQueue') ||
         map.containsKey('bidQueue') ||
         map.containsKey('bids') ||
@@ -68,7 +69,8 @@ class TaxiApi {
     if (topLevelTaxiCollections) {
       return map;
     }
-    final looksLikeEnvelope = innerMap['ride'] is Map ||
+    final looksLikeEnvelope =
+        innerMap['ride'] is Map ||
         innerMap['assignment'] is Map ||
         innerMap.containsKey('offers') ||
         innerMap.containsKey('bids') ||

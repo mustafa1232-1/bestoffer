@@ -329,15 +329,26 @@ class _MaslakiDeliveryAppState extends ConsumerState<MaslakiDeliveryApp>
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: AppTheme.themed(settings.maslakiTheme),
-      darkTheme: AppTheme.themed(settings.maslakiTheme),
-      themeMode: ThemeMode.dark,
+      darkTheme: AppTheme.themed(
+        settings.maslakiTheme,
+        brightness: Brightness.dark,
+      ),
+      themeMode: ThemeMode.system,
+      themeAnimationDuration: settings.effectiveAnimationsEnabled
+          ? const Duration(milliseconds: 220)
+          : Duration.zero,
       builder: (ctx, child) {
         if (child == null) return const SizedBox.shrink();
         return EdgeToEdgeSystemUi(
           child: AppBackdrop(
-            animationsEnabled: settings.animationsEnabled,
-            weatherEffectsEnabled: settings.weatherEffectsEnabled,
-            child: AppResponsiveShell(child: child),
+            animationsEnabled: settings.effectiveAnimationsEnabled,
+            weatherEffectsEnabled: settings.effectiveWeatherEffectsEnabled,
+            child: MediaQuery(
+              data: MediaQuery.of(ctx).copyWith(
+                disableAnimations: !settings.effectiveAnimationsEnabled,
+              ),
+              child: AppResponsiveShell(child: child),
+            ),
           ),
         );
       },

@@ -87,7 +87,7 @@ class _MaslakiOnboardingScreenState
     _OnboardingServiceTileData(
       title: context.l10n.socialExploreHeroTitle,
       icon: Icons.groups_rounded,
-      accent: const Color(0xFF17324A),
+      accent: const Color(0xFF142D51),
       kind: _OnboardingSlideKind.community,
     ),
   ];
@@ -129,7 +129,7 @@ class _MaslakiOnboardingScreenState
       kind: _OnboardingSlideKind.community,
       title: context.l10n.onboardingCommunityTitle,
       description: context.l10n.onboardingCommunityDescription,
-      accent: const Color(0xFF17324A),
+      accent: const Color(0xFF142D51),
       icon: Icons.groups_rounded,
       visual: const _CommunityVisual(),
     ),

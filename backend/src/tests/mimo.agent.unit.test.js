@@ -354,12 +354,23 @@ test("persona knows the user, time of day and cart", () => {
   assert.match(prompt, /3 items from 2 store/);
 });
 
-test("persona mirrors formal Arabic and refuses cross-user secrets", () => {
+test("persona keeps a clear Iraqi voice and refuses cross-user secrets", () => {
   const prompt = buildMimoSystemPrompt({ firstName: "سارة", lang: "ar", styleVariant: "fusha" });
-  assert.match(prompt, /formal Arabic|الفصحى|فصحى/i);
+  assert.match(prompt, /clear Iraqi Arabic|Iraqi Arabic/i);
   assert.match(prompt, /OTP/);
   assert.match(prompt, /another user's records/);
   assert.doesNotMatch(prompt, /Arabic → Iraqi dialect/);
+});
+
+test("persona answers first and distinguishes facts, inferences and unknowns", () => {
+  const prompt = buildMimoSystemPrompt({ lang: "ar", styleVariant: "fusha" });
+  assert.match(prompt, /Give the useful result FIRST/);
+  assert.match(prompt, /KNOWN.*INFERENCE.*UNKNOWN/s);
+  assert.match(prompt, /Correlation alone does not prove/);
+  assert.match(prompt, /one practical next step/);
+  assert.match(prompt, /Do not expose private chain-of-thought/);
+  assert.match(prompt, /Do not agree merely to please/);
+  assert.match(prompt, /Inspect the premise before answering/);
 });
 
 test("validateMimoChatBody requires a trailing user message", () => {
@@ -468,6 +479,37 @@ test("controller serves a live local catalog result without calling an external 
   assert.equal(modelCalls, 0);
   assert.match(written, /"localCatalog":true/);
   assert.match(written, /"type":"products"/);
+});
+
+test("controller answers reviewed foundation knowledge when every provider is offline", async () => {
+  let modelCalls = 0;
+  __setMimoLlmForTests({
+    enabled: true,
+    async chat() { modelCalls += 1; throw new Error("model must not run"); },
+  });
+  __setMimoCatalogResolverForTests(async () => null);
+  const req = Object.assign(new EventEmitter(), {
+    body: { messages: [{ role: "user", content: "عمو شنو عاصمة العراق؟" }] },
+    userId: 7,
+  });
+  let written = "";
+  const res = Object.assign(new EventEmitter(), {
+    writableEnded: false,
+    writableFinished: false,
+    status() { return this; },
+    setHeader() {},
+    write(value) { written += value; },
+    end() { this.writableEnded = true; this.writableFinished = true; },
+  });
+  try {
+    await chat(req, res, () => {});
+  } finally {
+    __setMimoCatalogResolverForTests(null);
+    __setMimoLlmForTests(null);
+  }
+  assert.equal(modelCalls, 0);
+  assert.match(written, /عاصمة العراق هي بغداد/);
+  assert.match(written, /"localFoundation":true/);
 });
 
 test("user leaving mid-reply aborts the turn (no wasted model calls)", async () => {

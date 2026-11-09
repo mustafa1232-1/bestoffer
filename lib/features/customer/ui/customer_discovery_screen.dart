@@ -1949,7 +1949,9 @@ class _DiscoveryHubCardState extends State<_DiscoveryHubCard> {
                   height: 56,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
-                    color: Colors.white.withValues(alpha: 0.12),
+                    color: context.maslakiTokens.textPrimary.withValues(
+                      alpha: 0.12,
+                    ),
                   ),
                   child: Icon(widget.hub.icon, size: 28),
                 ),
@@ -2059,7 +2061,9 @@ class _CategoryCardState extends State<_CategoryCard> {
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      color: Colors.white.withValues(alpha: 0.14),
+                      color: context.maslakiTokens.textPrimary.withValues(
+                        alpha: 0.14,
+                      ),
                     ),
                     child: Icon(widget.category.icon, size: 16),
                   ),
@@ -2145,7 +2149,9 @@ class _CategoryShowcaseGlyph extends StatelessWidget {
               height: 56,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.10),
+                color: context.maslakiTokens.textPrimary.withValues(
+                  alpha: 0.10,
+                ),
               ),
             ),
             Opacity(

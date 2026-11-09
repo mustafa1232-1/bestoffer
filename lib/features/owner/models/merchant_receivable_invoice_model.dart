@@ -74,10 +74,13 @@ class MerchantReceivableInvoiceModel {
         json['difference_amount'] ?? json['differenceAmount'],
       ),
       differenceReason:
-          json['difference_reason']?.toString() ?? json['differenceReason']?.toString(),
+          json['difference_reason']?.toString() ??
+          json['differenceReason']?.toString(),
       storeCashConfirmed:
-          json['store_cash_confirmed'] == true || json['storeCashConfirmed'] == true,
-      settlementStatus: '${json['settlement_status'] ?? json['settlementStatus'] ?? 'pending_store_confirmation'}',
+          json['store_cash_confirmed'] == true ||
+          json['storeCashConfirmed'] == true,
+      settlementStatus:
+          '${json['settlement_status'] ?? json['settlementStatus'] ?? 'pending_store_confirmation'}',
       paidAmount: _toDouble(json['paid_amount']),
       outstandingAmount: _toDouble(json['outstanding_amount']),
       invoiceStatus: '${json['invoice_status'] ?? 'unpaid'}',

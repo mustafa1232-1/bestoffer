@@ -1,7 +1,8 @@
 /* eslint-disable no-console */
 import "dotenv/config";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 const DEFAULT_TIMEOUT_MS = 20000;
 const DEFAULT_RETRIES = 2;
 const DEFAULT_RUN_SEED = Date.now();
@@ -815,6 +816,7 @@ async function runStage({ cfg, stageUsers }) {
 
 async function main() {
   const cfg = parseArgs();
+  cfg.baseUrl = assertSafeE2EBaseUrl(cfg.baseUrl, { scriptName: "full-app-load-matrix" });
   cfg.knownUsers = new Set();
   const startedAt = Date.now();
   const results = [];

@@ -29,9 +29,10 @@ class _SocialPostCaptionState extends State<SocialPostCaption> {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(
-      context,
-    ).textTheme.bodyMedium!.copyWith(height: 1.5, color: SocialDesignTheme.ink);
+    final style = Theme.of(context).textTheme.bodyMedium!.copyWith(
+      height: 1.5,
+      color: SocialDesignTheme.ink(context),
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
         final painter = TextPainter(

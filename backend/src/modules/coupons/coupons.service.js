@@ -63,7 +63,9 @@ export async function validateCoupon(
   });
   if (!result?.coupon) {
     const err = new Error(result?.reasonCode || "COUPON_INVALID_OR_EXPIRED");
-    err.status = 404;
+    // The route exists and the request was understood. An unusable coupon is a
+    // validation outcome, not a missing HTTP resource.
+    err.status = 422;
     throw err;
   }
   const coupon = result.coupon;
@@ -663,7 +665,7 @@ function normalizeInfluencerCodePrefix(prefix) {
   return String(prefix || "")
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "")
-    .slice(0, 10);
+    .slice(0, 3);
 }
 
 function buildInfluencerTrackingCode() {
@@ -674,10 +676,14 @@ function buildInfluencerTrackingCode() {
   return `${firstLetter}${secondLetter}${firstDigit}${secondDigit}`;
 }
 
-function buildInfluencerCouponCode(prefix) {
-  const normalizedPrefix = normalizeInfluencerCodePrefix(prefix);
-  const random = crypto.randomBytes(5).toString("hex").toUpperCase();
-  return `OFF-${normalizedPrefix ? `${normalizedPrefix}-` : ""}${random}`;
+export function buildInfluencerCouponCode(prefix) {
+  const requestedPrefix = normalizeInfluencerCodePrefix(prefix);
+  const normalizedPrefix = requestedPrefix ||
+    `${String.fromCharCode(65 + crypto.randomInt(26))}${String.fromCharCode(65 + crypto.randomInt(26))}`;
+  const digitCount = 5 - normalizedPrefix.length;
+  const upperBound = 10 ** digitCount;
+  const suffix = String(crypto.randomInt(upperBound)).padStart(digitCount, "0");
+  return `${normalizedPrefix}${suffix}`;
 }
 
 function mapInfluencerProfile(row) {
@@ -810,7 +816,7 @@ export async function createInfluencerMarketingCoupon(
     }
   }
 
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
     const code = buildInfluencerCouponCode(dto?.codePrefix);
     try {
       const created = await repo.createInfluencerCoupon({
@@ -847,7 +853,7 @@ export async function createInfluencerMarketingCoupon(
         },
       };
     } catch (error) {
-      if (String(error?.code || "") === "23505" && attempt < 4) continue;
+      if (String(error?.code || "") === "23505" && attempt < 39) continue;
       throw error;
     }
   }

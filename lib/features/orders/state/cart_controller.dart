@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/pricing.dart';
 import '../../../core/utils/product_offer_pricing.dart';
@@ -158,7 +162,72 @@ class CartState {
 }
 
 class CartController extends StateNotifier<CartState> {
-  CartController() : super(const CartState());
+  CartController() : super(const CartState()) {
+    unawaited(_restore());
+  }
+
+  static const _storageKey = 'maslaki.customer.cart.v2';
+  Timer? _persistTimer;
+  bool _restoring = true;
+  bool _changedBeforeRestore = false;
+
+  void _setState(CartState value) {
+    state = value;
+    if (_restoring) _changedBeforeRestore = true;
+    _persistTimer?.cancel();
+    _persistTimer = Timer(const Duration(milliseconds: 180), _persist);
+  }
+
+  Future<void> _restore() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKey);
+      if (raw == null || raw.isEmpty || _changedBeforeRestore) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final map = Map<String, dynamic>.from(decoded);
+      final items = List<dynamic>.from(map['items'] as List? ?? const [])
+          .whereType<Map>()
+          .map((entry) => _itemFromJson(Map<String, dynamic>.from(entry)))
+          .whereType<CartItemModel>()
+          .where((item) => item.quantity > 0 && item.product.id > 0)
+          .toList(growable: false);
+      if (items.map((item) => item.merchantId).toSet().length > 3) return;
+      state = CartState(items: items, draftNote: map['draftNote']?.toString());
+    } catch (_) {
+      // A stale/corrupt cache must never prevent the app from opening.
+    } finally {
+      _restoring = false;
+    }
+  }
+
+  Future<void> _persist() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (state.items.isEmpty && (state.draftNote ?? '').isEmpty) {
+        await prefs.remove(_storageKey);
+        return;
+      }
+      await prefs.setString(
+        _storageKey,
+        jsonEncode({
+          'version': 2,
+          'savedAt': DateTime.now().toUtc().toIso8601String(),
+          'draftNote': state.draftNote,
+          'items': state.items.map(_itemToJson).toList(growable: false),
+        }),
+      );
+    } catch (_) {
+      // Persistence is a convenience; the live cart remains authoritative.
+    }
+  }
+
+  @override
+  void dispose() {
+    _persistTimer?.cancel();
+    unawaited(_persist());
+    super.dispose();
+  }
 
   CartAddStatus addItem({
     required ProductModel product,
@@ -211,7 +280,7 @@ class CartController extends StateNotifier<CartState> {
       );
     }
 
-    state = state.copyWith(items: nextItems);
+    _setState(state.copyWith(items: nextItems));
     return CartAddStatus.added;
   }
 
@@ -247,9 +316,9 @@ class CartController extends StateNotifier<CartState> {
     }
 
     if (nextItems.isEmpty) {
-      state = const CartState();
+      _setState(const CartState());
     } else {
-      state = state.copyWith(items: nextItems);
+      _setState(state.copyWith(items: nextItems));
     }
   }
 
@@ -279,9 +348,9 @@ class CartController extends StateNotifier<CartState> {
         )
         .toList();
     if (nextItems.isEmpty) {
-      state = const CartState();
+      _setState(const CartState());
     } else {
-      state = state.copyWith(items: nextItems);
+      _setState(state.copyWith(items: nextItems));
     }
   }
 
@@ -290,20 +359,20 @@ class CartController extends StateNotifier<CartState> {
         .where((i) => i.merchantId != merchantId)
         .toList();
     if (nextItems.isEmpty) {
-      state = const CartState();
+      _setState(const CartState());
     } else {
-      state = state.copyWith(items: nextItems);
+      _setState(state.copyWith(items: nextItems));
     }
   }
 
   void clear() {
-    state = const CartState();
+    _setState(const CartState());
   }
 
   void setDraftNote(String value) {
     final normalized = value.trim().isEmpty ? null : value;
     if ((state.draftNote ?? "") == (normalized ?? "")) return;
-    state = state.copyWith(draftNote: normalized);
+    _setState(state.copyWith(draftNote: normalized));
   }
 
   List<Map<String, dynamic>> _normalizeModifiers(
@@ -325,3 +394,122 @@ class CartController extends StateNotifier<CartState> {
     return normalized.join('||');
   }
 }
+
+Map<String, dynamic> _itemToJson(CartItemModel item) => {
+  'product': _productToJson(item.product),
+  'quantity': item.quantity,
+  'merchantId': item.merchantId,
+  'merchantName': item.merchantName,
+  'selectedModifiers': item.selectedModifiers,
+  'selectedVariantId': item.selectedVariantId,
+  'selectedVariantSelections': item.selectedVariantSelections,
+};
+
+CartItemModel? _itemFromJson(Map<String, dynamic> json) {
+  try {
+    final productJson = json['product'];
+    if (productJson is! Map) return null;
+    return CartItemModel(
+      product: ProductModel.fromJson(Map<String, dynamic>.from(productJson)),
+      quantity: int.tryParse('${json['quantity']}') ?? 1,
+      merchantId: int.tryParse('${json['merchantId']}') ?? 0,
+      merchantName: '${json['merchantName'] ?? ''}'.trim(),
+      selectedModifiers: _mapList(json['selectedModifiers']),
+      selectedVariantId: int.tryParse('${json['selectedVariantId'] ?? ''}'),
+      selectedVariantSelections: _mapList(json['selectedVariantSelections']),
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+List<Map<String, dynamic>> _mapList(Object? value) =>
+    List<dynamic>.from(value as List? ?? const [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList(growable: false);
+
+Map<String, dynamic> _productToJson(ProductModel product) => {
+  'id': product.id,
+  'merchantId': product.merchantId,
+  'categoryId': product.categoryId,
+  'categoryName': product.categoryName,
+  'categorySortOrder': product.categorySortOrder,
+  'name': product.name,
+  'description': product.description,
+  'price': product.price,
+  'discountedPrice': product.discountedPrice,
+  'imageUrl': product.imageUrl,
+  'freeDelivery': product.freeDelivery,
+  'offerLabel': product.offerLabel,
+  'requiresPrescription': product.requiresPrescription,
+  'requiresReview': product.requiresReview,
+  'activeOfferId': product.activeOfferId,
+  'activeOfferType': product.activeOfferType,
+  'activeOfferTitle': product.activeOfferTitle,
+  'activeOfferDiscountValue': product.activeOfferDiscountValue,
+  'activeOfferBuyQuantity': product.activeOfferBuyQuantity,
+  'activeOfferGetQuantity': product.activeOfferGetQuantity,
+  'isAvailable': product.isAvailable,
+  'unavailableReason': product.unavailableReason,
+  'unavailableUntil': product.unavailableUntil?.toIso8601String(),
+  'trackStock': product.trackStock,
+  'stockMode': product.stockMode,
+  'sortOrder': product.sortOrder,
+  'metadata': product.metadata,
+  'hasVariants': product.hasVariants,
+  'stockQuantity': product.stockQuantity,
+  'variantGroups': product.variantGroups
+      .map(
+        (group) => {
+          'groupId': group.groupId,
+          'code': group.code,
+          'labelAr': group.labelAr,
+          'labelEn': group.labelEn,
+          'displayMode': group.displayMode,
+          'selectionMode': group.selectionMode,
+          'required': group.required,
+          'sortOrder': group.sortOrder,
+          'metadata': group.metadata,
+          'options': group.options
+              .map(
+                (option) => {
+                  'optionId': option.optionId,
+                  'code': option.code,
+                  'labelAr': option.labelAr,
+                  'labelEn': option.labelEn,
+                  'swatchHex': option.swatchHex,
+                  'priceDelta': option.priceDelta,
+                  'priceOverride': option.priceOverride,
+                  'imageUrl': option.imageUrl,
+                  'isAvailable': option.isAvailable,
+                  'sortOrder': option.sortOrder,
+                  'metadata': option.metadata,
+                },
+              )
+              .toList(growable: false),
+        },
+      )
+      .toList(growable: false),
+  'variants': product.variants
+      .map(
+        (variant) => {
+          'id': variant.id,
+          'signature': variant.signature,
+          'selections': variant.selections,
+          'sku': variant.sku,
+          'barcode': variant.barcode,
+          'material': variant.material,
+          'priceOverride': variant.priceOverride,
+          'discountedPriceOverride': variant.discountedPriceOverride,
+          'stockQuantity': variant.stockQuantity,
+          'imageUrl': variant.imageUrl,
+          'isAvailable': variant.isAvailable,
+          'unavailableReason': variant.unavailableReason,
+          'unavailableUntil': variant.unavailableUntil?.toIso8601String(),
+          'sortOrder': variant.sortOrder,
+          'metadata': variant.metadata,
+        },
+      )
+      .toList(growable: false),
+};

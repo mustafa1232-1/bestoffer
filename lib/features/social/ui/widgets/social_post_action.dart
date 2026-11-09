@@ -47,10 +47,10 @@ class _SocialPostActionState extends State<SocialPostAction> {
         : '${(count / 1000000).toStringAsFixed(1)}M';
     final enabled = widget.onPressed != null;
     final color = !enabled
-        ? SocialDesignTheme.muted.withValues(alpha: 0.52)
+        ? SocialDesignTheme.muted(context).withValues(alpha: 0.52)
         : widget.active
-        ? SocialDesignTheme.gold
-        : SocialDesignTheme.indigo;
+        ? SocialDesignTheme.gold(context)
+        : SocialDesignTheme.indigo(context);
     return Semantics(
       button: true,
       selected: widget.active,

@@ -5,6 +5,20 @@ import 'package:intl/intl.dart';
 
 void main() {
   group('api error mapper', () {
+    test('extracts phone verification code for recoverable cart actions', () {
+      final request = RequestOptions(path: '/api/coupons/validate');
+      final error = DioException(
+        requestOptions: request,
+        response: Response(
+          requestOptions: request,
+          statusCode: 428,
+          data: {'message': 'PHONE_VERIFICATION_REQUIRED'},
+        ),
+      );
+
+      expect(extractApiErrorCode(error), 'PHONE_VERIFICATION_REQUIRED');
+    });
+
     test('maps stable backend codes using current locale', () {
       final error = DioException(
         requestOptions: RequestOptions(path: '/api/auth/login'),
@@ -141,14 +155,8 @@ void main() {
         () => mapDioError(error, fallback: 'fallback'),
       );
 
-      expect(
-        english,
-        'This owner account is already linked to another store.',
-      );
-      expect(
-        arabic,
-        'هذا الحساب مرتبط بمتجر آخر بالفعل.',
-      );
+      expect(english, 'This owner account is already linked to another store.');
+      expect(arabic, 'هذا الحساب مرتبط بمتجر آخر بالفعل.');
     });
 
     test(

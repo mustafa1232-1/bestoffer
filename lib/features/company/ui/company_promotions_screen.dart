@@ -322,14 +322,16 @@ class _CompanyPromotionsScreenState extends State<CompanyPromotionsScreen>
                                               '${coupon.discountValue}',
                                             ),
                                           ),
-                                          if (_couponValidUntilText(coupon) != null)
+                                          if (_couponValidUntilText(coupon) !=
+                                              null)
                                             Padding(
                                               padding: const EdgeInsets.only(
                                                 top: 6,
                                               ),
                                               child: Text(
-                                                Localizations.localeOf(context)
-                                                            .languageCode ==
+                                                Localizations.localeOf(
+                                                          context,
+                                                        ).languageCode ==
                                                         'ar'
                                                     ? 'ينتهي في: ${_couponValidUntilText(coupon)}'
                                                     : 'Valid until: ${_couponValidUntilText(coupon)}',

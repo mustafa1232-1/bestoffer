@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 @immutable
 class BuildIdentitySpec {
@@ -143,7 +145,7 @@ class BuildIdentityMismatchApp extends StatelessWidget {
                 padding: const EdgeInsets.all(24),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.maslakiTokens.cardPrimary,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: const Color(0xffcbd5e1)),
                   ),
@@ -162,9 +164,9 @@ class BuildIdentityMismatchApp extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'This app package was built with the wrong Flutter entrypoint or flavor.',
-                          style: TextStyle(color: Color(0xff334155)),
+                          style: TextStyle(color: context.maslakiTokens.textSecondary),
                         ),
                         const SizedBox(height: 16),
                         Text('Bootstrap: ${spec.bootstrap}'),

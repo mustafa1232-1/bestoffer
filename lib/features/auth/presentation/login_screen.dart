@@ -15,8 +15,12 @@ import '../../../core/widgets/maslaki_brand_mark.dart';
 import '../../../core/widgets/maslaki_wordmark.dart';
 import '../../settings/ui/settings_screen.dart';
 import '../domain/auth_input_normalizer.dart';
+import '../data/auth_api.dart';
 import '../state/auth_controller.dart';
 import 'mandatory_pin_change_screen.dart';
+import 'device_approval_screen.dart';
+import 'otp_pin_reset_dialog.dart';
+import 'otp_proof_dialog.dart';
 import 'register_screen.dart';
 import '../../coupons/data/coupons_api.dart';
 import '../data/mimo_known_accounts.dart';
@@ -25,14 +29,120 @@ import '../../mimo/mimo_character.dart';
 import '../../mimo/mimo_typewriter_text.dart';
 import '../../mimo/mimo_voice.dart';
 
-// Palette of the "ميمو بصفحة الدخول" design.
-const _ink = Color(0xFF1B2430);
-const _navy = Color(0xFF0B2440);
-const _green = Color(0xFF2F5E46);
-const _goldFocus = Color(0xFFB8893F);
-const _goldBorder = Color(0xFFC2AE85);
-const _cardBorder = Color(0xFFC9B48A);
-const _errorRed = Color(0xFFB42318);
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
+
+// Palette of the "ميمو بصفحة الدخول" design, with a dark-mode counterpart.
+// The screen sets [_lp] from the current brightness at the top of build.
+class _LoginPalette {
+  const _LoginPalette({
+    required this.ink,
+    required this.navy,
+    required this.green,
+    required this.goldFocus,
+    required this.goldBorder,
+    required this.cardBorder,
+    required this.errorRed,
+    required this.scaffold,
+    required this.background,
+    required this.card,
+    required this.cardEdge,
+    required this.cardShadow,
+    required this.field,
+    required this.fieldDisabled,
+    required this.hint,
+    required this.tagline,
+    required this.taglineBorder,
+    required this.taglineText,
+    required this.coupon,
+    required this.ledge,
+    required this.forgotOn,
+    required this.bubble,
+  });
+
+  final Color ink;
+  final Color navy;
+  final Color green;
+  final Color goldFocus;
+  final Color goldBorder;
+  final Color cardBorder;
+  final Color errorRed;
+  final Color scaffold;
+  final List<Color> background;
+  final Color card;
+  final Color cardEdge;
+  final Color cardShadow;
+  final Color field;
+  final Color fieldDisabled;
+  final Color hint;
+  final Color tagline;
+  final Color taglineBorder;
+  final Color taglineText;
+  final Color coupon;
+  final List<Color> ledge;
+  final Color forgotOn;
+  final Color bubble;
+
+  static const light = _LoginPalette(
+    ink: Color(0xFF1B2430),
+    navy: Color(0xFF0B2440),
+    green: Color(0xFF2E6A51),
+    goldFocus: Color(0xFFB8893F),
+    goldBorder: Color(0xFFC2AE85),
+    cardBorder: Color(0xFFD9CBAA),
+    errorRed: Color(0xFFB42318),
+    scaffold: Color(0xFFF5F4F0),
+    background: [Color(0xFFF2F1EC), Color(0xFFF5F4F0), Color(0xFFEFF1EE)],
+    card: Color(0xFFFFFFFF),
+    cardEdge: Color(0xFFEDE3CC),
+    cardShadow: Color(0x1A0B2440),
+    field: Color(0xFFF5F4F0),
+    fieldDisabled: Color(0xFFEFEDE7),
+    hint: Color(0xFF66706B),
+    tagline: Color(0xFFEAF1EC),
+    taglineBorder: Color(0xFFCFE0D5),
+    taglineText: Color(0xFF2F3845),
+    coupon: Color(0xFFFFF6E5),
+    ledge: [Color(0xFFEDE3CC), Color(0xFFF7F2E7)],
+    forgotOn: Color(0xFF7A4A12),
+    bubble: Color(0xFFFFFFFF),
+  );
+
+  static const dark = _LoginPalette(
+    ink: Color(0xFFE9ECEA),
+    navy: Color(0xFFF1F3F2),
+    green: Color(0xFF3F8A68),
+    goldFocus: Color(0xFFD4B06A),
+    goldBorder: Color(0xFF6B5A3A),
+    cardBorder: Color(0xFF2E2A22),
+    errorRed: Color(0xFFF07167),
+    scaffold: Color(0xFF0B0D0C),
+    background: [Color(0xFF0B0D0C), Color(0xFF0E1110), Color(0xFF0B0E0D)],
+    card: Color(0xFF171B19),
+    cardEdge: Color(0xFF231F18),
+    cardShadow: Color(0x66000000),
+    field: Color(0xFF1F2421),
+    fieldDisabled: Color(0xFF151917),
+    hint: Color(0xFF959E9A),
+    tagline: Color(0xFF17221D),
+    taglineBorder: Color(0xFF2B3A32),
+    taglineText: Color(0xFFD5DBD8),
+    coupon: Color(0xFF2A2416),
+    ledge: [Color(0xFF1F2421), Color(0xFF252B28)],
+    forgotOn: Color(0xFFE2C27F),
+    bubble: Color(0xFF222826),
+  );
+}
+
+_LoginPalette _lp = _LoginPalette.light;
+
+Color get _ink => _lp.ink;
+Color get _navy => _lp.navy;
+Color get _green => _lp.green;
+Color get _goldFocus => _lp.goldFocus;
+Color get _goldBorder => _lp.goldBorder;
+Color get _cardBorder => _lp.cardBorder;
+Color get _errorRed => _lp.errorRed;
 
 enum _LoginStatus {
   idle,
@@ -174,7 +284,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     _phoneFocus.addListener(_onFocusChanged);
     _pinFocus.addListener(_onFocusChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || !context.mounted) return;
       if (_animationsEnabled) {
         _introCtrl.forward();
       } else {
@@ -218,7 +328,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   void _scheduleSleep() {
     _sleepTimer?.cancel();
     _sleepTimer = Timer(const Duration(seconds: 18), () {
-      if (!mounted) return;
+      if (!mounted || !context.mounted) return;
       if (_focus == _FocusTarget.none && _status == _LoginStatus.idle) {
         setState(() => _sleepy = true);
       }
@@ -666,6 +776,76 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     if (!mounted || !context.mounted) return;
     final authAfter = ref.read(authControllerProvider);
+    final approvalToken = authAfter.pendingDeviceApprovalToken;
+    if (!authAfter.isAuthed &&
+        approvalToken != null &&
+        approvalToken.isNotEmpty) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => DeviceApprovalScreen(approvalToken: approvalToken),
+        ),
+      );
+      if (!mounted || !context.mounted) return;
+      if (ref.read(authControllerProvider).isAuthed && widget.popOnSuccess) {
+        Navigator.of(context).pop(true);
+      }
+      return;
+    }
+    if (!authAfter.isAuthed &&
+        authAfter.errorCode == 'ACCOUNT_PENDING_DELETION') {
+      final restore = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('الحساب بانتظار الحذف'),
+          content: const Text(
+            'يمكنك استرجاع الحساب خلال 7 أيام بعد تأكيد رقمك عبر واتساب.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('استرجاع الحساب'),
+            ),
+          ],
+        ),
+      );
+      if (restore == true && mounted && context.mounted) {
+        final phone = phoneCtrl.text.trim();
+        final proof = await showOtpProofDialog(
+          context: context,
+          ref: ref,
+          phone: phone,
+          purpose: 'restore_account',
+          title: 'استرجاع الحساب',
+        );
+        if (proof != null && mounted) {
+          try {
+            await AuthApi(ref.read(dioClientProvider).dio)
+                .restoreAccountWithOtp(phone: phone, proof: proof);
+            if (mounted) {
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('تم استرجاع الحساب. سجل الدخول الآن.'),
+                ),
+              );
+              setState(() => _status = _LoginStatus.idle);
+            }
+          } catch (_) {
+            if (mounted) {
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('تعذر استرجاع الحساب أو انتهت مهلة 7 أيام.'),
+                ),
+              );
+            }
+          }
+        }
+      }
+      return;
+    }
     if (!authAfter.isAuthed && authAfter.error != null) {
       final credential = _isCredentialFailure(authAfter, context);
       // The name was looked up while typing; never wait on storage here.
@@ -723,25 +903,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   }
 
   Future<void> _requestPinReset() async {
-    final phone = phoneCtrl.text.trim();
-    final error = _validatePhone(context, phone);
-    if (error != null) {
-      setState(() {
-        _phoneError = error;
-        _status = _LoginStatus.invalid;
-      });
-      _playFailFeedback();
-      return;
-    }
-    await ref.read(authControllerProvider.notifier).requestPinReset(phone);
+    final changed = await showOtpPinResetDialog(
+      context: context,
+      api: AuthApi(ref.read(dioClientProvider).dio),
+      initialPhone: phoneCtrl.text.trim(),
+    );
     if (!mounted) return;
+    if (!changed) return;
     setState(() {
       _status = _LoginStatus.resetSent;
       _laughingFace = false;
     });
     HapticFeedback.lightImpact();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم إرسال طلب إعادة التعيين إلى الإدارة')),
+      const SnackBar(
+        content: Text('تم تغيير الرمز بنجاح. يمكنك تسجيل الدخول الآن.'),
+      ),
     );
   }
 
@@ -771,6 +948,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   @override
   /// يبني shell شاشة الدخول مع دعم layout مكتبي/هاتفي وسلوك اللغة الحالي.
   Widget build(BuildContext context) {
+    _lp = Theme.of(context).brightness == Brightness.dark
+        ? _LoginPalette.dark
+        : _LoginPalette.light;
     final auth = ref.watch(authControllerProvider);
     final settings = ref.watch(appSettingsControllerProvider);
     final useDesktopLayout =
@@ -800,16 +980,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       // We manage the keyboard inset manually (viewInsets padding + scroll) so
       // the card is never force-shrunk into an overflow.
       resizeToAvoidBottomInset: false,
-      backgroundColor: const Color(0xFFE6E4DC),
+      backgroundColor: _lp.scaffold,
       body: Stack(
         children: [
           const _LoginBackground(),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final viewInsetsBottom = MediaQuery.viewInsetsOf(
-                  context,
-                ).bottom;
+                final viewInsetsBottom = MediaQuery.viewInsetsOf(context)
+                    .bottom;
                 final visibleHeight =
                     (constraints.maxHeight - viewInsetsBottom - pad * 2).clamp(
                       0.0,
@@ -878,7 +1057,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           children: [
             const MaslakiBrandMark(size: 46, borderRadius: 13),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: MaslakiWordmark(
                 arabicSize: 24,
                 latinSize: 9,
@@ -889,7 +1068,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             ),
             PopupMenuButton<String>(
               tooltip: l10n.commonLanguage,
-              icon: const Icon(Icons.translate_rounded, color: _navy),
+              icon: Icon(Icons.translate_rounded, color: _navy),
               onSelected: (code) {
                 ref
                     .read(appSettingsControllerProvider.notifier)
@@ -907,7 +1086,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   MaterialPageRoute(builder: (_) => const SettingsScreen()),
                 );
               },
-              icon: const Icon(Icons.settings_outlined, color: _navy),
+              icon: Icon(Icons.settings_outlined, color: _navy),
             ),
           ],
         ),
@@ -1025,7 +1204,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       _serverError!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: _errorRed,
@@ -1112,7 +1291,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               child: TextButton(
                 onPressed: busy ? null : _requestPinReset,
                 style: TextButton.styleFrom(
-                  foregroundColor: on ? const Color(0xFF7A4A12) : _ink,
+                  foregroundColor: on ? _lp.forgotOn : _ink,
                   backgroundColor: on
                       ? Color.lerp(
                           const Color(0x1FB8893F),
@@ -1186,8 +1365,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 class _BubbleData {
   const _BubbleData(
     this.text, {
-    this.background = Colors.white,
-    this.foreground = _navy,
+    this.background = const Color(0x00000000),
+    this.foreground = const Color(0x00000000),
   });
 
   final String text;
@@ -1230,18 +1409,14 @@ class _MimoSpeechArea extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFFE4EAE6),
+          color: _lp.tagline,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFB9A57C)),
+          border: Border.all(color: _lp.taglineBorder),
         ),
         child: Text(
           tagline,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 14,
-            height: 1.6,
-            color: Color(0xFF2F3845),
-          ),
+          style: TextStyle(fontSize: 14, height: 1.6, color: _lp.taglineText),
         ),
       );
     } else {
@@ -1254,7 +1429,7 @@ class _MimoSpeechArea extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         decoration: BoxDecoration(
-          color: d.alert ? _errorRed : Colors.white,
+          color: d.alert ? _errorRed : _lp.bubble,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: d.alert ? _errorRed : _goldFocus,
@@ -1343,7 +1518,7 @@ class _CouponTicket extends StatelessWidget {
         Container(
           padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 4, 6),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF6E5),
+            color: _lp.coupon,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: _goldFocus, width: 1.4),
           ),
@@ -1374,7 +1549,7 @@ class _CouponTicket extends StatelessWidget {
                   child: SelectableText(
                     offer.code,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _navy,
                       fontSize: 20,
                       fontWeight: FontWeight.w900,
@@ -1386,7 +1561,7 @@ class _CouponTicket extends StatelessWidget {
               IconButton(
                 tooltip: context.lt(ar: 'نسخ الكوبون', en: 'Copy coupon'),
                 onPressed: onCopy,
-                icon: const Icon(Icons.copy_rounded, color: _goldFocus),
+                icon: Icon(Icons.copy_rounded, color: _goldFocus),
               ),
             ],
           ),
@@ -1556,14 +1731,14 @@ class _LoginStage extends StatelessWidget {
                       child: CustomPaint(painter: _LedgePainter()),
                     ),
                     DecoratedBox(
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Colors.white, Color(0xFFFBFAF7)],
-                          stops: [0, 0.14],
+                          colors: [_lp.card, _lp.card],
+                          stops: const [0, 0.14],
                         ),
-                        borderRadius: BorderRadius.vertical(
+                        borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(6),
                           bottom: Radius.circular(26),
                         ),
@@ -1572,18 +1747,18 @@ class _LoginStage extends StatelessWidget {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Color(0x240B2440),
-                            offset: Offset(0, 26),
+                            color: _lp.cardShadow,
+                            offset: const Offset(0, 26),
                             blurRadius: 44,
                           ),
                           BoxShadow(
                             color: _cardBorder,
-                            offset: Offset(0, 10),
+                            offset: const Offset(0, 10),
                             spreadRadius: -1,
                           ),
                           BoxShadow(
-                            color: Color(0xFFE3D4B3),
-                            offset: Offset(0, 10),
+                            color: _lp.cardEdge,
+                            offset: const Offset(0, 10),
                             spreadRadius: -2,
                           ),
                         ],
@@ -1680,10 +1855,10 @@ class _LedgePainter extends CustomPainter {
     canvas.drawPath(
       ledge,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFE9DFC9), Color(0xFFF6F0E3)],
+          colors: _lp.ledge,
         ).createShader(Offset.zero & size),
     );
     canvas.drawLine(
@@ -1729,7 +1904,7 @@ class _SpeechBubble extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 132),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: d.background,
+                color: d.background.a == 0 ? _lp.bubble : d.background,
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(18),
                   topRight: Radius.circular(18),
@@ -1748,7 +1923,7 @@ class _SpeechBubble extends StatelessWidget {
                 text: d.text,
                 animate: animate,
                 style: TextStyle(
-                  color: d.foreground,
+                  color: d.foreground.a == 0 ? _navy : d.foreground,
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                   height: 1.4,
@@ -1823,7 +1998,7 @@ class _MimoField extends StatelessWidget {
             end: trailing == null ? 14 : 2,
           ),
           decoration: BoxDecoration(
-            color: enabled ? Colors.white : const Color(0xFFF1EEE6),
+            color: enabled ? _lp.field : _lp.fieldDisabled,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: borderColor, width: strong ? 2 : 1),
             boxShadow: [
@@ -1886,8 +2061,8 @@ class _MimoField extends StatelessWidget {
                       isCollapsed: true,
                       border: InputBorder.none,
                       hintText: hint,
-                      hintStyle: const TextStyle(
-                        color: Color(0xFF6B7380),
+                      hintStyle: TextStyle(
+                        color: _lp.hint,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0,
                       ),
@@ -1907,7 +2082,7 @@ class _MimoField extends StatelessWidget {
                   padding: const EdgeInsetsDirectional.only(top: 6, start: 6),
                   child: Text(
                     errorText!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: _errorRed,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -1986,16 +2161,16 @@ class _LoginBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const DecoratedBox(
+    return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFDEDCD6), Color(0xFFECE9DF), Color(0xFFE2E6E0)],
-          stops: [0, 0.55, 1],
+          colors: _lp.background,
+          stops: const [0, 0.55, 1],
         ),
       ),
-      child: SizedBox.expand(),
+      child: const SizedBox.expand(),
     );
   }
 }
@@ -2011,10 +2186,10 @@ class _DesktopLoginShowcase extends StatelessWidget {
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(34),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFF14365C), Color(0xFF0B2440)],
+          colors: [const Color(0xFF14365C), context.maslakiTokens.textPrimary],
         ),
         boxShadow: const [
           BoxShadow(

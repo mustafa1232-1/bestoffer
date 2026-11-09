@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../media/social_safe_image.dart';
 import '../pickers/social_media_picker_v3.dart';
 
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
+
 /// Post composer mode (§3).
 enum PostComposerMode { standard, merchantReview }
 
@@ -221,9 +224,9 @@ class _PostComposerV3State extends State<PostComposerV3> {
                             fit: StackFit.expand,
                             children: [
                               m.isVideo
-                                  ? const ColoredBox(
-                                      color: Color(0xFF0D1B2A),
-                                      child: Icon(
+                                  ? ColoredBox(
+                                      color: context.maslakiTokens.textPrimary,
+                                      child: const Icon(
                                         Icons.movie_creation_outlined,
                                         color: Colors.white38,
                                         size: 36,

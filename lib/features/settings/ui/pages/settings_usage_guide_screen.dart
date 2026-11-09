@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/i18n/app_localizations_context.dart';
+import '../../../../core/platform/app_flavor.dart';
 
 class SettingsUsageGuideScreen extends ConsumerWidget {
   const SettingsUsageGuideScreen({super.key});
@@ -9,7 +10,8 @@ class SettingsUsageGuideScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final sections = _buildSections(context);
+    final flavor = ref.watch(appFlavorProvider);
+    final sections = _buildSections(context, flavor);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsUsageGuideTitle)),
       body: SafeArea(
@@ -34,9 +36,12 @@ class SettingsUsageGuideScreen extends ConsumerWidget {
     );
   }
 
-  List<_GuideSection> _buildSections(BuildContext context) {
+  List<_GuideSection> _buildSections(
+    BuildContext context,
+    AppFlavor flavor,
+  ) {
     final l10n = context.l10n;
-    return [
+    final all = <_GuideSection>[
       _GuideSection(
         icon: Icons.home_outlined,
         title: l10n.settingsUsageGuideMainHomeTitle,
@@ -148,6 +153,20 @@ class SettingsUsageGuideScreen extends ConsumerWidget {
         ],
       ),
     ];
+    final notificationGuide = all.last;
+    final notificationGuideWithoutCalls = _GuideSection(
+      icon: notificationGuide.icon,
+      title: notificationGuide.title,
+      description: notificationGuide.description,
+      steps: notificationGuide.steps.take(3).toList(growable: false),
+    );
+    return switch (flavor) {
+      AppFlavor.store => [all[2], notificationGuideWithoutCalls],
+      AppFlavor.delivery => [all[3], notificationGuide],
+      AppFlavor.taxiCaptain => [all[4], notificationGuide],
+      AppFlavor.user => all,
+      AppFlavor.company => [notificationGuideWithoutCalls],
+    };
   }
 }
 

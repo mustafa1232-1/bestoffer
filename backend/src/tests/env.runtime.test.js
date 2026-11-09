@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 
 const ENV_KEYS = [
@@ -10,6 +13,7 @@ const ENV_KEYS = [
   "JWT_SECRET_PREVIOUS",
   "CORS_ORIGINS",
   "AUTH_ALLOW_LEGACY_TOKENS",
+  "BUILD_INFO_PATH",
   "GIT_COMMIT_SHA",
   "GLOBAL_RATE_LIMIT_FLOOR",
   "PORT",
@@ -209,6 +213,49 @@ test("env falls back to railway commit sha when explicit git sha is missing", as
       assert.equal(mod.env.gitCommitSha, "railway-sha");
     }
   );
+});
+
+test("env prefers the deploy-time build-info sha over stale env vars", async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "build-info-"));
+  const file = path.join(dir, "build-info.json");
+  const sha = "0123456789abcdef0123456789abcdef01234567";
+  writeFileSync(
+    file,
+    JSON.stringify({ gitCommitSha: sha, gitDirty: false, builtAt: "2026-10-20T00:00:00.000Z" })
+  );
+  try {
+    await withEnv(
+      {
+        BUILD_INFO_PATH: file,
+        GIT_COMMIT_SHA: "stale-explicit-sha",
+        RAILWAY_GIT_COMMIT_SHA: "railway-sha",
+      },
+      async () => {
+        const mod = await loadEnvModule();
+        assert.equal(mod.env.gitCommitSha, sha);
+        assert.equal(mod.env.gitCommitSource, "build-info");
+        assert.equal(mod.env.gitDirty, false);
+        assert.equal(mod.env.buildTime, "2026-10-20T00:00:00.000Z");
+      }
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("env ignores a malformed build-info sha", async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "build-info-"));
+  const file = path.join(dir, "build-info.json");
+  writeFileSync(file, JSON.stringify({ gitCommitSha: "not-a-sha" }));
+  try {
+    await withEnv({ BUILD_INFO_PATH: file, RAILWAY_GIT_COMMIT_SHA: "railway-sha" }, async () => {
+      const mod = await loadEnvModule();
+      assert.equal(mod.env.gitCommitSha, "railway-sha");
+      assert.equal(mod.env.gitCommitSource, "RAILWAY_GIT_COMMIT_SHA");
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("env leaves git commit sha blank when no deployment sha is configured", async () => {

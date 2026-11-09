@@ -12,8 +12,9 @@ import {
   request,
 } from "./e2eTestUtils.js";
 import { cleanupE2EArtifacts } from "./cleanupE2EArtifacts.js";
+import { assertSafeE2EBaseUrl, localDefaultBaseUrl } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = localDefaultBaseUrl();
 
 function readToken(response, label) {
   const token = String(response?.data?.token || "").trim();
@@ -83,7 +84,9 @@ async function archivePost(baseUrl, actor, postId, label) {
 }
 
 async function main() {
-  const baseUrl = String(process.env.E2E_BASE_URL || DEFAULT_BASE_URL).trim();
+  const baseUrl = assertSafeE2EBaseUrl(process.env.E2E_BASE_URL || DEFAULT_BASE_URL, {
+    scriptName: "new-streams-e2e",
+  });
   const runTag = buildRunTag("streams");
   const seed = Date.now() % 100000000;
   const customerPhone = buildPhone("079", seed);

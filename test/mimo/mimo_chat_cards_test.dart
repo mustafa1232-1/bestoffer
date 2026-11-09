@@ -68,6 +68,8 @@ class _FakeApi extends MimoChatApi {
   final sent = <List<Map<String, dynamic>>>[];
   final contexts = <Map<String, dynamic>>[];
   final ratings = <bool>[];
+  final ratedCacheIds = <int?>[];
+  final ratingReasons = <String?>[];
   final accepted = <List<Map<String, dynamic>>>[];
 
   @override
@@ -76,7 +78,13 @@ class _FakeApi extends MimoChatApi {
     required String question,
     required String answer,
     String? refs,
-  }) async => ratings.add(up);
+    int? cacheId,
+    String? reason,
+  }) async {
+    ratings.add(up);
+    ratedCacheIds.add(cacheId);
+    ratingReasons.add(reason);
+  }
 
   @override
   Future<void> cartAdded(List<Map<String, dynamic>> items) async =>
@@ -155,7 +163,12 @@ List<List<MimoStreamEvent>> _script() => [
       'priority': 'urgent',
     }),
     const MimoStreamEvent('ui', {'type': 'mood', 'mood': 'yummy'}),
-    const MimoStreamEvent('done', {'refs': ''}),
+    const MimoStreamEvent('done', {'refs': '', 'cacheId': 42}),
+  ],
+  [
+    const MimoStreamEvent('delta', {'text': 'هذا جواب ثاني'}),
+    const MimoStreamEvent('ui', {'type': 'mood', 'mood': 'happy'}),
+    const MimoStreamEvent('done', {'refs': '', 'cacheId': 43}),
   ],
 ];
 
@@ -208,8 +221,22 @@ void main() {
     await tester.tap(find.byIcon(Icons.thumb_up_alt_outlined).first);
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(api.ratings, [true]);
+    expect(api.ratedCacheIds, [42]);
+    expect(api.ratingReasons, [null]);
     expect(container.read(mimoChatControllerProvider).mood, MimoMood.love);
     expect(find.text('شكراً! تعلمت'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'سؤال ثاني');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.tap(find.byIcon(Icons.thumb_down_alt_outlined).first);
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('شنو المشكلة بالجواب؟'), findsOneWidget);
+    await tester.tap(find.text('ما فهم سؤالي'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(api.ratings, [true, false]);
+    expect(api.ratedCacheIds, [42, 43]);
+    expect(api.ratingReasons, [null, 'misunderstood']);
 
     // The escalation card lets the user follow the ticket.
     expect(find.text('وصلت مشكلتك للإدارة'), findsOneWidget);

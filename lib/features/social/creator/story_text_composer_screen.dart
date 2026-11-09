@@ -116,10 +116,10 @@ class _StoryTextComposerScreenState extends State<StoryTextComposerScreen> {
   }
 
   IconData get _alignIcon => switch (_align) {
-        TextAlign.center => Icons.format_align_center_rounded,
-        TextAlign.start => Icons.format_align_right_rounded,
-        _ => Icons.format_align_left_rounded,
-      };
+    TextAlign.center => Icons.format_align_center_rounded,
+    TextAlign.start => Icons.format_align_right_rounded,
+    _ => Icons.format_align_left_rounded,
+  };
 
   Future<void> _capture() async {
     if (_exporting) return;
@@ -136,15 +136,14 @@ class _StoryTextComposerScreenState extends State<StoryTextComposerScreen> {
     _focus.unfocus();
     await Future<void>.delayed(const Duration(milliseconds: 120));
     try {
-      final boundary = _cardKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
+      final boundary =
+          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) {
         setState(() => _exporting = false);
         return;
       }
       final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData =
-          await image.toByteData(format: ui.ImageByteFormat.png);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       if (byteData == null) {
         setState(() => _exporting = false);
@@ -227,8 +226,9 @@ class _StoryTextComposerScreenState extends State<StoryTextComposerScreen> {
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(Icons.close_rounded),
                     color: _textColor,
-                    tooltip: MaterialLocalizations.of(context)
-                        .closeButtonTooltip,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
                   ),
                 ],
               ),
@@ -286,8 +286,10 @@ class _StoryTextComposerScreenState extends State<StoryTextComposerScreen> {
                     height: 78,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border:
-                          Border.all(color: const Color(0xFFE6C98A), width: 4),
+                      border: Border.all(
+                        color: const Color(0xFFE6C98A),
+                        width: 4,
+                      ),
                       color: Colors.black.withValues(alpha: 0.25),
                     ),
                     child: Center(
@@ -308,8 +310,11 @@ class _StoryTextComposerScreenState extends State<StoryTextComposerScreen> {
                                   ),
                                 ),
                               )
-                            : const Icon(Icons.check_rounded,
-                                color: Color(0xFF0D1B2A), size: 30),
+                            : const Icon(
+                                Icons.check_rounded,
+                                color: Color(0xFF0D1B2A),
+                                size: 30,
+                              ),
                       ),
                     ),
                   ),

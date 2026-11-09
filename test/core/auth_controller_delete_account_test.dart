@@ -126,6 +126,7 @@ class _FakeAuthRepo implements AuthRepo {
     double? latitude,
     double? longitude,
     String? referralCode,
+    String? otpProof,
     required bool analyticsConsentAccepted,
     String analyticsConsentVersion = 'analytics_v1',
     LocalImageFile? imageFile,
@@ -205,6 +206,15 @@ class _FakeAuthRepo implements AuthRepo {
     required String currentPin,
     String? newPhone,
     String? newPin,
+    String? otpProof,
+    String? oldPhoneOtpProof,
+    String? newPhoneOtpProof,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<UserModel> completeDeviceLogin({
+    required String approvalToken,
+    String? otpProof,
   }) => throw UnimplementedError();
 }
 
@@ -276,7 +286,7 @@ void main() {
       addTearDown(container.dispose);
       container.read(authControllerProvider.notifier);
 
-      expect(await controller.deleteAccount(), isTrue);
+      expect(await controller.deleteAccount(otpProof: 'test-proof'), isTrue);
       expect(adapter.deleteCalls, 1);
       expect(repo.logoutCalls, 1);
       expect(container.read(authControllerProvider).isAuthed, isFalse);
@@ -309,7 +319,7 @@ void main() {
       addTearDown(container.dispose);
       container.read(authControllerProvider.notifier);
 
-      expect(await controller.deleteAccount(), isFalse);
+      expect(await controller.deleteAccount(otpProof: 'test-proof'), isFalse);
       expect(adapter.deleteCalls, 1);
       expect(repo.logoutCalls, 0);
       expect(container.read(authControllerProvider).isAuthed, isTrue);

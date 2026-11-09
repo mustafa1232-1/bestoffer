@@ -102,6 +102,12 @@ class _FakeAuthController extends AuthController {
 }
 
 Future<void> _pumpAssistant(WidgetTester tester, _FakeAssistantApi api) async {
+  // Phone-sized viewport: the HIG text scale and 52pt buttons need more room
+  // than the 800x600 test default.
+  tester.view.physicalSize = const Size(430, 1100);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[
@@ -146,23 +152,31 @@ void main() {
   ) async {
     await _pumpAssistant(tester, _FakeAssistantApi());
 
+    await tester.ensureVisible(find.text('اسأل بحرية'));
     await tester.tap(find.text('اسأل بحرية'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Assistant response'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('إرسال'), findsOneWidget);
   });
 
   testWidgets('guided shopping returns actionable ranked cards', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final api = _FakeAssistantApi();
     await _pumpAssistant(tester, api);
 
+    await tester.ensureVisible(find.text('تسوق بذكاء'));
     await tester.tap(find.text('تسوق بذكاء'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'سماعة لاسلكية');
-    await tester.ensureVisible(find.text('اعرض أفضل الخيارات'));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -220));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('اعرض أفضل الخيارات'));
     await tester.pumpAndSettle();
 

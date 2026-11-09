@@ -37,7 +37,9 @@ class _StoreOwnerReceivablesScreenState
   }
 
   Future<void> _reload() {
-    return ref.read(ownerControllerProvider.notifier).loadMerchantReceivablesV2();
+    return ref
+        .read(ownerControllerProvider.notifier)
+        .loadMerchantReceivablesV2();
   }
 
   double _n(dynamic value) {
@@ -64,8 +66,8 @@ class _StoreOwnerReceivablesScreenState
     final message = ok
         ? successMessage
         : (latestState.error?.trim().isNotEmpty ?? false)
-            ? latestState.error!
-            : fallbackMessage;
+        ? latestState.error!
+        : fallbackMessage;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
@@ -128,35 +130,36 @@ class _StoreOwnerReceivablesScreenState
                 Navigator.of(context).pop();
                 final draft =
                     await showMaslakiBottomSheet<MerchantFinancialRequestDraft>(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => MerchantFinancialRequestFormSheet(
-                    initialValue: MerchantFinancialRequestDraft(
-                      requestType: request.requestType,
-                      paymentScope: request.paymentScope,
-                      amount: request.requestedAmount > 0
-                          ? request.requestedAmount
-                          : request.amount,
-                      note: request.note,
-                      paymentMethod: request.paymentMethod,
-                      paymentMethodOther: request.paymentMethodOther,
-                      paymentAt: request.paymentDate,
-                      referenceCode: request.referenceCode,
-                      receiverName: request.receiverName,
-                      selectionMode: request.selectionMode,
-                      selectedInvoiceIds: _selectedInvoiceIds(
-                        request.selectionMeta,
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => MerchantFinancialRequestFormSheet(
+                        initialValue: MerchantFinancialRequestDraft(
+                          requestType: request.requestType,
+                          paymentScope: request.paymentScope,
+                          amount: request.requestedAmount > 0
+                              ? request.requestedAmount
+                              : request.amount,
+                          note: request.note,
+                          paymentMethod: request.paymentMethod,
+                          paymentMethodOther: request.paymentMethodOther,
+                          paymentAt: request.paymentDate,
+                          referenceCode: request.referenceCode,
+                          receiverName: request.receiverName,
+                          selectionMode: request.selectionMode,
+                          selectedInvoiceIds: _selectedInvoiceIds(
+                            request.selectionMeta,
+                          ),
+                          targetAmount:
+                              request.selectionMode == 'auto_match_amount'
+                              ? _n(request.selectionMeta['requestedAmount'])
+                              : null,
+                          confirmedAdjustedAmount: _n(
+                            request.selectionMeta['confirmedAdjustedAmount'],
+                          ),
+                          selectionMeta: request.selectionMeta,
+                        ),
                       ),
-                      targetAmount: request.selectionMode == 'auto_match_amount'
-                          ? _n(request.selectionMeta['requestedAmount'])
-                          : null,
-                      confirmedAdjustedAmount: _n(
-                        request.selectionMeta['confirmedAdjustedAmount'],
-                      ),
-                      selectionMeta: request.selectionMeta,
-                    ),
-                  ),
-                );
+                    );
                 if (draft == null) return;
                 final ok = await ref
                     .read(ownerControllerProvider.notifier)
@@ -245,14 +248,16 @@ class _StoreOwnerReceivablesScreenState
 
     final storeBreakdown = Map<String, dynamic>.from(
       (Map<String, dynamic>.from(
-        (summary['storePaysApp'] as Map?) ?? const {},
-      )['breakdown'] as Map?) ??
+                (summary['storePaysApp'] as Map?) ?? const {},
+              )['breakdown']
+              as Map?) ??
           const {},
     );
     final appBreakdown = Map<String, dynamic>.from(
       (Map<String, dynamic>.from(
-        (summary['appPaysStore'] as Map?) ?? const {},
-      )['breakdown'] as Map?) ??
+                (summary['appPaysStore'] as Map?) ?? const {},
+              )['breakdown']
+              as Map?) ??
           const {},
     );
     final storeTotals = Map<String, dynamic>.from(
@@ -263,8 +268,9 @@ class _StoreOwnerReceivablesScreenState
     );
     final invoiceSummary = Map<String, dynamic>.from(
       (Map<String, dynamic>.from(
-        (summary['receivableInvoices'] as Map?) ?? const {},
-      )['summary'] as Map?) ??
+                (summary['receivableInvoices'] as Map?) ?? const {},
+              )['summary']
+              as Map?) ??
           const {},
     );
     final openInvoiceCount =
@@ -296,56 +302,62 @@ class _StoreOwnerReceivablesScreenState
         icon: const Icon(Icons.add_card_outlined),
         label: Text(l10n.ownerReceivablesNewRequest),
       ),
-      body: SafeArea(top: false, child: Column(
-        children: [
-          if (state.savingOrder) const LinearProgressIndicator(minHeight: 2),
-          if ((state.error ?? '').trim().isNotEmpty)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: Text(
-                state.error!,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onErrorContainer,
-                  fontWeight: FontWeight.w600,
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            if (state.savingOrder) const LinearProgressIndicator(minHeight: 2),
+            if ((state.error ?? '').trim().isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Text(
+                  state.error!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onErrorContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _reload,
+                child: TabBarView(
+                  controller: _tab,
+                  children: [
+                    _RequestListView(
+                      title: l10n.ownerReceivablesSectionStoreDebtTitle,
+                      outstanding: _n(storeTotals['outstanding']),
+                      debit: _n(storeTotals['debit']),
+                      credit: _n(storeTotals['credit']),
+                      auxiliaryLabel: l10n.ownerReceivablesOpenInvoices,
+                      auxiliaryValue:
+                          '$openInvoiceCount - ${formatIqd(_n(invoiceSummary['appReceivableAmount']))}',
+                      requests: storePaysApp,
+                      onTapRequest: _showDetails,
+                    ),
+                    _RequestListView(
+                      title: l10n.ownerReceivablesSectionAppDebtTitle,
+                      outstanding: _n(appTotals['outstanding']),
+                      debit: _n(appTotals['debit']),
+                      credit: _n(appTotals['credit']),
+                      auxiliaryLabel: l10n.ownerReceivablesAwaitingConfirmation,
+                      auxiliaryValue:
+                          '${appPaysStore.where((request) => request.canConfirmByMerchant).length}',
+                      requests: appPaysStore,
+                      onTapRequest: _showDetails,
+                    ),
+                  ],
                 ),
               ),
             ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _reload,
-              child: TabBarView(
-                controller: _tab,
-                children: [
-                  _RequestListView(
-                    title: l10n.ownerReceivablesSectionStoreDebtTitle,
-                    outstanding: _n(storeTotals['outstanding']),
-                    debit: _n(storeTotals['debit']),
-                    credit: _n(storeTotals['credit']),
-                    auxiliaryLabel: l10n.ownerReceivablesOpenInvoices,
-                    auxiliaryValue:
-                        '$openInvoiceCount - ${formatIqd(_n(invoiceSummary['appReceivableAmount']))}',
-                    requests: storePaysApp,
-                    onTapRequest: _showDetails,
-                  ),
-                  _RequestListView(
-                    title: l10n.ownerReceivablesSectionAppDebtTitle,
-                    outstanding: _n(appTotals['outstanding']),
-                    debit: _n(appTotals['debit']),
-                    credit: _n(appTotals['credit']),
-                    auxiliaryLabel: l10n.ownerReceivablesAwaitingConfirmation,
-                    auxiliaryValue:
-                        '${appPaysStore.where((request) => request.canConfirmByMerchant).length}',
-                    requests: appPaysStore,
-                    onTapRequest: _showDetails,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      )),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -358,7 +370,8 @@ class _RequestListView extends StatelessWidget {
   final String auxiliaryLabel;
   final String auxiliaryValue;
   final List<MerchantFinancialRequestModel> requests;
-  final Future<void> Function(MerchantFinancialRequestModel request) onTapRequest;
+  final Future<void> Function(MerchantFinancialRequestModel request)
+  onTapRequest;
 
   const _RequestListView({
     required this.title,
@@ -396,8 +409,7 @@ class _RequestListView extends StatelessWidget {
       'pending_admin_confirmation' =>
         l10n.ownerReceivablesStatusAwaitingAdminApproval,
       'pending_admin_review' => l10n.ownerReceivablesStatusAwaitingReview,
-      'returned_for_revision' =>
-        l10n.ownerReceivablesStatusReturnedForRevision,
+      'returned_for_revision' => l10n.ownerReceivablesStatusReturnedForRevision,
       'approved_by_admin' => l10n.ownerReceivablesStatusApproved,
       'assigned_for_payment' => l10n.ownerReceivablesStatusAssignedForPayment,
       'awaiting_store_confirmation' =>
@@ -453,14 +465,18 @@ class _RequestListView extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
                 onTap: () => onTapRequest(request),
-                title: Text('#${request.id} - ${formatIqd(request.requestedAmount)}'),
+                title: Text(
+                  '#${request.id} - ${formatIqd(request.requestedAmount)}',
+                ),
                 subtitle: Text(
                   '${l10n.commonStatus}: ${_statusLabel(context, request.status)}\n'
                   '${l10n.commonLinkedInvoices}: ${request.linkedInvoiceCount}',
                 ),
                 trailing: Chip(
                   label: Text(_statusLabel(context, request.status)),
-                  backgroundColor: _statusColor(request.status).withValues(alpha: 0.12),
+                  backgroundColor: _statusColor(
+                    request.status,
+                  ).withValues(alpha: 0.12),
                   side: BorderSide(color: _statusColor(request.status)),
                   labelStyle: TextStyle(
                     color: _statusColor(request.status),

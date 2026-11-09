@@ -141,7 +141,10 @@ class SocialMediaPickerV3 {
     return PickedSocialMedia(
       path: normalized.path,
       name: normalized.name.isNotEmpty ? normalized.name : file.name,
-      mimeType: normalized.mimeType ?? file.mimeType ?? _mimeFromName(file.name, type),
+      mimeType:
+          normalized.mimeType ??
+          file.mimeType ??
+          _mimeFromName(file.name, type),
       sizeBytes: size,
       type: type,
     );

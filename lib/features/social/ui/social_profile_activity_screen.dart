@@ -120,52 +120,53 @@ class SocialProfileActivityScreen extends StatelessWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.socialProfileActivityTitle),
+      appBar: AppBar(title: Text(l10n.socialProfileActivityTitle)),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            _SectionTitle(
+              title: l10n.socialProfileActivityContentTitle,
+              subtitle: l10n.socialProfileActivityContentSubtitle,
+            ),
+            const SizedBox(height: 12),
+            _MetricsGrid(items: primaryItems),
+            if (favoriteMerchants.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Text(
+                l10n.socialProfileActivityFrequentMerchants,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: favoriteMerchants
+                    .map((item) => _MerchantPill(label: item))
+                    .toList(growable: false),
+              ),
+            ],
+            const SizedBox(height: 24),
+            _SectionTitle(
+              title: l10n.socialProfileActivityEngagementTitle,
+              subtitle: l10n.socialProfileActivityEngagementSubtitle,
+            ),
+            const SizedBox(height: 12),
+            _MetricsGrid(items: engagementItems),
+            if (onOpenInsights != null) ...[
+              const SizedBox(height: 24),
+              FilledButton.tonalIcon(
+                onPressed: onOpenInsights,
+                icon: const Icon(Icons.insights_outlined),
+                label: Text(l10n.socialProfileActivityOpenInsights),
+              ),
+            ],
+          ],
+        ),
       ),
-      body: SafeArea(top: false, child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          _SectionTitle(
-            title: l10n.socialProfileActivityContentTitle,
-            subtitle: l10n.socialProfileActivityContentSubtitle,
-          ),
-          const SizedBox(height: 12),
-          _MetricsGrid(items: primaryItems),
-          if (favoriteMerchants.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            Text(
-              l10n.socialProfileActivityFrequentMerchants,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: favoriteMerchants
-                  .map((item) => _MerchantPill(label: item))
-                  .toList(growable: false),
-            ),
-          ],
-          const SizedBox(height: 24),
-          _SectionTitle(
-            title: l10n.socialProfileActivityEngagementTitle,
-            subtitle: l10n.socialProfileActivityEngagementSubtitle,
-          ),
-          const SizedBox(height: 12),
-          _MetricsGrid(items: engagementItems),
-          if (onOpenInsights != null) ...[
-            const SizedBox(height: 24),
-            FilledButton.tonalIcon(
-              onPressed: onOpenInsights,
-              icon: const Icon(Icons.insights_outlined),
-              label: Text(l10n.socialProfileActivityOpenInsights),
-            ),
-          ],
-        ],
-      )),
     );
   }
 }
@@ -202,20 +203,19 @@ class _SectionTitle extends StatelessWidget {
       children: [
         Text(
           title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w900,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 4),
         Text(
           subtitle,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.7),
-                fontWeight: FontWeight.w600,
-              ),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.7),
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );
@@ -236,10 +236,9 @@ class _MetricsGrid extends StatelessWidget {
         final usableWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
-        final tileWidth =
-            ((usableWidth - ((columns - 1) * spacing)) / columns)
-                .clamp(120.0, 460.0)
-                .toDouble();
+        final tileWidth = ((usableWidth - ((columns - 1) * spacing)) / columns)
+            .clamp(120.0, 460.0)
+            .toDouble();
         return Wrap(
           spacing: spacing,
           runSpacing: spacing,
@@ -277,24 +276,24 @@ class _ActivityMetricTile extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             '${item.value}',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 4),
           Text(
             item.label,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(
             item.onTap == null ? l10n.commonMetric : l10n.commonOpen,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w800,
-                ),
+              color: scheme.primary,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),

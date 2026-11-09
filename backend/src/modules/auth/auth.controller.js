@@ -15,6 +15,7 @@ import {
 } from "../../shared/utils/upload.js";
 import { extractDeviceContext } from "../../shared/utils/device-fingerprint.js";
 import { resolveAccessAuth } from "../../shared/middleware/access-auth.js";
+import * as otpService from "./otp.service.js";
 
 /**
  * Purpose:
@@ -42,10 +43,80 @@ export async function register(req, res, next) {
     const v = validateRegister(body);
     if (!v.ok) return res.status(400).json({ message: "VALIDATION_ERROR", fields: v.errors });
 
+    let otpPayload = null;
+    if (service.isRegistrationOtpRequired() || body.otpProof) {
+      otpPayload = await otpService.assertOtpProof({
+        proof: body.otpProof,
+        phone: body.phone,
+        purpose: "register",
+        deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
+      });
+    }
     const out = await service.register(body, extractDeviceContext(req));
+    if (otpPayload) {
+      await otpService.consumeOtpProof(otpPayload, "register");
+      await service.markPhoneVerified(out.user.id, {
+        deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
+      });
+      out.user.phoneVerified = true;
+    }
     res.status(201).json(out);
   } catch (e) {
     next(e);
+  }
+}
+
+export async function requestOtp(req, res, next) {
+  try {
+    res.status(202).json(await otpService.requestOtp(req.body || {}));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function verifyOtp(req, res, next) {
+  try {
+    res.json(
+      await otpService.verifyOtp({
+        ...(req.body || {}),
+        deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
+      }),
+    );
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function resetPinWithOtp(req, res, next) {
+  try {
+    const otpPayload = await otpService.assertOtpProof({
+      proof: req.body?.proof,
+      phone: req.body?.phone,
+      purpose: "pin_reset",
+      deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
+    });
+    const out = await service.resetPinWithVerifiedOtp(
+      req.body?.phone,
+      req.body?.newPin,
+    );
+    await otpService.consumeOtpProof(otpPayload, "pin_reset");
+    res.json(out);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function restoreAccountWithOtp(req, res, next) {
+  try {
+    res.json(
+      await service.restoreAccountWithVerifiedOtp(
+        req.body?.phone,
+        req.body?.proof,
+        { deviceFingerprint: extractDeviceContext(req).deviceFingerprint },
+      ),
+    );
+  } catch (error) {
+    next(error);
   }
 }
 
@@ -121,11 +192,28 @@ export async function registerWithCard(req, res, next) {
       return res.status(400).json({ message: "VALIDATION_ERROR", fields: v.errors });
     }
 
+    let otpPayload = null;
+    if (service.isRegistrationOtpRequired() || body.otpProof) {
+      otpPayload = await otpService.assertOtpProof({
+        proof: body.otpProof,
+        phone: body.phone,
+        purpose: "register",
+        deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
+      });
+    }
+
     const out = await service.registerWithResidenceCard(
       body,
       { cardImageUrl: body.cardImageUrl || null },
       extractDeviceContext(req)
     );
+    if (otpPayload) {
+      await otpService.consumeOtpProof(otpPayload, "register_with_card");
+      await service.markPhoneVerified(out.user.id, {
+        deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
+      });
+      out.user.phoneVerified = true;
+    }
     res.status(201).json(out);
   } catch (e) {
     next(e);
@@ -141,10 +229,46 @@ export async function login(req, res, next) {
     if (!v.ok) return res.status(400).json({ message: "VALIDATION_ERROR", fields: v.errors });
 
     const out = await service.login(req.body, extractDeviceContext(req));
-    res.json(out);
+    res.status(out.deviceApprovalRequired ? 202 : 200).json(out);
   } catch (e) {
     next(e);
   }
+}
+
+export async function pendingDeviceApprovals(req, res, next) {
+  try { res.json(await service.getPendingDeviceApprovals(req.userId)); }
+  catch (error) { next(error); }
+}
+
+export async function decideDeviceApproval(req, res, next) {
+  try {
+    res.json(await service.decidePendingDeviceApproval({
+      userId: req.userId,
+      sessionId: req.authSessionId,
+      approvalToken: req.params.approvalToken,
+      approve: req.body?.approve === true,
+    }));
+  } catch (error) { next(error); }
+}
+
+export async function getDeviceApprovalStatus(req, res, next) {
+  try { res.json(await service.deviceApprovalStatus(req.params.approvalToken)); }
+  catch (error) { next(error); }
+}
+
+export async function requestDeviceOtpFallback(req, res, next) {
+  try { res.json(await service.requestDeviceOtpFallback(req.params.approvalToken)); }
+  catch (error) { next(error); }
+}
+
+export async function completeDeviceLogin(req, res, next) {
+  try {
+    res.json(await service.completeApprovedDeviceLogin({
+      approvalToken: req.params.approvalToken,
+      otpProof: req.body?.otpProof,
+      deviceContext: extractDeviceContext(req),
+    }));
+  } catch (error) { next(error); }
 }
 
 export async function requestPinReset(req, res, next) {
@@ -215,10 +339,31 @@ export async function updateAccount(req, res, next) {
 
     const out = await service.updateAccount(req.userId, req.body || {}, {
       currentSessionId: req.authSessionId || null,
+      deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
     });
     res.json(out);
   } catch (e) {
     next(e);
+  }
+}
+
+export async function phoneVerificationStatus(req, res, next) {
+  try {
+    res.json(await service.getPhoneVerificationStatus(req.userId));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function completePhoneVerification(req, res, next) {
+  try {
+    res.json(
+      await service.completePhoneVerification(req.userId, req.body?.proof, {
+        deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
+      }),
+    );
+  } catch (error) {
+    next(error);
   }
 }
 

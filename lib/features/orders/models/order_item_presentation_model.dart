@@ -27,10 +27,10 @@ class OrderItemPresentationEntry {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'label': label,
-        'value': value,
-        if (hex != null) 'hex': hex,
-      };
+    'label': label,
+    'value': value,
+    if (hex != null) 'hex': hex,
+  };
 
   factory OrderItemPresentationEntry.fromAny(dynamic raw) {
     if (raw is String) {
@@ -205,7 +205,8 @@ class OrderItemPresentationModel {
   }
 
   static Map<String, dynamic>? _snapshotFromRaw(Map<String, dynamic> raw) {
-    final snapshotRaw = raw['display_snapshot_json'] ??
+    final snapshotRaw =
+        raw['display_snapshot_json'] ??
         raw['displaySnapshotJson'] ??
         raw['display_snapshot'] ??
         raw['displaySnapshot'];
@@ -228,26 +229,23 @@ class OrderItemPresentationModel {
     OrderItemModel item, {
     Map<String, dynamic>? orderContext,
   }) {
-    return OrderItemPresentationModel.fromRawMap(
-      <String, dynamic>{
-        'id': item.id,
-        'order_id': item.orderId,
-        'product_id': item.productId,
-        'product_name': item.productName,
-        'base_unit_price': item.baseUnitPrice,
-        'unit_price': item.unitPrice,
-        'quantity': item.quantity,
-        'selected_modifiers_json': item.selectedModifiers,
-        'selected_variant_json': item.selectedVariant,
-        'selected_variant_options_json': item.selectedVariantSelections,
-        'variant_price_delta_total': item.variantPriceDeltaTotal,
-        'line_discount_total': item.lineDiscountTotal,
-        'line_total': item.lineTotal,
-        'pricing_breakdown_json': item.pricingBreakdown,
-        'display_snapshot_json': item.displaySnapshotJson,
-      },
-      orderContext: orderContext,
-    );
+    return OrderItemPresentationModel.fromRawMap(<String, dynamic>{
+      'id': item.id,
+      'order_id': item.orderId,
+      'product_id': item.productId,
+      'product_name': item.productName,
+      'base_unit_price': item.baseUnitPrice,
+      'unit_price': item.unitPrice,
+      'quantity': item.quantity,
+      'selected_modifiers_json': item.selectedModifiers,
+      'selected_variant_json': item.selectedVariant,
+      'selected_variant_options_json': item.selectedVariantSelections,
+      'variant_price_delta_total': item.variantPriceDeltaTotal,
+      'line_discount_total': item.lineDiscountTotal,
+      'line_total': item.lineTotal,
+      'pricing_breakdown_json': item.pricingBreakdown,
+      'display_snapshot_json': item.displaySnapshotJson,
+    }, orderContext: orderContext);
   }
 
   factory OrderItemPresentationModel.fromCartItemModel(
@@ -272,22 +270,16 @@ class OrderItemPresentationModel {
     final lineTotal = pricing.lineTotal + (modifiersUnitTotal * item.quantity);
     final selectedVariantSelections = item.selectedVariantSelections;
     final color = _entry(
-      selectedVariantSelections.firstWhere(
-        (entry) {
-          final group = parseString(entry['groupCode'] ?? entry['groupLabel']);
-          return group.toLowerCase().contains('color') || group.contains('لون');
-        },
-        orElse: () => const <String, dynamic>{},
-      ),
+      selectedVariantSelections.firstWhere((entry) {
+        final group = parseString(entry['groupCode'] ?? entry['groupLabel']);
+        return group.toLowerCase().contains('color') || group.contains('لون');
+      }, orElse: () => const <String, dynamic>{}),
     );
     final size = _entry(
-      selectedVariantSelections.firstWhere(
-        (entry) {
-          final group = parseString(entry['groupCode'] ?? entry['groupLabel']);
-          return group.toLowerCase().contains('size') || group.contains('مقاس');
-        },
-        orElse: () => const <String, dynamic>{},
-      ),
+      selectedVariantSelections.firstWhere((entry) {
+        final group = parseString(entry['groupCode'] ?? entry['groupLabel']);
+        return group.toLowerCase().contains('size') || group.contains('مقاس');
+      }, orElse: () => const <String, dynamic>{}),
     );
     final specs = selectedVariantSelections
         .map((entry) => OrderItemPresentationEntry.fromAny(entry))
@@ -314,7 +306,11 @@ class OrderItemPresentationModel {
       'specs': specs.map((entry) => entry.toJson()).toList(growable: false),
       'options': item.selectedModifiers
           .map((entry) => OrderItemPresentationEntry.fromAny(entry).toJson())
-          .where((entry) => (entry['label'] as String?)?.isNotEmpty == true || (entry['value'] as String?)?.isNotEmpty == true)
+          .where(
+            (entry) =>
+                (entry['label'] as String?)?.isNotEmpty == true ||
+                (entry['value'] as String?)?.isNotEmpty == true,
+          )
           .toList(growable: false),
       'addons': const <dynamic>[],
       'removals': const <dynamic>[],
@@ -335,7 +331,9 @@ class OrderItemPresentationModel {
   }) {
     final map = Map<String, dynamic>.from(raw);
     final snapshot = _snapshotFromRaw(map);
-    final order = orderContext == null ? const <String, dynamic>{} : Map<String, dynamic>.from(orderContext);
+    final order = orderContext == null
+        ? const <String, dynamic>{}
+        : Map<String, dynamic>.from(orderContext);
 
     if (snapshot != null) {
       final normalizedSpecs = _entryList(snapshot['specs']);
@@ -359,15 +357,32 @@ class OrderItemPresentationModel {
       );
       return OrderItemPresentationModel(
         displaySnapshotJson: snapshot,
-        productId: parseNullableInt(snapshot['productId'] ?? snapshot['product_id']),
-        productName: parseString(snapshot['productName'] ?? snapshot['product_name']),
-        productImageUrl: parseNullableString(snapshot['productImageUrl'] ?? snapshot['product_image_url']),
-        thumbnailUrl: parseNullableString(snapshot['thumbnailUrl'] ?? snapshot['thumbnail_url']) ??
-            parseNullableString(snapshot['productImageUrl'] ?? snapshot['product_image_url']),
+        productId: parseNullableInt(
+          snapshot['productId'] ?? snapshot['product_id'],
+        ),
+        productName: parseString(
+          snapshot['productName'] ?? snapshot['product_name'],
+        ),
+        productImageUrl: parseNullableString(
+          snapshot['productImageUrl'] ?? snapshot['product_image_url'],
+        ),
+        thumbnailUrl:
+            parseNullableString(
+              snapshot['thumbnailUrl'] ?? snapshot['thumbnail_url'],
+            ) ??
+            parseNullableString(
+              snapshot['productImageUrl'] ?? snapshot['product_image_url'],
+            ),
         sku: parseNullableString(snapshot['sku']),
-        variantId: parseNullableInt(snapshot['variantId'] ?? snapshot['variant_id']),
-        variantName: parseNullableString(snapshot['variantName'] ?? snapshot['variant_name']),
-        variantSku: parseNullableString(snapshot['variantSku'] ?? snapshot['variant_sku']),
+        variantId: parseNullableInt(
+          snapshot['variantId'] ?? snapshot['variant_id'],
+        ),
+        variantName: parseNullableString(
+          snapshot['variantName'] ?? snapshot['variant_name'],
+        ),
+        variantSku: parseNullableString(
+          snapshot['variantSku'] ?? snapshot['variant_sku'],
+        ),
         quantity: parseInt(snapshot['quantity']),
         unitPrice: parseDouble(snapshot['unitPrice'] ?? snapshot['unit_price']),
         lineTotal: parseDouble(snapshot['lineTotal'] ?? snapshot['line_total']),
@@ -378,14 +393,19 @@ class OrderItemPresentationModel {
         options: _entryList(snapshot['options']),
         addons: _entryList(snapshot['addons']),
         removals: _entryList(snapshot['removals']),
-        userNote: parseNullableString(snapshot['userNote'] ?? snapshot['user_note']),
-        activityType: parseNullableString(snapshot['activityType'] ?? snapshot['activity_type']),
+        userNote: parseNullableString(
+          snapshot['userNote'] ?? snapshot['user_note'],
+        ),
+        activityType: parseNullableString(
+          snapshot['activityType'] ?? snapshot['activity_type'],
+        ),
         storeId: resolvedStoreId,
         storeName: resolvedStoreName,
       );
     }
 
-    final selectedVariant = map['selected_variant_json'] ?? map['selectedVariant'];
+    final selectedVariant =
+        map['selected_variant_json'] ?? map['selectedVariant'];
     final selectedVariantMap = selectedVariant is Map
         ? Map<String, dynamic>.from(selectedVariant)
         : const <String, dynamic>{};
@@ -406,11 +426,13 @@ class OrderItemPresentationModel {
               'hex': selectedVariantMap['colorHex'],
             }
           : selectedVariantSelections.firstWhere(
-              (entry) => entry.label.toLowerCase().contains('color') ||
+              (entry) =>
+                  entry.label.toLowerCase().contains('color') ||
                   entry.value.toLowerCase().contains('color') ||
                   entry.label.contains('لون') ||
                   entry.value.contains('لون'),
-              orElse: () => const OrderItemPresentationEntry(label: '', value: ''),
+              orElse: () =>
+                  const OrderItemPresentationEntry(label: '', value: ''),
             ),
     );
     final selectedSize = _entry(
@@ -420,16 +442,21 @@ class OrderItemPresentationModel {
               'value': selectedVariantMap['sizeLabel'],
             }
           : selectedVariantSelections.firstWhere(
-              (entry) => entry.label.toLowerCase().contains('size') ||
+              (entry) =>
+                  entry.label.toLowerCase().contains('size') ||
                   entry.value.toLowerCase().contains('size') ||
                   entry.label.contains('مقاس') ||
                   entry.value.contains('مقاس'),
-              orElse: () => const OrderItemPresentationEntry(label: '', value: ''),
+              orElse: () =>
+                  const OrderItemPresentationEntry(label: '', value: ''),
             ),
     );
     final specs = selectedVariantSelections.isNotEmpty
         ? selectedVariantSelections
-        : [selectedColor, selectedSize].whereType<OrderItemPresentationEntry>().toList(growable: false);
+        : [
+            selectedColor,
+            selectedSize,
+          ].whereType<OrderItemPresentationEntry>().toList(growable: false);
     final combinedOptions = <OrderItemPresentationEntry>[
       ..._entryList(map['options']),
       ...selectedModifiers,
@@ -462,10 +489,16 @@ class OrderItemPresentationModel {
     return OrderItemPresentationModel(
       displaySnapshotJson: snapshot ?? map,
       productId: parseNullableInt(
-        map['product_id'] ?? map['productId'] ?? order['product_id'] ?? order['productId'],
+        map['product_id'] ??
+            map['productId'] ??
+            order['product_id'] ??
+            order['productId'],
       ),
       productName: parseString(
-        map['product_name'] ?? map['productName'] ?? snapshot?['productName'] ?? snapshot?['product_name'],
+        map['product_name'] ??
+            map['productName'] ??
+            snapshot?['productName'] ??
+            snapshot?['product_name'],
         fallback: 'Product',
       ),
       productImageUrl: parseNullableString(
@@ -474,7 +507,8 @@ class OrderItemPresentationModel {
             snapshot?['productImageUrl'] ??
             snapshot?['product_image_url'],
       ),
-      thumbnailUrl: parseNullableString(
+      thumbnailUrl:
+          parseNullableString(
             map['thumbnail_url'] ??
                 map['thumbnailUrl'] ??
                 snapshot?['thumbnailUrl'] ??

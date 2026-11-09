@@ -19,10 +19,11 @@ import '../../../core/network/api_error_mapper.dart';
 import '../../../core/network/session_invalidation.dart';
 import '../../../core/notifications/local_notification_service.dart';
 import '../../../core/realtime/maslaki_realtime_service.dart';
-import '../../../core/theme/app_colors.dart';
+
 import 'package:core_maps/core_maps.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
+
 import '../../../core/utils/parsers.dart';
 import '../../../core/widgets/app_user_drawer.dart';
 import '../../../core/widgets/desktop_dashboard_frame.dart';
@@ -34,6 +35,9 @@ import '../data/taxi_api.dart';
 import 'taxi_cancel_reason_sheet.dart';
 import 'taxi_captain_competitions_screen.dart';
 import 'taxi_captain_notifications_screen.dart';
+
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 final taxiCaptainApiProvider = Provider<TaxiApi>((ref) {
   final dio = ref.read(dioClientProvider).dio;
@@ -208,16 +212,14 @@ class _DesktopCaptainSidebar extends StatelessWidget {
           children: [
             Text(
               captainName,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 6),
             Text(
               t('لوحة التحكم السريعة للكابتن', 'Captain quick control panel'),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurface.withValues(alpha: 0.72),
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurface.withValues(alpha: 0.72)),
             ),
             const SizedBox(height: 16),
             _DesktopCaptainInfoCard(
@@ -303,13 +305,15 @@ class _DesktopCaptainInfoCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
+        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.brandGold.withValues(alpha: 0.24)),
+        border: Border.all(
+          color: context.maslakiTokens.secondaryAccent.withValues(alpha: 0.24),
+        ),
       ),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.brandGreen),
+          Icon(icon, color: context.maslakiTokens.primaryAccent),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -317,8 +321,8 @@ class _DesktopCaptainInfoCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: AppColors.brandNavy,
+                  style: TextStyle(
+                    color: context.maslakiTokens.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -326,7 +330,9 @@ class _DesktopCaptainInfoCard extends StatelessWidget {
                 Text(
                   subtitle,
                   style: TextStyle(
-                    color: AppColors.brandNavy.withValues(alpha: 0.68),
+                    color: context.maslakiTokens.textPrimary.withValues(
+                      alpha: 0.68,
+                    ),
                   ),
                 ),
               ],
@@ -2581,12 +2587,12 @@ class _TaxiCaptainDashboardScreenState
     );
 
     return Scaffold(
-      backgroundColor: AppColors.brandIvory,
+      backgroundColor: context.maslakiTokens.backgroundPrimary,
       resizeToAvoidBottomInset: false,
       drawer: useDesktop ? null : drawerWidget,
       appBar: AppBar(
-        backgroundColor: AppColors.brandIvory,
-        foregroundColor: AppColors.brandNavy,
+        backgroundColor: context.maslakiTokens.backgroundPrimary,
+        foregroundColor: context.maslakiTokens.textPrimary,
         surfaceTintColor: Colors.transparent,
         title: Text(pageTitle),
         actions: [
@@ -2744,8 +2750,12 @@ class _TaxiCaptainDashboardScreenState
       bottomNavigationBar: useDesktop
           ? null
           : NavigationBar(
-              backgroundColor: Colors.white.withValues(alpha: 0.96),
-              indicatorColor: AppColors.brandGreen.withValues(alpha: 0.16),
+              backgroundColor: context.maslakiTokens.cardPrimary.withValues(
+                alpha: 0.96,
+              ),
+              indicatorColor: context.maslakiTokens.primaryAccent.withValues(
+                alpha: 0.16,
+              ),
               surfaceTintColor: Colors.transparent,
               selectedIndex: _tab,
               onDestinationSelected: _setTab,
@@ -2767,7 +2777,7 @@ class _TaxiCaptainDashboardScreenState
       floatingActionButton: _tab == 0
           ? FloatingActionButton.extended(
               heroTag: null,
-              backgroundColor: AppColors.brandGreen,
+              backgroundColor: context.maslakiTokens.primaryAccent,
               foregroundColor: Colors.white,
               onPressed: () => setState(() => _followMe = !_followMe),
               icon: Icon(_followMe ? Icons.gps_fixed : Icons.gps_not_fixed),
@@ -2956,7 +2966,9 @@ class _TaxiCaptainDashboardScreenState
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
+                      color: context.maslakiTokens.cardPrimary.withValues(
+                        alpha: 0.14,
+                      ),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
@@ -3292,7 +3304,9 @@ class _TaxiCaptainDashboardScreenState
                     border: Border.all(
                       color: isFocused
                           ? Colors.orangeAccent.withValues(alpha: 0.85)
-                          : Colors.white.withValues(alpha: 0.1),
+                          : context.maslakiTokens.textPrimary.withValues(
+                              alpha: 0.1,
+                            ),
                       width: isFocused ? 1.4 : 1,
                     ),
                   ),
@@ -3980,38 +3994,42 @@ class _TaxiCaptainDashboardScreenState
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
+        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.brandGold.withValues(alpha: 0.24)),
+        border: Border.all(
+          color: context.maslakiTokens.secondaryAccent.withValues(alpha: 0.24),
+        ),
       ),
       child: Row(
         children: [
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
-                color: AppColors.brandNavy,
+              style: TextStyle(
+                color: context.maslakiTokens.textPrimary,
                 fontWeight: FontWeight.bold,
               ),
             ),
           ),
           Text(
             '${_t('الرحلات', 'Rides')}: $rides',
-            style: TextStyle(color: AppColors.brandNavy.withValues(alpha: 0.7)),
+            style: TextStyle(
+              color: context.maslakiTokens.textPrimary.withValues(alpha: 0.7),
+            ),
           ),
           const SizedBox(width: 12),
           Text(
             _money(earnings),
-            style: const TextStyle(
-              color: AppColors.brandGreen,
+            style: TextStyle(
+              color: context.maslakiTokens.primaryAccent,
               fontWeight: FontWeight.w800,
             ),
           ),
           if (onTap != null) ...[
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               Icons.chevron_left_rounded,
-              color: AppColors.brandGreen,
+              color: context.maslakiTokens.primaryAccent,
               size: 20,
             ),
           ],
@@ -4076,14 +4094,14 @@ class _TaxiCaptainDashboardScreenState
     final theme = Theme.of(context);
     return Material(
       color: selected
-          ? AppColors.brandGreen.withValues(alpha: 0.16)
+          ? context.maslakiTokens.primaryAccent.withValues(alpha: 0.16)
           : Colors.white.withValues(alpha: 0.92),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
           color: selected
-              ? AppColors.brandGreen.withValues(alpha: 0.35)
-              : AppColors.brandGold.withValues(alpha: 0.22),
+              ? context.maslakiTokens.primaryAccent.withValues(alpha: 0.35)
+              : context.maslakiTokens.secondaryAccent.withValues(alpha: 0.22),
         ),
       ),
       child: InkWell(
@@ -4095,7 +4113,9 @@ class _TaxiCaptainDashboardScreenState
             label,
             style: theme.textTheme.labelLarge?.copyWith(
               fontWeight: FontWeight.w700,
-              color: selected ? AppColors.brandGreen : AppColors.brandNavy,
+              color: selected
+                  ? context.maslakiTokens.primaryAccent
+                  : context.maslakiTokens.textPrimary,
             ),
           ),
         ),

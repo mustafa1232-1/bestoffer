@@ -214,7 +214,10 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
         final bucket = '${pending['bucket']}';
         out = {
           ...out,
-          bucket: {..._map(out[bucket]), '${pending['key']}': pending['target']},
+          bucket: {
+            ..._map(out[bucket]),
+            '${pending['key']}': pending['target'],
+          },
         };
       }
     }
@@ -708,7 +711,9 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
         _failedMessageChannel = channel;
         _messageError = _friendlyError(exception);
         final current = _snapshot;
-        if (current != null) setState(() => _snapshot = _withOptimistic(current));
+        if (current != null) {
+          setState(() => _snapshot = _withOptimistic(current));
+        }
         _chatRevision.value++;
         return;
       }
@@ -731,9 +736,10 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
     Map<String, dynamic> snapshot, {
     required bool initial,
   }) {
-    final eliminations = _list(
-      snapshot['events'],
-    ).map(_map).where((event) => event['type'] == 'player_eliminated').toList();
+    final eliminations = _list(snapshot['events'])
+        .map(_map)
+        .where((event) => event['type'] == 'player_eliminated')
+        .toList();
     if (eliminations.isEmpty) return;
     final latest = eliminations.last;
     final eventId = _int(latest['id']);
@@ -829,9 +835,8 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
           : rawError.contains('MAFIA_ELIMINATED_CANNOT_INTERACT')
           ? 'خرجت من الجولة، لذلك لا يمكنك إرسال تفاعلات للاعبين الآن.'
           : 'تعذر إرسال التفاعل الآن.';
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -850,9 +855,8 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
             children: [
               Text(
                 '${player['name'] ?? 'اللاعب'}',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 12),
               Row(
@@ -930,9 +934,8 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
               children: [
                 Text(
                   'الإبلاغ عن ${player['name'] ?? 'اللاعب'}',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
@@ -1083,48 +1086,48 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
                                     duration: const Duration(milliseconds: 160),
                                     opacity: pending ? .62 : 1,
                                     child: ListTile(
-                                    trailing: pending
-                                        ? const Icon(
-                                            Icons.schedule_rounded,
-                                            size: 16,
-                                            color: Color(0xFF6B7F74),
-                                          )
-                                        : null,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    tileColor: own
-                                        ? const Color(0xFFE3F0E8)
-                                        : Colors.white,
-                                    leading: CircleAvatar(
-                                      radius: 17,
-                                      backgroundColor: own
-                                          ? const Color(0xFF215540)
-                                          : const Color(0xFFE7EDF2),
-                                      foregroundColor: own
-                                          ? Colors.white
-                                          : const Color(0xFF15382C),
-                                      child: Text(
-                                        '${item['seatNumber'] ?? '?'}',
+                                      trailing: pending
+                                          ? const Icon(
+                                              Icons.schedule_rounded,
+                                              size: 16,
+                                              color: Color(0xFF6B7F74),
+                                            )
+                                          : null,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      tileColor: own
+                                          ? const Color(0xFFE3F0E8)
+                                          : Colors.white,
+                                      leading: CircleAvatar(
+                                        radius: 17,
+                                        backgroundColor: own
+                                            ? const Color(0xFF215540)
+                                            : const Color(0xFFE7EDF2),
+                                        foregroundColor: own
+                                            ? Colors.white
+                                            : const Color(0xFF15382C),
+                                        child: Text(
+                                          '${item['seatNumber'] ?? '?'}',
+                                        ),
+                                      ),
+                                      title: Text(
+                                        '${item['senderName'] ?? 'لاعب'}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                          color: Color(0xFF215540),
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        '${item['body'] ?? ''}',
+                                        style: const TextStyle(
+                                          color: Color(0xFF182B37),
+                                          fontSize: 15,
+                                          height: 1.5,
+                                        ),
                                       ),
                                     ),
-                                    title: Text(
-                                      '${item['senderName'] ?? 'لاعب'}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13,
-                                        color: Color(0xFF215540),
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      '${item['body'] ?? ''}',
-                                      style: const TextStyle(
-                                        color: Color(0xFF182B37),
-                                        fontSize: 15,
-                                        height: 1.5,
-                                      ),
-                                    ),
-                                  ),
                                   ),
                                 );
                               },
@@ -1323,11 +1326,11 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
                         const SizedBox(height: 12),
                         if (!isCompleted) ...[
                           if (phase == 'lobby' || me['lifeStatus'] == 'alive')
-                          _ReactionBar(
-                            busy: false,
-                            isNight: isNight,
-                            onReact: (kind) => _sendInteraction(kind),
-                          ),
+                            _ReactionBar(
+                              busy: false,
+                              isNight: isNight,
+                              onReact: (kind) => _sendInteraction(kind),
+                            ),
                           const SizedBox(height: 10),
                         ],
                         _RoomPulseStrip(
@@ -1644,9 +1647,8 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
           const Text('ناقشوا الأدلة بحرية. بعد انتهاء الوقت يبدأ الترشيح.'),
         if (phase == 'day_defense')
           Text(
-            _intList(
-                  _map(snapshot['phase'])['candidateIds'],
-                ).contains(_int(me['playerId']))
+            _intList(_map(snapshot['phase'])['candidateIds'])
+                    .contains(_int(me['playerId']))
                 ? 'أنت مرشح الآن. دافع عن نفسك قبل بدء التصويت.'
                 : 'استمع إلى دفاع المرشحين. يُفتح صوتهم فقط في هذه المرحلة.',
           ),
@@ -1715,9 +1717,8 @@ class _HostControlsSheet extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'إدارة الغرفة',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w900),
                     ),
                   ),
                   OutlinedButton.icon(
@@ -1818,19 +1819,19 @@ class _HostControlsSheet extends StatelessWidget {
                   textAlign: TextAlign.center,
                 )
               else
-              FilledButton.icon(
-                key: const ValueKey('mafia-close-room'),
-                onPressed: () => Navigator.pop(
-                  context,
-                  const _MafiaHostAction(_MafiaHostActionType.close),
+                FilledButton.icon(
+                  key: const ValueKey('mafia-close-room'),
+                  onPressed: () => Navigator.pop(
+                    context,
+                    const _MafiaHostAction(_MafiaHostActionType.close),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF9F302B),
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.power_settings_new_rounded),
+                  label: const Text('إغلاق الغرفة للجميع'),
                 ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF9F302B),
-                  foregroundColor: Colors.white,
-                ),
-                icon: const Icon(Icons.power_settings_new_rounded),
-                label: const Text('إغلاق الغرفة للجميع'),
-              ),
             ],
           ),
         ),
@@ -2631,9 +2632,8 @@ class _PlayerSeat extends StatelessWidget {
                 color: selected
                     ? const Color(0xFF22685D)
                     : isNight
-                    ? const Color(
-                        0xFF17383F,
-                      ).withValues(alpha: dead ? .82 : .96)
+                    ? const Color(0xFF17383F)
+                          .withValues(alpha: dead ? .82 : .96)
                     : Colors.white.withValues(alpha: dead ? .80 : .96),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
@@ -3687,17 +3687,14 @@ IconData _roleIcon(String role) => switch (role) {
 String _roleDescription(String role) => switch (role) {
   'citizen' =>
     'راقب النقاش وصوّت بحكمة. لا تملك فعلاً ليلياً، لكن قرار المدينة بيدك.',
-  'mafia' =>
-    'تعرف فريقك وتتحدث معه ليلاً. اتفقوا على هدف واحد ولا تكشفوا أنفسكم نهاراً.',
+  'mafia' => 'تعرف فريقك وتتحدث معه ليلاً. اتفقوا على هدف واحد ولا تكشفوا أنفسكم نهاراً.',
   'don' => 'تقود فريق المافيا، وتستطيع أيضاً فحص لاعب لمعرفة إن كان هو المحقق.',
   'detective' =>
     'افحص لاعباً كل ليلة لتعرف إن كان من فريق المافيا، وانتبه لخداع المضلّل.',
-  'doctor' =>
-    'احمِ لاعباً من هجوم الليل. يمكنك حماية نفسك لكن ليس الهدف نفسه ليلتين متتاليتين.',
+  'doctor' => 'احمِ لاعباً من هجوم الليل. يمكنك حماية نفسك لكن ليس الهدف نفسه ليلتين متتاليتين.',
   'bodyguard' =>
     'احمِ لاعباً آخر. إن هاجمته المافيا تنقذه وتغادر أنت بدلاً منه.',
-  'framer' =>
-    'تقاتل مع المافيا، ويمكنك تضليل المحقق بجعل مواطن يبدو مشبوهاً لليلة واحدة.',
+  'framer' => 'تقاتل مع المافيا، ويمكنك تضليل المحقق بجعل مواطن يبدو مشبوهاً لليلة واحدة.',
   _ => '',
 };
 

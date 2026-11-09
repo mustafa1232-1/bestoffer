@@ -1728,6 +1728,7 @@ class _FieldDefinition {
   final String valueType;
   final bool showInCard;
   final bool multiline;
+
   /// Optional guidance shown under the input (the allowed options). Kept out of
   /// [label] so the product card renders a clean `label: value` instead of
   /// repeating the whole options list.
@@ -1779,12 +1780,7 @@ const Map<String, List<_FieldDefinition>> _categoryFields = {
       'Gender',
       hint: 'رجالي / نسائي / أطفال / عام',
     ),
-    _FieldDefinition(
-      'fit',
-      'القصة',
-      'Fit',
-      hint: 'Slim / Regular / Oversized',
-    ),
+    _FieldDefinition('fit', 'القصة', 'Fit', hint: 'Slim / Regular / Oversized'),
     _FieldDefinition('season', 'الموسم', 'Season'),
     _FieldDefinition(
       'wash_instructions',

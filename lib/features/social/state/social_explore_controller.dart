@@ -33,9 +33,10 @@ class SocialExploreState {
 }
 
 final socialExploreControllerProvider =
-    StateNotifierProvider.autoDispose<SocialExploreController, SocialExploreState>(
-      (ref) => SocialExploreController(ref),
-    );
+    StateNotifierProvider.autoDispose<
+      SocialExploreController,
+      SocialExploreState
+    >((ref) => SocialExploreController(ref));
 
 class SocialExploreController extends StateNotifier<SocialExploreState> {
   final Ref ref;
@@ -59,7 +60,7 @@ class SocialExploreController extends StateNotifier<SocialExploreState> {
         final suggestedOut = await api.listSuggestedPeople();
         final suggestedRows = List<dynamic>.from(
           suggestedOut['users'] ??
-          suggestedOut['people'] ??
+              suggestedOut['people'] ??
               suggestedOut['suggestedPeople'] ??
               suggestedOut['suggested_people'] ??
               const <dynamic>[],
@@ -83,11 +84,13 @@ class SocialExploreController extends StateNotifier<SocialExploreState> {
           generatedAt: initialPayload.generatedAt,
         );
       }
-      final hashtags = List<dynamic>.from(
-        results[1]['hashtags'] as List? ?? const [],
-      )
-          .map((e) => SocialHashtag.fromJson(Map<String, dynamic>.from(e as Map)))
-          .toList(growable: false);
+      final hashtags =
+          List<dynamic>.from(results[1]['hashtags'] as List? ?? const [])
+              .map(
+                (e) =>
+                    SocialHashtag.fromJson(Map<String, dynamic>.from(e as Map)),
+              )
+              .toList(growable: false);
       state = state.copyWith(
         loading: false,
         payload: payload,
@@ -106,15 +109,20 @@ class SocialExploreController extends StateNotifier<SocialExploreState> {
   void patchPost(SocialPost nextPost) {
     final payload = state.payload;
     if (payload == null) return;
-    SocialPost replace(SocialPost item) => item.id == nextPost.id ? nextPost : item;
+    SocialPost replace(SocialPost item) =>
+        item.id == nextPost.id ? nextPost : item;
     state = state.copyWith(
       payloadTouched: true,
       payload: SocialExplorePayload(
         forYou: payload.forYou.map(replace).toList(growable: false),
         reels: payload.reels.map(replace).toList(growable: false),
-        trendingBasmaya: payload.trendingBasmaya.map(replace).toList(growable: false),
+        trendingBasmaya: payload.trendingBasmaya
+            .map(replace)
+            .toList(growable: false),
         sameArea: payload.sameArea.map(replace).toList(growable: false),
-        restaurantReviews: payload.restaurantReviews.map(replace).toList(growable: false),
+        restaurantReviews: payload.restaurantReviews
+            .map(replace)
+            .toList(growable: false),
         popularPosts: payload.popularPosts.map(replace).toList(growable: false),
         localTopics: payload.localTopics,
         suggestedPeople: payload.suggestedPeople,

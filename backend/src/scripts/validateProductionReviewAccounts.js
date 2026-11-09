@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
+import { assertSafeE2EBaseUrl, PRODUCTION_BASE_URL } from "./e2eTargetSafety.js";
 
-const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+const DEFAULT_BASE_URL = PRODUCTION_BASE_URL;
 
 function readEnv(name, fallback = "") {
   return String(process.env[name] || fallback).trim();
@@ -100,8 +101,9 @@ async function login(baseUrl, label, phone, pin) {
 }
 
 async function main() {
-  const baseUrl = assertPublicHttpsBaseUrl(
-    readEnv("MASLAKI_API_BASE_URL", DEFAULT_BASE_URL)
+  const baseUrl = assertSafeE2EBaseUrl(
+    assertPublicHttpsBaseUrl(readEnv("MASLAKI_API_BASE_URL", DEFAULT_BASE_URL)),
+    { scriptName: "review-validation" }
   );
   const customerPhone = readEnv(
     "MASLAKI_CUSTOMER_REVIEW_PHONE",

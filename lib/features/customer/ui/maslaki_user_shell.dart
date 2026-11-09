@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:core_design_system/core_design_system.dart';
@@ -14,6 +15,15 @@ import '../../orders/ui/customer_orders_screen.dart';
 import '../../social/ui/social_shell_screen.dart';
 import 'customer_account_hub_screen.dart';
 import 'customer_home_selector_screen.dart';
+
+/// Leaves the Android task when the user presses Back at the root of the
+/// customer shell.
+///
+/// This must not call [NavigatorState.maybePop]: the shell deliberately wraps
+/// itself in a non-poppable [PopScope], so asking the same navigator to pop
+/// from inside that callback re-enters the callback forever and causes an ANR.
+@visibleForTesting
+Future<void> exitMaslakiUserShell() => SystemNavigator.pop();
 
 class MaslakiUserShell extends ConsumerStatefulWidget {
   final int initialIndex;
@@ -129,6 +139,7 @@ class _MaslakiUserShellState extends ConsumerState<MaslakiUserShell> {
   }
 
   void _selectTab(int nextIndex) {
+    HapticFeedback.selectionClick();
     unawaited(_selectTabAsync(nextIndex));
   }
 
@@ -245,7 +256,7 @@ class _MaslakiUserShellState extends ConsumerState<MaslakiUserShell> {
           if (didPop) return;
           final shouldExit = _handleBackNavigation();
           if (shouldExit) {
-            Navigator.of(context).maybePop();
+            unawaited(exitMaslakiUserShell());
           }
         },
         child: MimoOverlay(

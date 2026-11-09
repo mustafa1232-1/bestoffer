@@ -15,6 +15,8 @@ import '../../../core/network/api_error_mapper.dart'
 import '../../../core/utils/parsers.dart';
 import '../../../core/utils/currency.dart';
 import '../data/coupons_api.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 enum CouponManagerMode { superAdmin, owner }
 
@@ -1178,7 +1180,7 @@ class _MetricTile extends StatelessWidget {
             end: Alignment.bottomLeft,
             colors: [
               color.withValues(alpha: 0.16),
-              Colors.white.withValues(alpha: 0.03),
+              context.maslakiTokens.textPrimary.withValues(alpha: 0.03),
             ],
           ),
         ),

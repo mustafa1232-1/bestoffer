@@ -121,7 +121,16 @@ class _CustomerActiveOrderBannerHostState
                   ),
                 ),
         ),
-        Expanded(child: widget.child),
+        Expanded(
+          // The banner already consumes the status-bar inset. Removing it from
+          // the page below prevents nested SafeArea widgets from reserving the
+          // same top space a second time and leaving a large blank strip.
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: activeOrder != null,
+            child: widget.child,
+          ),
+        ),
       ],
     );
   }

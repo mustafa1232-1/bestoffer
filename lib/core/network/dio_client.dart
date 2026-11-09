@@ -36,6 +36,11 @@ class DioClient {
             final sessionGateExempt =
                 skipAuth || isSessionInvalidationExemptRequest(options);
             var token = skipAuth ? null : await _readUsableAccessToken();
+            if (!skipAuth &&
+                options.extra['requiresAuth'] == true &&
+                (token == null || token.isEmpty)) {
+              return handler.reject(_missingRequiredSessionError(options));
+            }
             if (!skipAuth) {
               if (token != null && token.isNotEmpty) {
                 if (_sessionInvalidated && token == _rejectedAccessToken) {
@@ -631,6 +636,19 @@ class DioClient {
         data: const {'message': 'SESSION_RECOVERY_REQUIRED'},
       ),
       type: DioExceptionType.badResponse,
+    );
+  }
+
+  DioException _missingRequiredSessionError(RequestOptions options) {
+    return DioException(
+      requestOptions: options,
+      response: Response<dynamic>(
+        requestOptions: options,
+        statusCode: 401,
+        data: const {'message': 'SIGN_IN_REQUIRED'},
+      ),
+      type: DioExceptionType.badResponse,
+      error: 'SIGN_IN_REQUIRED',
     );
   }
 

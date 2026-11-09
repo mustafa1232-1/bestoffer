@@ -7,7 +7,9 @@ import 'creator_constants.dart';
 import 'creator_models.dart';
 
 class StorySegmentationService {
-  Future<List<StorySegmentDraft>> buildSegments(LocalMediaFile mediaFile) async {
+  Future<List<StorySegmentDraft>> buildSegments(
+    LocalMediaFile mediaFile,
+  ) async {
     if (!mediaFile.isVideo || (mediaFile.path ?? '').trim().isEmpty) {
       return const <StorySegmentDraft>[];
     }

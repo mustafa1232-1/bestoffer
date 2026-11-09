@@ -229,12 +229,24 @@
     {
       "target": "captain",
       "public": "build/web_captain",
+      "predeploy": [
+        "node scripts/verifyUserWebBundle.js web_captain"
+      ],
       "ignore": [
         "firebase.json",
         "**/.*",
         "**/node_modules/**"
       ],
       "headers": [
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
         {
           "source": "**/*.@(js|css|png|jpg|jpeg|gif|webp|svg|woff|woff2|ttf|otf|wasm)",
           "headers": [

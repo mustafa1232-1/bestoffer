@@ -107,9 +107,8 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
         recognitionEnded = true;
         if (!mounted) return;
         setState(() => _listening = false);
-        ScaffoldMessenger.maybeOf(
-          context,
-        )?.showSnackBar(SnackBar(content: Text(message)));
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text(message)));
       },
       onDone: () {
         recognitionEnded = true;
@@ -471,9 +470,15 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
                             onOpen: _open,
                             onAdd: _addToCart,
                             onAddBundle: _addBundle,
-                            onRate: (up) => ref
-                                .read(mimoChatControllerProvider.notifier)
-                                .rate(m.id, up: up),
+                            onRate: (up) async {
+                              final reason = up
+                                  ? null
+                                  : await _pickMimoFeedbackReason(context);
+                              if (!up && reason == null) return;
+                              ref
+                                  .read(mimoChatControllerProvider.notifier)
+                                  .rate(m.id, up: up, reason: reason);
+                            },
                           );
                         },
                       ),
@@ -799,14 +804,51 @@ class _PickCard extends StatelessWidget {
   }
 }
 
-typedef _AddToCart =
-    Future<void> Function(
-      Map<String, dynamic> productJson, {
-      required int storeId,
-      required String storeName,
-      int quantity,
-      bool hasOptions,
-    });
+typedef _AddToCart = Future<void> Function(
+  Map<String, dynamic> productJson, {
+  required int storeId,
+  required String storeName,
+  int quantity,
+  bool hasOptions,
+});
+
+Future<String?> _pickMimoFeedbackReason(BuildContext context) {
+  const reasons = <(String, String, String)>[
+    ('incorrect', 'المعلومة غير صحيحة', 'Incorrect information'),
+    ('misunderstood', 'ما فهم سؤالي', 'Misunderstood my question'),
+    ('outdated', 'الجواب قديم', 'Outdated answer'),
+    ('unclear', 'الجواب غير واضح أو طويل', 'Unclear or too long'),
+    ('not_completed', 'ما نفّذ المطلوب', 'Did not complete the request'),
+  ];
+  return showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.lt(ar: 'شنو المشكلة بالجواب؟', en: 'What was wrong?'),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            for (final (code, ar, en) in reasons)
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.feedback_outlined),
+                title: Text(context.lt(ar: ar, en: en)),
+                onTap: () => Navigator.pop(context, code),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
 class _MessageView extends StatelessWidget {
   const _MessageView({
@@ -821,7 +863,7 @@ class _MessageView extends StatelessWidget {
   });
 
   final Future<void> Function(List<Map<String, dynamic>> items) onAddBundle;
-  final ValueChanged<bool> onRate;
+  final Future<void> Function(bool) onRate;
   final MimoChatMessage message;
   final bool animate;
   final bool showReplies;
@@ -1015,7 +1057,7 @@ class _FeedbackRow extends StatelessWidget {
   const _FeedbackRow({required this.value, required this.onRate});
 
   final bool? value;
-  final ValueChanged<bool> onRate;
+  final Future<void> Function(bool) onRate;
 
   @override
   Widget build(BuildContext context) {

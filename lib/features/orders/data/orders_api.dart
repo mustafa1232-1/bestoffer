@@ -404,18 +404,27 @@ class OrdersApi {
   }
 
   Future<List<int>> listFavoriteProductIds() async {
-    final response = await dio.get('/api/orders/favorites/ids');
+    final response = await dio.get(
+      '/api/orders/favorites/ids',
+      options: Options(extra: const {'requiresAuth': true}),
+    );
     final map = Map<String, dynamic>.from(response.data as Map);
     final raw = List<dynamic>.from(map['productIds'] as List? ?? const []);
     return raw.map((e) => int.tryParse('$e') ?? 0).where((e) => e > 0).toList();
   }
 
   Future<void> addFavoriteProduct(int productId) async {
-    await dio.post('/api/orders/favorites/$productId');
+    await dio.post(
+      '/api/orders/favorites/$productId',
+      options: Options(extra: const {'requiresAuth': true}),
+    );
   }
 
   Future<void> removeFavoriteProduct(int productId) async {
-    await dio.delete('/api/orders/favorites/$productId');
+    await dio.delete(
+      '/api/orders/favorites/$productId',
+      options: Options(extra: const {'requiresAuth': true}),
+    );
   }
 
   Future<FavoriteProductsPage> listFavoriteProducts({
@@ -430,6 +439,7 @@ class OrdersApi {
         'limit': limit,
         'offset': offset,
       },
+      options: Options(extra: const {'requiresAuth': true}),
     );
     final data = response.data;
     if (data is List) {
@@ -446,14 +456,21 @@ class OrdersApi {
   }
 
   Future<List<dynamic>> listDeliveryAddresses() async {
-    final response = await dio.get('/api/auth/account/addresses');
+    final response = await dio.get(
+      '/api/auth/account/addresses',
+      options: Options(extra: const {'requiresAuth': true}),
+    );
     return List<dynamic>.from(response.data as List);
   }
 
   Future<Map<String, dynamic>> createDeliveryAddress(
     Map<String, dynamic> body,
   ) async {
-    final response = await dio.post('/api/auth/account/addresses', data: body);
+    final response = await dio.post(
+      '/api/auth/account/addresses',
+      data: body,
+      options: Options(extra: const {'requiresAuth': true}),
+    );
     return Map<String, dynamic>.from(response.data as Map);
   }
 
@@ -464,6 +481,7 @@ class OrdersApi {
     final response = await dio.put(
       '/api/auth/account/addresses/$addressId',
       data: body,
+      options: Options(extra: const {'requiresAuth': true}),
     );
     return Map<String, dynamic>.from(response.data as Map);
   }
@@ -471,12 +489,16 @@ class OrdersApi {
   Future<Map<String, dynamic>> setDefaultDeliveryAddress(int addressId) async {
     final response = await dio.patch(
       '/api/auth/account/addresses/$addressId/default',
+      options: Options(extra: const {'requiresAuth': true}),
     );
     return Map<String, dynamic>.from(response.data as Map);
   }
 
   Future<void> deleteDeliveryAddress(int addressId) async {
-    await dio.delete('/api/auth/account/addresses/$addressId');
+    await dio.delete(
+      '/api/auth/account/addresses/$addressId',
+      options: Options(extra: const {'requiresAuth': true}),
+    );
   }
 
   // ─── Coupons ─────────────────────────────────────────────────────────────────
@@ -494,7 +516,11 @@ class OrdersApi {
       payload['merchantId'] = merchantId;
     }
 
-    final r = await dio.post('/api/coupons/validate', data: payload);
+    final r = await dio.post(
+      '/api/coupons/validate',
+      data: payload,
+      options: Options(extra: const {'requiresAuth': true}),
+    );
     return Map<String, dynamic>.from(r.data as Map);
   }
 

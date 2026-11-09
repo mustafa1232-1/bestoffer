@@ -104,7 +104,9 @@ class _MerchantFinancialRequestFormSheetState
     _referenceCtrl.text = initial?.referenceCode ?? '';
     _receiverCtrl.text = initial?.receiverName ?? '';
     _paymentMethodOtherCtrl.text = initial?.paymentMethodOther ?? '';
-    _selectedInvoiceIds = List<int>.from(initial?.selectedInvoiceIds ?? const []);
+    _selectedInvoiceIds = List<int>.from(
+      initial?.selectedInvoiceIds ?? const [],
+    );
     _confirmedAdjustedAmount = initial?.confirmedAdjustedAmount;
   }
 
@@ -263,7 +265,9 @@ class _MerchantFinancialRequestFormSheetState
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _submit() async {
@@ -272,7 +276,8 @@ class _MerchantFinancialRequestFormSheetState
       _showMessage(l10n.ownerFinancialRequestChoosePaymentMethod);
       return;
     }
-    if (_paymentMethod == 'other' && _paymentMethodOtherCtrl.text.trim().isEmpty) {
+    if (_paymentMethod == 'other' &&
+        _paymentMethodOtherCtrl.text.trim().isEmpty) {
       _showMessage(l10n.ownerFinancialRequestDescribeOtherPaymentMethodError);
       return;
     }
@@ -302,7 +307,9 @@ class _MerchantFinancialRequestFormSheetState
       MerchantFinancialRequestDraft(
         requestType: _requestType,
         paymentScope: 'all',
-        amount: _isStorePaysApp ? preview?.finalizedAmount : _readDouble(_amountCtrl),
+        amount: _isStorePaysApp
+            ? preview?.finalizedAmount
+            : _readDouble(_amountCtrl),
         note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
         paymentMethod: _paymentMethod,
         paymentMethodOther: _paymentMethod == 'other'
@@ -340,7 +347,8 @@ class _MerchantFinancialRequestFormSheetState
                   'commissionAmount': preview.summary.commissionAmount,
                   'serviceFeeAmount': preview.summary.serviceFeeAmount,
                   'appDeliveryFeeAmount': preview.summary.appDeliveryFeeAmount,
-                  'storeDeliveryFeeAmount': preview.summary.storeDeliveryFeeAmount,
+                  'storeDeliveryFeeAmount':
+                      preview.summary.storeDeliveryFeeAmount,
                   'appReceivableAmount': preview.summary.appReceivableAmount,
                   'storeNetAmount': preview.summary.storeNetAmount,
                   'oldestIssuedAt': preview.summary.oldestIssuedAt,
@@ -377,18 +385,15 @@ class _MerchantFinancialRequestFormSheetState
               child: Text(l10n.ownerFinancialRequestSelectionMatchAmount),
             ),
           ],
-          selectedItemBuilder: (context) => [
-            'all_invoices',
-            'manual_selection',
-            'auto_match_amount',
-          ]
-              .map(
-                (value) => Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(_selectionModeLabel(context, value)),
-                ),
-              )
-              .toList(growable: false),
+          selectedItemBuilder: (context) =>
+              ['all_invoices', 'manual_selection', 'auto_match_amount']
+                  .map(
+                    (value) => Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(_selectionModeLabel(context, value)),
+                    ),
+                  )
+                  .toList(growable: false),
           onChanged: (value) {
             setState(() {
               _selectionMode = value ?? 'all_invoices';
@@ -451,8 +456,9 @@ class _MerchantFinancialRequestFormSheetState
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              color: Theme.of(context).colorScheme.surfaceContainerHighest
-                  .withValues(alpha: 0.5),
+              color: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -529,10 +535,14 @@ class _MerchantFinancialRequestFormSheetState
                 },
               ),
               const SizedBox(height: 10),
-              if (_isStorePaysApp) _buildSelectionSection() else ...[
+              if (_isStorePaysApp)
+                _buildSelectionSection()
+              else ...[
                 TextField(
                   controller: _amountCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(
                     labelText: l10n.ownerFinancialRequestRequestedAmount,
                   ),

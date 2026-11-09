@@ -89,7 +89,7 @@ class ShareSheetV3 extends StatelessWidget {
   }) {
     return showMaslakiBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF0D1B2A),
+      backgroundColor: const Color(0xFF142D51),
       showDragHandle: true,
       isScrollControlled: true,
       builder: (_) => ShareSheetV3(

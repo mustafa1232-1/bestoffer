@@ -8,6 +8,7 @@ import {
   compareIqd,
   groupedDeliveryIqd,
   parseMimoNumber,
+  resolveMimoMathLocally,
   splitIqd,
 } from "../modules/mimo/mimo.math.js";
 
@@ -16,6 +17,17 @@ test("localized Iraqi/Arabic/Persian digits parse without model arithmetic", () 
   assert.equal(parseMimoNumber("۱۲۵۰۰"), 12500);
   assert.equal(parseMimoNumber("12_500"), 12500);
   assert.equal(parseMimoNumber("١٢ ألف"), null);
+});
+
+test("Mimo solves standalone Iraqi arithmetic locally but leaves commerce to quotes", () => {
+  const percentage = resolveMimoMathLocally("شكد ١٧% من ٢,٣٥٠,٠٠٠؟");
+  assert.equal(percentage?.result, 399500);
+  assert.match(percentage?.text || "", /399,500/);
+
+  assert.equal(resolveMimoMathLocally("احسب (25 + 5) * 3")?.result, 90);
+  assert.equal(resolveMimoMathLocally("شكد 10 / 0"), null);
+  assert.equal(resolveMimoMathLocally("شكد يطلع طلبي ويا التوصيل؟"), null);
+  assert.equal(resolveMimoMathLocally("احسب process.exit()"), null);
 });
 
 test("cart subtotal is exact and handles an empty cart", () => {

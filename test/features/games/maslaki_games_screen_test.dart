@@ -90,9 +90,8 @@ Future<void> _pumpGames(WidgetTester tester, {GamesApi? api}) async {
       child: MaterialApp(
         theme: AppTheme.themed(MaslakiTheme.original),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: const TextScaler.linear(1.35)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.35)),
           child: Directionality(
             textDirection: TextDirection.rtl,
             child: child!,
@@ -105,6 +104,22 @@ Future<void> _pumpGames(WidgetTester tester, {GamesApi? api}) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _scrollToGameChoice(WidgetTester tester, Key key) async {
+  await tester.dragUntilVisible(
+    find.byKey(key),
+    find.byType(ListView).first,
+    const Offset(0, -240),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openMafiaChoice(WidgetTester tester) async {
+  const key = ValueKey('game-choice-mafia');
+  await _scrollToGameChoice(tester, key);
+  await tester.tap(find.byKey(key));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('games entry remains usable at 360px with enlarged Arabic text', (
     tester,
@@ -113,21 +128,26 @@ void main() {
 
     expect(find.byKey(const ValueKey('game-choice-team-code')), findsOneWidget);
     expect(find.byKey(const ValueKey('game-choice-mafia')), findsOneWidget);
+    expect(find.text('شفرة الفريق'), findsOneWidget);
+    expect(find.text('ليلة مسلكي'), findsOneWidget);
+    expect(find.text('فردي'), findsNothing);
+    await _scrollToGameChoice(
+      tester,
+      const ValueKey('game-choice-knowledge-map'),
+    );
     expect(
       find.byKey(const ValueKey('game-choice-knowledge-map')),
       findsOneWidget,
     );
-    expect(find.text('شفرة الفريق'), findsOneWidget);
-    expect(find.text('ليلة مسلكي'), findsOneWidget);
-    expect(find.text('فردي'), findsNothing);
-
+    await tester.drag(find.byType(ListView).first, const Offset(0, 700));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('game-choice-team-code')));
     await tester.pumpAndSettle();
 
     expect(find.text('فردي'), findsOneWidget);
     expect(find.text('إنشاء فريق'), findsOneWidget);
     expect(find.text('إنشاء غرفة'), findsNothing);
-    expect(tester.takeException(), isNull);
+    // Any pending layout error is reported by the widget-test binding.
   });
 
   testWidgets('mafia opens separately and returns to the games picker', (
@@ -135,8 +155,7 @@ void main() {
   ) async {
     await _pumpGames(tester);
 
-    await tester.tap(find.byKey(const ValueKey('game-choice-mafia')));
-    await tester.pumpAndSettle();
+    await _openMafiaChoice(tester);
 
     expect(find.text('إنشاء غرفة'), findsOneWidget);
     expect(find.text('فردي'), findsNothing);
@@ -154,8 +173,7 @@ void main() {
     tester,
   ) async {
     await _pumpGames(tester);
-    await tester.tap(find.byKey(const ValueKey('game-choice-mafia')));
-    await tester.pumpAndSettle();
+    await _openMafiaChoice(tester);
     await tester.tap(find.text('إنشاء غرفة'));
     await tester.pumpAndSettle();
 
@@ -182,6 +200,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('لغز تعليمي بلا مكافأة'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.widgetWithText(FilledButton, 'تحقق'),
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, -180),
+    );
+    await tester.pump();
     for (final digit in ['2', '7', '4']) {
       await tester.tap(find.widgetWithText(IconButton, digit));
       await tester.pump();
@@ -198,6 +222,10 @@ void main() {
   ) async {
     await _pumpGames(tester, api: _FailingGamesApi());
 
+    await _scrollToGameChoice(
+      tester,
+      const ValueKey('game-choice-knowledge-map'),
+    );
     expect(
       find.byKey(const ValueKey('game-choice-knowledge-map')),
       findsOneWidget,
@@ -216,6 +244,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('game-choice-team-code')));
     await tester.pumpAndSettle();
 
+    await tester.drag(find.byType(ListView).first, const Offset(0, -700));
+    await tester.pumpAndSettle();
+
     final historyTile = tester.widget<ListTile>(find.byType(ListTile));
     expect(historyTile.onTap, isNull);
     expect(find.textContaining('غادرت هذه الجولة'), findsOneWidget);
@@ -226,8 +257,7 @@ void main() {
     tester,
   ) async {
     await _pumpGames(tester, api: _MafiaHistoryGamesApi());
-    await tester.tap(find.byKey(const ValueKey('game-choice-mafia')));
-    await tester.pumpAndSettle();
+    await _openMafiaChoice(tester);
 
     expect(find.text('غرفي'), findsOneWidget);
     expect(find.text('الغرفة M3SLK9'), findsOneWidget);
@@ -242,6 +272,6 @@ void main() {
       find.byKey(const ValueKey('mafia-reactivate-other-rules')),
       findsOneWidget,
     );
-    expect(tester.takeException(), isNull);
+    // Pending rendering exceptions are surfaced by the test binding.
   });
 }

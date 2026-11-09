@@ -181,6 +181,7 @@ class _FakeAuthRepo implements AuthRepo {
     double? latitude,
     double? longitude,
     String? referralCode,
+    String? otpProof,
     required bool analyticsConsentAccepted,
     String analyticsConsentVersion = 'analytics_v1',
     LocalImageFile? imageFile,
@@ -260,6 +261,15 @@ class _FakeAuthRepo implements AuthRepo {
     required String currentPin,
     String? newPhone,
     String? newPin,
+    String? otpProof,
+    String? oldPhoneOtpProof,
+    String? newPhoneOtpProof,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<UserModel> completeDeviceLogin({
+    required String approvalToken,
+    String? otpProof,
   }) => throw UnimplementedError();
 }
 
@@ -370,34 +380,31 @@ void main() {
     timeout: const Timeout(Duration(seconds: 10)),
   );
 
-  test(
-    'invalid stored token stays recoverable and does not downgrade to guest mode',
-    () async {
-      final store = _MemorySecureStore();
-      await store.saveAuthTokens(
-        accessToken: 'stale-token',
-        refreshToken: 'refresh-token',
-      );
+  test('invalid stored token stays recoverable and does not downgrade to guest mode', () async {
+    final store = _MemorySecureStore();
+    await store.saveAuthTokens(
+      accessToken: 'stale-token',
+      refreshToken: 'refresh-token',
+    );
 
-      final container = ProviderContainer(
-        overrides: [
-          secureStoreProvider.overrideWithValue(store),
-          authRepoProvider.overrideWithValue(_FakeAuthRepo()),
-        ],
-      );
-      addTearDown(container.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        secureStoreProvider.overrideWithValue(store),
+        authRepoProvider.overrideWithValue(_FakeAuthRepo()),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      final controller = container.read(authControllerProvider.notifier);
-      await controller.bootstrap();
+    final controller = container.read(authControllerProvider.notifier);
+    await controller.bootstrap();
 
-      final state = container.read(authControllerProvider);
-      expect(state.isGuest, isFalse);
-      expect(state.token, 'stale-token');
-      expect(state.user, isNull);
-      expect(await store.readGuestMode(), isFalse);
-      expect(await store.readToken(), 'stale-token');
-    },
-  );
+    final state = container.read(authControllerProvider);
+    expect(state.isGuest, isFalse);
+    expect(state.token, 'stale-token');
+    expect(state.user, isNull);
+    expect(await store.readGuestMode(), isFalse);
+    expect(await store.readToken(), 'stale-token');
+  });
 
   test(
     'missing stored token recovers device session before deciding guest mode',
@@ -703,41 +710,38 @@ void main() {
     },
   );
 
-  test(
-    'invalid recovery 401 never surfaces the raw SESSION_RECOVERY_REQUIRED code',
-    () async {
-      final store = _MemorySecureStore(
-        deviceId: 'device-1',
-        deviceSessionId: 'device-session-1',
-        deviceRecoverySecret: 'secret-1-012345678901234',
-      );
-      final adapter = _RecoveryAdapter(
-        statusCode: 401,
-        message: 'SESSION_RECOVERY_REQUIRED',
-      );
-      final dioClient = DioClient(store)
-        ..dio.httpClientAdapter = adapter
-        ..dio.options.baseUrl = 'http://127.0.0.1';
+  test('invalid recovery 401 never surfaces the raw SESSION_RECOVERY_REQUIRED code', () async {
+    final store = _MemorySecureStore(
+      deviceId: 'device-1',
+      deviceSessionId: 'device-session-1',
+      deviceRecoverySecret: 'secret-1-012345678901234',
+    );
+    final adapter = _RecoveryAdapter(
+      statusCode: 401,
+      message: 'SESSION_RECOVERY_REQUIRED',
+    );
+    final dioClient = DioClient(store)
+      ..dio.httpClientAdapter = adapter
+      ..dio.options.baseUrl = 'http://127.0.0.1';
 
-      final container = ProviderContainer(
-        overrides: [
-          secureStoreProvider.overrideWithValue(store),
-          dioClientProvider.overrideWithValue(dioClient),
-          authRepoProvider.overrideWithValue(_FakeAuthRepo()),
-        ],
-      );
-      addTearDown(container.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        secureStoreProvider.overrideWithValue(store),
+        dioClientProvider.overrideWithValue(dioClient),
+        authRepoProvider.overrideWithValue(_FakeAuthRepo()),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      await container.read(authControllerProvider.notifier).bootstrap();
+    await container.read(authControllerProvider.notifier).bootstrap();
 
-      final state = container.read(authControllerProvider);
-      // The recovery flow still tracks the status/code internally...
-      expect(state.sessionRestoreStatus, SessionRestoreStatus.blocked);
-      // ...but the login screen receives a clean message, never the raw code.
-      expect(state.error, isNotNull);
-      expect(state.error, isNot(contains('SESSION_RECOVERY_REQUIRED')));
-    },
-  );
+    final state = container.read(authControllerProvider);
+    // The recovery flow still tracks the status/code internally...
+    expect(state.sessionRestoreStatus, SessionRestoreStatus.blocked);
+    // ...but the login screen receives a clean message, never the raw code.
+    expect(state.error, isNotNull);
+    expect(state.error, isNot(contains('SESSION_RECOVERY_REQUIRED')));
+  });
 
   test(
     'expired stored token consumes interceptor recovery result once',

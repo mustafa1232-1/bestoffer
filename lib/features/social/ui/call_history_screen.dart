@@ -9,9 +9,9 @@ import 'social_chat_thread_screen.dart' show SocialChatThreadScreen;
 
 final _callHistoryProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final api = ref.read(socialCallApiProvider);
-  return api.listCallHistory(limit: 100);
-});
+      final api = ref.read(socialCallApiProvider);
+      return api.listCallHistory(limit: 100);
+    });
 
 /// سجل المكالمات: الفائتة والصادرة والواردة والسابقة.
 class CallHistoryScreen extends ConsumerWidget {
@@ -22,35 +22,38 @@ class CallHistoryScreen extends ConsumerWidget {
     final async = ref.watch(_callHistoryProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('سجل المكالمات')),
-      body: SafeArea(top: false, child: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'تعذّر تحميل سجل المكالمات.',
-              textAlign: TextAlign.center,
+      body: SafeArea(
+        top: false,
+        child: async.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'تعذّر تحميل سجل المكالمات.',
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
+          data: (calls) {
+            if (calls.isEmpty) {
+              return const Center(child: Text('لا توجد مكالمات بعد'));
+            }
+            return RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(_callHistoryProvider);
+                await ref.read(_callHistoryProvider.future);
+              },
+              child: ListView.separated(
+                itemCount: calls.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, index) =>
+                    _CallHistoryTile(call: calls[index], allCalls: calls),
+              ),
+            );
+          },
         ),
-        data: (calls) {
-          if (calls.isEmpty) {
-            return const Center(child: Text('لا توجد مكالمات بعد'));
-          }
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(_callHistoryProvider);
-              await ref.read(_callHistoryProvider.future);
-            },
-            child: ListView.separated(
-              itemCount: calls.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, index) =>
-                  _CallHistoryTile(call: calls[index], allCalls: calls),
-            ),
-          );
-        },
-      )),
+      ),
     );
   }
 }
@@ -126,12 +129,14 @@ class _CallHistoryTile extends StatelessWidget {
     final peerUserId = (call['peerUserId'] as num?)?.toInt();
     final peerName = _peerNameOf(call);
     final threadId = (call['threadId'] as num?)?.toInt();
-    final entries = allCalls.where((c) {
-      final cid = (c['peerUserId'] as num?)?.toInt();
-      final tid = (c['threadId'] as num?)?.toInt();
-      if (peerUserId != null && cid != null) return cid == peerUserId;
-      return tid != null && tid == threadId;
-    }).toList(growable: false);
+    final entries = allCalls
+        .where((c) {
+          final cid = (c['peerUserId'] as num?)?.toInt();
+          final tid = (c['threadId'] as num?)?.toInt();
+          if (peerUserId != null && cid != null) return cid == peerUserId;
+          return tid != null && tid == threadId;
+        })
+        .toList(growable: false);
 
     showMaslakiBottomSheet<void>(
       context: context,

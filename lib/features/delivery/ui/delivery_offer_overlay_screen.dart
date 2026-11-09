@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/utils/currency.dart';
 import '../state/delivery_controller.dart';
+import 'package:core_design_system/core_design_system.dart'
+    show AppVisualThemeContextX;
 
 class DeliveryOfferOverlayScreen extends ConsumerStatefulWidget {
   const DeliveryOfferOverlayScreen({
@@ -169,7 +171,8 @@ class _DeliveryOfferOverlayScreenState
                             width: 58,
                             height: 58,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.12),
+                              color: context.maslakiTokens.cardPrimary
+                                  .withValues(alpha: 0.12),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(Icons.local_shipping_rounded),
@@ -365,7 +368,7 @@ class _MetricPill extends StatelessWidget {
       width: expanded ? double.infinity : null,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),

@@ -6,9 +6,10 @@ import {
   request,
   requestMultipart,
 } from "./e2eTestUtils.js";
+import { localDefaultBaseUrl } from "./e2eTargetSafety.js";
 import { cleanupLoadArtifactsByRunTag } from "../shared/utils/testArtifactCleanup.js";
 
-export const DEFAULT_BASE_URL = "https://bestoffer-production.up.railway.app";
+export const DEFAULT_BASE_URL = localDefaultBaseUrl();
 
 export function shouldSkipMigrations() {
   const raw = String(process.env.E2E_SKIP_SQL_MIGRATIONS || "").trim().toLowerCase();

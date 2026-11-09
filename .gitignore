@@ -84,6 +84,12 @@ keystores/
 
 # --- Build & QA artifacts (machine-generated, never commit) ---
 /qa_artifacts/
+/reports/
+/releases/
+/.codex-worktrees/
+/.vscode/
+**/.gradle/
+**/build/
 /backend/qa_artifacts/**/qa-role-matrix.json
 /dist/
 /output/
@@ -108,3 +114,5 @@ keystores/
 
 # Local scratch/diagnostic scripts (never commit)
 backend/tmp/
+/backend/src/scripts/_tmp*.js
+/docs/mimo/eval_history/
