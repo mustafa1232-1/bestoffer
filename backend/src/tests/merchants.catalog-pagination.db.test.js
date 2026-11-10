@@ -22,6 +22,9 @@ test('catalog filters and sorting apply before pagination across the entire stor
   const second = await listMerchantProducts(merchantId,{limit:24,offset:24});
   assert.equal(first.length,24);
   assert.equal(second.length,6);
+  assert.ok(first.every((p) => Number(p.category_id) === firstCategory),
+    'the default catalog must keep all products of a category together instead of round-robin interleaving');
+  assert.ok(second.every((p) => Number(p.category_id) === secondCategory));
   assert.equal(new Set([...first,...second].map((p) => p.id)).size,30);
   const search = await listMerchantProducts(merchantId,{search:'Product 30',limit:24});
   assert.deepEqual(search.map((p) => p.name),['Product 30']);
