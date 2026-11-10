@@ -18,7 +18,10 @@ class AiDevSupportApi {
 
   static const String _opsServiceBaseUrl = String.fromEnvironment(
     'OPS_API_BASE_URL',
-    defaultValue: 'https://ai-ops-production-40b6.up.railway.app',
+    // Keep the default same-origin. The main API exposes the same protected
+    // ops routes, which avoids CORS/cookie/auth drift on Flutter Web. A
+    // dedicated ops host can still be selected explicitly at build time.
+    defaultValue: '',
   );
   static const String _opsBasePath = '/api/admin/ops';
 
