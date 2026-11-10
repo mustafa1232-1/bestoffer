@@ -2,6 +2,8 @@ import { q } from "../../config/db.js";
 
 const DEFAULT_INTERVAL_MS = 60_000;
 const DEFAULT_TIME_ZONE = "Asia/Baghdad";
+const RESTAURANT_DEFAULT_HOURS = "12:00-00:00";
+const RESTAURANT_EARLY_CLOSE_HOURS = "12:00-18:00";
 
 let workerTimer = null;
 let workerRunPromise = null;
@@ -20,6 +22,25 @@ function nowParts(timeZone = DEFAULT_TIME_ZONE) {
 
 function minutesFromClock(hour, minute) {
   return Number(hour) * 60 + Number(minute || 0);
+}
+
+function normalizeArabicName(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+export function restaurantHoursPolicy(merchant = {}) {
+  const type = String(merchant.type || "").trim().toLowerCase();
+  if (type !== "restaurant") return null;
+  const name = normalizeArabicName(merchant.name);
+  return name === normalizeArabicName("مأكولات بناتي")
+    ? RESTAURANT_EARLY_CLOSE_HOURS
+    : RESTAURANT_DEFAULT_HOURS;
 }
 
 export function parseMerchantWorkingHours(value) {
@@ -70,28 +91,35 @@ export async function reconcileMerchantWorkingHours({
 } = {}) {
   const currentParts = nowParts(timeZone);
   const merchants = await q(
-    `SELECT id, is_open, working_hours
+    `SELECT id, name, type, is_open, working_hours
      FROM merchant
-     WHERE working_hours IS NOT NULL
-       AND TRIM(working_hours) <> ''
-       AND is_approved = TRUE
+     WHERE is_approved = TRUE
        AND COALESCE(is_disabled, FALSE) = FALSE`,
   );
 
   let checked = 0;
   let updated = 0;
   for (const merchant of merchants.rows) {
-    const schedule = parseMerchantWorkingHours(merchant.working_hours);
+    const policyHours = restaurantHoursPolicy(merchant);
+    const effectiveHours = policyHours || merchant.working_hours;
+    const schedule = parseMerchantWorkingHours(effectiveHours);
     const shouldOpen = isMerchantOpenForSchedule(schedule, currentParts);
     if (shouldOpen == null) continue;
     checked += 1;
-    if (merchant.is_open === shouldOpen) continue;
+    const hoursNeedUpdate =
+      policyHours != null && String(merchant.working_hours || "").trim() !== policyHours;
+    if (merchant.is_open === shouldOpen && !hoursNeedUpdate) continue;
     await q(
       `UPDATE merchant
-       SET is_open = $2, updated_at = NOW()
+       SET is_open = $2,
+           working_hours = COALESCE($3, working_hours),
+           updated_at = NOW()
        WHERE id = $1
-         AND COALESCE(is_open, FALSE) <> $2`,
-      [Number(merchant.id), shouldOpen],
+         AND (
+           COALESCE(is_open, FALSE) <> $2
+           OR ($3 IS NOT NULL AND COALESCE(working_hours, '') <> $3)
+         )`,
+      [Number(merchant.id), shouldOpen, policyHours],
     );
     updated += 1;
   }

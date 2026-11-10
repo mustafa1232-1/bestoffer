@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   isMerchantOpenForSchedule,
   parseMerchantWorkingHours,
+  restaurantHoursPolicy,
 } from "../modules/merchants/merchant-hours.worker.js";
 
 test("merchant hours parse and evaluate 08:00-00:00", () => {
@@ -47,5 +48,41 @@ test("merchant hours support same-day windows", () => {
   assert.equal(
     isMerchantOpenForSchedule(schedule, { hour: 18, minute: 15 }),
     false,
+  );
+});
+
+test("restaurant policy uses Baghdad noon-to-midnight hours", () => {
+  assert.equal(
+    restaurantHoursPolicy({ name: "برونتو", type: "restaurant" }),
+    "12:00-00:00",
+  );
+  assert.equal(
+    isMerchantOpenForSchedule(
+      parseMerchantWorkingHours("12:00-00:00"),
+      { hour: 23, minute: 59 },
+    ),
+    true,
+  );
+  assert.equal(
+    isMerchantOpenForSchedule(
+      parseMerchantWorkingHours("12:00-00:00"),
+      { hour: 0, minute: 0 },
+    ),
+    false,
+  );
+});
+
+test("Banati restaurant closes at 18:00 and Arabic spelling is normalized", () => {
+  assert.equal(
+    restaurantHoursPolicy({ name: "مأكولات بناتي", type: "restaurant" }),
+    "12:00-18:00",
+  );
+  assert.equal(
+    restaurantHoursPolicy({ name: "ماكولات  بناتي", type: "restaurant" }),
+    "12:00-18:00",
+  );
+  assert.equal(
+    restaurantHoursPolicy({ name: "ماركت الغدير", type: "market" }),
+    null,
   );
 });
