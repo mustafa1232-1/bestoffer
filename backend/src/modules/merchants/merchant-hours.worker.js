@@ -112,12 +112,12 @@ export async function reconcileMerchantWorkingHours({
     await q(
       `UPDATE merchant
        SET is_open = $2,
-           working_hours = COALESCE($3, working_hours),
+           working_hours = COALESCE($3::text, working_hours),
            updated_at = NOW()
        WHERE id = $1
          AND (
            COALESCE(is_open, FALSE) <> $2
-           OR ($3 IS NOT NULL AND COALESCE(working_hours, '') <> $3)
+           OR ($3::text IS NOT NULL AND COALESCE(working_hours, '') <> $3::text)
          )`,
       [Number(merchant.id), shouldOpen, policyHours],
     );
