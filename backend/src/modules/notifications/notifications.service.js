@@ -3,6 +3,7 @@ import {
   normalizeAppSurface,
   resolveRoleAppSurface,
 } from "../../shared/utils/app-surface.js";
+import { env } from "../../config/env.js";
 
 /**
  * Purpose:
@@ -35,6 +36,36 @@ export async function unreadCount(userId, role = null) {
     appSurface: resolveRoleAppSurface(role),
   });
   return { unreadCount };
+}
+
+export async function sendPhoneVerificationReminder({
+  reminderKey = `phone-verification-v${Number(env.otpUserVerificationVersion || 1)}`,
+} = {}) {
+  const userIds = await repo.listUnverifiedCustomerIdsForReminder({
+    verificationVersion: env.otpUserVerificationVersion,
+    reminderKey,
+  });
+  const created = await repo.createManyNotifications(
+    userIds.map((userId) => ({
+      userId,
+      type: "account.phone_verification.required",
+      title: "أكّد رقم هاتفك",
+      body: "أكّد رقم حسابك مرة واحدة عبر واتساب لحماية حسابك واستخدام الطلبات.",
+      payload: {
+        target: "phone_verification",
+        targetModule: "customer",
+        roleScope: "customer",
+        appSurface: "customer",
+        reminderKey,
+        requiresAction: true,
+      },
+    })),
+  );
+  return {
+    eligibleCount: userIds.length,
+    createdCount: created.length,
+    reminderKey,
+  };
 }
 
 /**

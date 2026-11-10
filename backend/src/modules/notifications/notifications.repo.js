@@ -1627,6 +1627,37 @@ export async function createManyNotifications(rows) {
   return created;
 }
 
+export async function listUnverifiedCustomerIdsForReminder({
+  verificationVersion = 1,
+  reminderKey,
+  limit = 5000,
+} = {}) {
+  const safeLimit = Math.max(1, Math.min(20_000, Number(limit) || 5000));
+  const result = await q(
+    `SELECT u.id
+     FROM app_user u
+     WHERE u.role = 'user'
+       AND COALESCE(u.is_account_disabled, FALSE) = FALSE
+       AND (
+         u.phone_verified_at IS NULL
+         OR COALESCE(u.phone_verification_version, 0) < $1::int
+       )
+       AND NOT EXISTS (
+         SELECT 1
+         FROM app_notification n
+         WHERE n.user_id = u.id
+           AND n.type = 'account.phone_verification.required'
+           AND n.payload->>'reminderKey' = $2::text
+       )
+     ORDER BY u.id ASC
+     LIMIT $3`,
+    [Number(verificationVersion || 1), String(reminderKey || ""), safeLimit],
+  );
+  return result.rows
+    .map((row) => Number(row.id))
+    .filter((id) => Number.isInteger(id) && id > 0);
+}
+
 // Inbox isolation: a row tagged for another app surface (e.g. customer rows
 // kept after the account became a courier) never shows in this role's inbox.
 // Untagged legacy rows stay visible.

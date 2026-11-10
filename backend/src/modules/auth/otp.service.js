@@ -180,6 +180,30 @@ export async function verifyOtp({
       expiresAt,
     ],
   );
+
+  // A successful OTP challenge proves ownership of this phone regardless of
+  // the follow-up action (PIN reset, account settings, deletion, etc.). Keep
+  // registration backward-compatible: when no account exists yet this update
+  // is simply a no-op and registration marks the newly-created user later.
+  await q(
+    `UPDATE app_user
+     SET phone_verified_at = COALESCE(phone_verified_at, NOW()),
+         phone_verification_version = GREATEST(
+           COALESCE(phone_verification_version, 0),
+           $2::int
+         ),
+         phone_verification_device_fingerprint = COALESCE(
+           $3::text,
+           phone_verification_device_fingerprint
+         )
+     WHERE phone_normalized = $1
+       AND role = 'user'`,
+    [
+      normalizePhone(normalizedPhone),
+      Number(env.otpUserVerificationVersion || 1),
+      deviceFingerprint || null,
+    ],
+  );
   const proof = jwt.sign(
     {
       sub: normalizedPhone,

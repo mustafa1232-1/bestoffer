@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import { requireAuth } from "../../shared/middleware/auth.middleware.js";
 import { requireAdmin } from "../../shared/middleware/admin.middleware.js";
+import { requireSuperAdmin } from "../../shared/middleware/super-admin.middleware.js";
 import * as c from "./notifications.controller.js";
 
 /**
@@ -33,6 +34,11 @@ notificationsRouter.post("/actions/track", c.trackAction);
 notificationsRouter.delete("/push-token", c.unregisterPushToken);
 notificationsRouter.get("/admin/campaigns", requireAdmin, c.listMarketingCampaigns);
 notificationsRouter.post("/admin/campaigns", requireAdmin, c.createMarketingCampaign);
+notificationsRouter.post(
+  "/admin/phone-verification-reminder",
+  requireSuperAdmin,
+  c.sendPhoneVerificationReminder,
+);
 notificationsRouter.patch(
   "/admin/campaigns/:campaignId/status",
   requireAdmin,

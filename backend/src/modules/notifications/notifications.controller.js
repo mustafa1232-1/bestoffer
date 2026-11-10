@@ -141,6 +141,17 @@ export async function updateMarketingCampaignStatus(req, res, next) {
   }
 }
 
+export async function sendPhoneVerificationReminder(req, res, next) {
+  try {
+    const out = await service.sendPhoneVerificationReminder({
+      reminderKey: req.body?.reminderKey,
+    });
+    res.json(out);
+  } catch (error) {
+    next(error);
+  }
+}
+
 /**
  * يبدأ stream SSE للمستخدم الحالي مع replay اختياري وheartbeat دوري.
  *

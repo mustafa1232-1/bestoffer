@@ -948,6 +948,7 @@ export async function resetPinWithVerifiedOtp(phone, nextPin) {
     pinHash: await hashPin(normalizedNextPin),
     mustChangePin: false,
   });
+  await markPhoneVerified(user.id);
   await resetLoginProtection(user.id);
   const revoked = await revokeAllUserSessionsDetailed({
     userId: user.id,
