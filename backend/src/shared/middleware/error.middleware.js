@@ -1,6 +1,24 @@
 import { toAppError } from "../utils/errors.js";
 
 let sentryCapturePromise = null;
+const expectedAuthLogState = new Map();
+const EXPECTED_AUTH_LOG_WINDOW_MS = 5 * 60 * 1000;
+
+function shouldLogExpectedAuthRejection(req, code) {
+  if (code !== "PHONE_VERIFICATION_REQUIRED") return true;
+  const path = String(req.originalUrl || req.url || "").split("?")[0];
+  const key = `${Number(req.userId || req.authUserId || 0)}:${req.method}:${path}`;
+  const now = Date.now();
+  const previous = expectedAuthLogState.get(key) || 0;
+  if (now - previous < EXPECTED_AUTH_LOG_WINDOW_MS) return false;
+  expectedAuthLogState.set(key, now);
+  if (expectedAuthLogState.size > 5000) {
+    for (const [entryKey, timestamp] of expectedAuthLogState) {
+      if (now - timestamp >= EXPECTED_AUTH_LOG_WINDOW_MS) expectedAuthLogState.delete(entryKey);
+    }
+  }
+  return true;
+}
 
 async function captureErrorToSentry(error, req) {
   if (!String(process.env.SENTRY_DSN || "").trim()) return;
@@ -83,6 +101,11 @@ export function errorHandler(err, req, res, next) {
   if (normalized.code === "DATABASE_TEMPORARILY_UNAVAILABLE") {
     res.setHeader("Retry-After", "5");
   }
+  if (normalized.code === "PHONE_VERIFICATION_REQUIRED") {
+    res.setHeader("Retry-After", "3");
+    res.setHeader("X-Auth-Action", "verify-phone");
+    res.setHeader("Cache-Control", "private, no-store");
+  }
 
   if (status >= 500) {
     void captureErrorToSentry(normalized, req);
@@ -111,7 +134,7 @@ export function errorHandler(err, req, res, next) {
       `[error] id=${req.requestId || "n/a"} ${req.method} ${req.originalUrl}`,
       normalized
     );
-  } else {
+  } else if (shouldLogExpectedAuthRejection(req, normalized.code)) {
     // Client/auth/business rejections stay visible in structured logs without
     // being promoted to Railway's error stream merely because console.warn
     // writes to stderr.

@@ -3,6 +3,67 @@ import { resolveAccessAuth } from "./access-auth.js";
 import { env } from "../../config/env.js";
 import { q } from "../../config/db.js";
 
+const phoneVerificationCache = new Map();
+const phoneVerificationLookups = new Map();
+const VERIFIED_CACHE_TTL_MS = 60_000;
+const UNVERIFIED_CACHE_TTL_MS = 3_000;
+const PHONE_VERIFICATION_CACHE_MAX_ENTRIES = 5_000;
+
+export function invalidateCustomerPhoneVerificationCache(userId) {
+  const id = Number(userId);
+  if (id > 0) phoneVerificationCache.delete(id);
+}
+
+function prunePhoneVerificationCache(now) {
+  if (phoneVerificationCache.size <= PHONE_VERIFICATION_CACHE_MAX_ENTRIES) return;
+  for (const [id, entry] of phoneVerificationCache) {
+    if (entry.expiresAt <= now) phoneVerificationCache.delete(id);
+  }
+  while (phoneVerificationCache.size > PHONE_VERIFICATION_CACHE_MAX_ENTRIES) {
+    const oldestId = phoneVerificationCache.keys().next().value;
+    if (oldestId == null) break;
+    phoneVerificationCache.delete(oldestId);
+  }
+}
+
+async function getCustomerPhoneVerification(userId) {
+  const id = Number(userId);
+  const now = Date.now();
+  const cached = phoneVerificationCache.get(id);
+  if (cached && cached.expiresAt > now) return cached.verified;
+  if (cached) phoneVerificationCache.delete(id);
+
+  const pending = phoneVerificationLookups.get(id);
+  if (pending) return pending;
+
+  const lookup = (async () => {
+    const row = (
+      await q(
+        `SELECT phone_verified_at, phone_verification_version
+         FROM app_user WHERE id=$1 LIMIT 1`,
+        [id],
+      )
+    ).rows[0];
+    const verified = Boolean(
+      row?.phone_verified_at &&
+        Number(row.phone_verification_version || 0) >=
+          Number(env.otpUserVerificationVersion || 1),
+    );
+    phoneVerificationCache.set(id, {
+      verified,
+      expiresAt: now + (verified ? VERIFIED_CACHE_TTL_MS : UNVERIFIED_CACHE_TTL_MS),
+    });
+    prunePhoneVerificationCache(now);
+    return verified;
+  })();
+  phoneVerificationLookups.set(id, lookup);
+  try {
+    return await lookup;
+  } finally {
+    phoneVerificationLookups.delete(id);
+  }
+}
+
 async function enforceCustomerPhoneVerification(req) {
   if (env.otpUserVerificationRequired !== true || req.userRole !== "user") return;
   const path = String(req.originalUrl || req.url || "");
@@ -25,19 +86,16 @@ async function enforceCustomerPhoneVerification(req) {
     path.includes("/api/support") ||
     isVerificationNotificationAccess
   ) return;
-  const row = (
-    await q(
-      `SELECT phone_verified_at, phone_verification_version
-       FROM app_user WHERE id=$1 LIMIT 1`,
-      [Number(req.userId)],
-    )
-  ).rows[0];
-  if (
-    !row?.phone_verified_at ||
-    Number(row.phone_verification_version || 0) <
-      Number(env.otpUserVerificationVersion || 1)
-  ) {
-    throw new AppError("PHONE_VERIFICATION_REQUIRED", { status: 428 });
+  if (!(await getCustomerPhoneVerification(req.userId))) {
+    req.phoneVerificationRequired = true;
+    throw new AppError("PHONE_VERIFICATION_REQUIRED", {
+      status: 428,
+      details: {
+        action: "verify_phone",
+        statusPath: "/api/auth/phone-verification/status",
+        retryAfterSeconds: 3,
+      },
+    });
   }
 }
 

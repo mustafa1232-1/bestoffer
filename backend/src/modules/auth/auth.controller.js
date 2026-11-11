@@ -15,6 +15,7 @@ import {
 } from "../../shared/utils/upload.js";
 import { extractDeviceContext } from "../../shared/utils/device-fingerprint.js";
 import { resolveAccessAuth } from "../../shared/middleware/access-auth.js";
+import { invalidateCustomerPhoneVerificationCache } from "../../shared/middleware/auth.middleware.js";
 import * as otpService from "./otp.service.js";
 
 /**
@@ -357,11 +358,15 @@ export async function phoneVerificationStatus(req, res, next) {
 
 export async function completePhoneVerification(req, res, next) {
   try {
-    res.json(
-      await service.completePhoneVerification(req.userId, req.body?.proof, {
+    const result = await service.completePhoneVerification(
+      req.userId,
+      req.body?.proof,
+      {
         deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
-      }),
+      },
     );
+    invalidateCustomerPhoneVerificationCache(req.userId);
+    res.json(result);
   } catch (error) {
     next(error);
   }

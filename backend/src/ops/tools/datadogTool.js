@@ -77,6 +77,9 @@ export function attachDatadogRequestMetrics() {
       if (level === "error") {
         console.error("[dd]", JSON.stringify(payload));
       } else if (level === "client") {
+        if (statusCode === 428 && req.phoneVerificationRequired === true) {
+          return;
+        }
         // 4xx responses describe an expected client/auth/business outcome.
         // Keep them searchable without writing to stderr, which Railway and
         // Datadog classify as a server error.
