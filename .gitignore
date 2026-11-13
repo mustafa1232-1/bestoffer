@@ -117,3 +117,6 @@ keystores/
 backend/tmp/
 /backend/src/scripts/_tmp*.js
 /docs/mimo/eval_history/
+# Railway web failover bundle is generated from build/web_main.
+railway-web-backup/public/*
+!railway-web-backup/public/.gitkeep

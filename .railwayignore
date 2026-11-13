@@ -1,6 +1,8 @@
 *
 !backend/
 !backend/**
+!railway-web-backup/
+!railway-web-backup/**
 backend/.git/
 backend/.env
 backend/.env.test
