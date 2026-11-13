@@ -120,3 +120,4 @@ backend/tmp/
 # Railway web failover bundle is generated from build/web_main.
 railway-web-backup/public/*
 !railway-web-backup/public/.gitkeep
+railway-web-backup/web-bundle*.tar.gz

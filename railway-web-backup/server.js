@@ -1,9 +1,40 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const httpProxy = require('http-proxy');
 
 const root = path.join(__dirname, 'public');
 const port = Number(process.env.PORT || 3000);
+const upstreamApi = String(
+  process.env.UPSTREAM_API || 'https://bestoffer-production.up.railway.app'
+).replace(/\/$/, '');
+const proxy = httpProxy.createProxyServer({
+  target: upstreamApi,
+  changeOrigin: true,
+  ws: true,
+  xfwd: true,
+  secure: true
+});
+
+proxy.on('proxyReq', (proxyRequest) => {
+  // Browser Origin belongs to the backup host. This is a same-origin gateway,
+  // so the upstream receives a normal server-to-server request instead.
+  proxyRequest.removeHeader('origin');
+});
+
+proxy.on('error', (error, _request, response) => {
+  console.error('[proxy]', error.message);
+  if (!response || response.headersSent) return;
+  response.writeHead(502, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  });
+  response.end(JSON.stringify({ error: 'UPSTREAM_UNAVAILABLE' }));
+});
+
+function isBackendPath(url = '') {
+  return /^\/(api|socket\.io)(\/|\?|$)/.test(url);
+}
 
 const contentTypes = {
   '.css': 'text/css; charset=utf-8',
@@ -88,12 +119,30 @@ const server = http.createServer((request, response) => {
   }
 
   if (request.method !== 'GET' && request.method !== 'HEAD') {
+    if (isBackendPath(request.url)) {
+      proxy.web(request, response);
+      return;
+    }
     response.writeHead(405, { Allow: 'GET, HEAD' });
     response.end();
     return;
   }
 
+  if (isBackendPath(request.url)) {
+    proxy.web(request, response);
+    return;
+  }
+
   sendFile(request.url || '/', response, { headOnly: request.method === 'HEAD' });
+});
+
+server.on('upgrade', (request, socket, head) => {
+  if (!isBackendPath(request.url)) {
+    socket.destroy();
+    return;
+  }
+  delete request.headers.origin;
+  proxy.ws(request, socket, head);
 });
 
 server.listen(port, '0.0.0.0', () => {
