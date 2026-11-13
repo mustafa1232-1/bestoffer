@@ -1281,6 +1281,12 @@ test("service request notifications target the provider owner and permitted empl
       role: "service_provider",
     });
     trackedIds.userIds.push(Number(admin.id), Number(providerOwner.id));
+    await q(
+      `UPDATE app_user
+       SET is_super_admin = TRUE
+       WHERE id = $1`,
+      [Number(admin.id)]
+    );
 
     const provider = await createApprovedProvider(
       providerOwner.id,
@@ -1460,6 +1466,31 @@ test("service request notifications target the provider owner and permitted empl
         (row) => row.payload?.target === "service_request_details"
       ),
       true
+    );
+
+    const superAdminRequestNotifications = await q(
+      `SELECT n.user_id, n.payload
+       FROM app_notification n
+       JOIN app_user u ON u.id = n.user_id
+       WHERE n.type = 'services.admin.request.created'
+         AND n.payload->>'requestId' = $1
+         AND COALESCE(u.is_super_admin, FALSE) = TRUE
+         AND COALESCE(u.is_account_disabled, FALSE) = FALSE
+       ORDER BY n.user_id ASC`,
+      [String(request.id)]
+    );
+    assert.ok(
+      superAdminRequestNotifications.rowCount >= 1,
+      "super admin notification for new service booking missing"
+    );
+    assert.equal(
+      superAdminRequestNotifications.rows.every(
+        (row) =>
+          row.payload?.target === "admin_services_requests" &&
+          Number(row.payload?.requestId || 0) === Number(request.id)
+      ),
+      true,
+      "super admin service notifications should open the admin services queue"
     );
     assert.equal(
       Number(

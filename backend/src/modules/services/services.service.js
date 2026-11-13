@@ -1572,6 +1572,26 @@ export async function createServiceRequest({ userId, dto, attachments = [] }) {
     ).catch(() => {});
   }
 
+  const superAdminIds = await repo.listSuperAdminUserIds().catch(() => []);
+  if (superAdminIds.length > 0) {
+    await createManyNotifications(
+      superAdminIds.map((recipientId) => ({
+        userId: recipientId,
+        type: "services.admin.request.created",
+        title: "حجز خدمة جديد",
+        body: `وصل حجز جديد بخصوص ${created.offeringName || "خدمة"}. افتح إدارة الخدمات لمتابعته.`,
+        payload: {
+          target: "admin_services_requests",
+          targetModule: "admin",
+          requestId: created.id,
+          entityId: created.id,
+          providerId: created.providerId,
+          requiresAction: true,
+        },
+      })),
+    ).catch(() => {});
+  }
+
   return created;
 }
 
@@ -1649,27 +1669,35 @@ export async function createCentralServiceRequest({
     ).catch(() => {});
   }
 
-  if (isEmergency) {
-    const superAdminIds = await repo.listSuperAdminUserIds().catch(() => []);
-    if (superAdminIds.length > 0) {
-      await createManyNotifications(
-        superAdminIds.map((recipientId) => ({
-          userId: recipientId,
-          type: "services.central.sos.created",
-          title: "طلب طوارئ جديد - يلزم التدخل",
-          body: `${catalogItem.title}: ${dto.quickIssue || dto.description}. الموقع الحي والمحادثة جاهزان للمتابعة.`,
-          payload: {
-            target: "admin_emergency_request",
-            requestId: created.id,
-            entityId: created.id,
-            emergencyTarget: created.emergencyTarget,
-            requiresAction: true,
-            persistent: true,
-            urgent: true,
-          },
-        })),
-      ).catch(() => {});
-    }
+  const superAdminIds = await repo.listSuperAdminUserIds().catch(() => []);
+  if (superAdminIds.length > 0) {
+    await createManyNotifications(
+      superAdminIds.map((recipientId) => ({
+        userId: recipientId,
+        type: isEmergency
+          ? "services.central.sos.created"
+          : "services.admin.request.created",
+        title: isEmergency
+          ? "طلب طوارئ جديد - يلزم التدخل"
+          : "حجز جديد لخدمات مسلكي",
+        body: isEmergency
+          ? `${catalogItem.title}: ${dto.quickIssue || dto.description}. الموقع الحي والمحادثة جاهزان للمتابعة.`
+          : `${catalogItem.title}: ${dto.quickIssue || dto.description}. افتح إدارة الخدمات لمتابعة الحجز.`,
+        payload: {
+          target: isEmergency
+            ? "admin_emergency_request"
+            : "admin_services_requests",
+          targetModule: "admin",
+          requestId: created.id,
+          entityId: created.id,
+          serviceKey: created.serviceKey,
+          emergencyTarget: isEmergency ? created.emergencyTarget : undefined,
+          requiresAction: true,
+          persistent: isEmergency,
+          urgent: isEmergency,
+        },
+      })),
+    ).catch(() => {});
   }
 
   await createNotification({
