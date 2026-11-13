@@ -153,6 +153,9 @@ class _RefreshConcurrencyAdapter implements HttpClientAdapter {
       return _json(200, <String, dynamic>{
         'token': validAccessToken,
         'refreshToken': 'refresh-new',
+        'sessionId': 'session-1',
+        'deviceSessionId': 'device-session-1',
+        'deviceRecoverySecret': 'secret-1-012345678901234',
       });
     }
 
@@ -245,6 +248,9 @@ void main() {
     expect(adapter.refreshFetchCount, 1);
     expect(store.value('access_token'), 'access-new');
     expect(store.value('refresh_token'), 'refresh-new');
+    expect(store.value('session_id'), 'session-1');
+    expect(store.value('device_session_id'), 'device-session-1');
+    expect(store.value('device_recovery_secret'), 'secret-1-012345678901234');
     expect(store.clearCount, 0);
   });
 
@@ -277,44 +283,39 @@ void main() {
     expect(store.clearCount, 0);
   });
 
-  test(
-    'courier requests with terminal invalidation skipped still retry through one refresh',
-    () async {
-      final store = _MemorySecureStore(
-        accessToken: 'access-old',
-        refreshToken: 'refresh-old',
-        sessionId: 'session-1',
-        deviceId: 'device-1',
-      );
-      final adapter = _RefreshConcurrencyAdapter(
-        validAccessToken: 'access-new',
-      );
-      final client = DioClient(store);
-      client.dio.httpClientAdapter = adapter;
-      client.dio.options.baseUrl = 'http://127.0.0.1';
+  test('courier requests with terminal invalidation skipped still retry through one refresh', () async {
+    final store = _MemorySecureStore(
+      accessToken: 'access-old',
+      refreshToken: 'refresh-old',
+      sessionId: 'session-1',
+      deviceId: 'device-1',
+    );
+    final adapter = _RefreshConcurrencyAdapter(validAccessToken: 'access-new');
+    final client = DioClient(store);
+    client.dio.httpClientAdapter = adapter;
+    client.dio.options.baseUrl = 'http://127.0.0.1';
 
-      final results = await Future.wait(
-        List.generate(
-          10,
-          (_) => client.dio.get(
-            '/api/courier/requests',
-            options: Options(
-              extra: const <String, dynamic>{
-                'skipTerminalSessionInvalidation': true,
-              },
-            ),
+    final results = await Future.wait(
+      List.generate(
+        10,
+        (_) => client.dio.get(
+          '/api/courier/requests',
+          options: Options(
+            extra: const <String, dynamic>{
+              'skipTerminalSessionInvalidation': true,
+            },
           ),
         ),
-      );
+      ),
+    );
 
-      expect(results, hasLength(10));
-      expect(adapter.refreshFetchCount, 1);
-      expect(adapter.recoverFetchCount, 0);
-      expect(store.value('access_token'), 'access-new');
-      expect(store.clearCount, 0);
-      expect(SessionRecoveryCoordinator.instance.terminalInvalidated, isFalse);
-    },
-  );
+    expect(results, hasLength(10));
+    expect(adapter.refreshFetchCount, 1);
+    expect(adapter.recoverFetchCount, 0);
+    expect(store.value('access_token'), 'access-new');
+    expect(store.clearCount, 0);
+    expect(SessionRecoveryCoordinator.instance.terminalInvalidated, isFalse);
+  });
 
   test(
     'admin services endpoints share one refresh after initial 401',

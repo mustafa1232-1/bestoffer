@@ -228,7 +228,7 @@ test("previous refresh token stays usable inside the grace window", async () => 
   }
 });
 
-test("atomic recovery keeps device binding and does not rotate recovery secret", async () => {
+test("atomic recovery keeps recovery secret and safely rebinds a changed device fingerprint", async () => {
   const fx = await createSessionFixture("recover");
   try {
     const secretHashBefore = (
@@ -267,20 +267,29 @@ test("atomic recovery keeps device binding and does not rotate recovery secret",
     assert.equal(secretHashAfter.recovery_secret_hash, secretHashBefore);
     assert.equal(secretHashAfter.is_revoked, false);
 
-    await assert.rejects(
-      authService.recoverSession(
-        {
-          deviceSessionId: fx.deviceSessionId,
-          deviceRecoverySecret: fx.recoverySecret,
-          appFlavor: "user",
-        },
-        {
-          deviceFingerprint: "device-b",
-          appFlavor: "user",
-        }
-      ),
-      (error) => error?.message === "DEVICE_REVERIFICATION_REQUIRED"
+    const rebound = await authService.recoverSession(
+      {
+        deviceSessionId: fx.deviceSessionId,
+        deviceRecoverySecret: fx.recoverySecret,
+        appFlavor: "user",
+      },
+      {
+        deviceFingerprint: "device-b",
+        appFlavor: "user",
+      }
     );
+    assert.equal(Number(rebound.user.id), Number(fx.userId));
+
+    const reboundRow = (
+      await q(
+        `SELECT device_fingerprint, recovery_secret_hash, is_revoked
+         FROM user_session WHERE id=$1`,
+        [fx.sessionId]
+      )
+    ).rows[0];
+    assert.equal(reboundRow.device_fingerprint, "device-b");
+    assert.equal(reboundRow.recovery_secret_hash, secretHashBefore);
+    assert.equal(reboundRow.is_revoked, false);
   } finally {
     await cleanupFixture(fx);
   }

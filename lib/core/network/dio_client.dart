@@ -319,6 +319,11 @@ class DioClient {
       final nextRefreshToken =
           '${raw['refreshToken'] ?? raw['refresh_token'] ?? ''}'.trim();
       final sessionId = '${raw['sessionId'] ?? raw['session_id'] ?? ''}'.trim();
+      final deviceSessionId =
+          '${raw['deviceSessionId'] ?? raw['device_session_id'] ?? ''}'.trim();
+      final deviceRecoverySecret =
+          '${raw['deviceRecoverySecret'] ?? raw['device_recovery_secret'] ?? ''}'
+              .trim();
       if (accessToken.isEmpty) return null;
       await store.saveAuthTokens(
         accessToken: accessToken,
@@ -326,6 +331,10 @@ class DioClient {
             ? refreshToken
             : nextRefreshToken,
         sessionId: sessionId.isEmpty ? null : sessionId,
+        deviceSessionId: deviceSessionId.isEmpty ? null : deviceSessionId,
+        deviceRecoverySecret: deviceRecoverySecret.isEmpty
+            ? null
+            : deviceRecoverySecret,
       );
       _latestSessionRestoreResult = null;
       return accessToken;
@@ -874,13 +883,11 @@ final Expando<Future<String>> _deviceIdFutureByStore = Expando<Future<String>>(
 Future<String> _ensureDeviceId(SecureStore store) {
   final existing = _deviceIdFutureByStore[store];
   if (existing != null) return existing;
-  final future = _loadDeviceId(store).catchError((
-    Object error,
-    StackTrace stackTrace,
-  ) {
-    _deviceIdFutureByStore[store] = null;
-    Error.throwWithStackTrace(error, stackTrace);
-  });
+  final future = _loadDeviceId(store)
+      .catchError((Object error, StackTrace stackTrace) {
+        _deviceIdFutureByStore[store] = null;
+        Error.throwWithStackTrace(error, stackTrace);
+      });
   _deviceIdFutureByStore[store] = future;
   return future;
 }

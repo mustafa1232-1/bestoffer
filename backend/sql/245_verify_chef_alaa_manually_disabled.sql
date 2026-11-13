@@ -1,6 +1,12 @@
 DO $$
 BEGIN
-  IF NOT EXISTS (
+  IF EXISTS (
+    SELECT 1
+    FROM merchant
+    WHERE type::text = 'restaurant'
+      AND name ILIKE '%شيف%'
+      AND name ILIKE '%علا%'
+  ) AND NOT EXISTS (
     SELECT 1
     FROM merchant
     WHERE type::text = 'restaurant'

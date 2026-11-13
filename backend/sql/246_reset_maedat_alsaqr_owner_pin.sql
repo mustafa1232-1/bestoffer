@@ -14,6 +14,12 @@ BEGIN
     AND COALESCE(u.is_super_admin, FALSE) = FALSE
     AND COALESCE(u.is_account_disabled, FALSE) = FALSE;
 
+  -- Fresh QA databases do not contain this production merchant. Treat absence
+  -- as a safe no-op while still refusing ambiguous production matches.
+  IF target_count = 0 THEN
+    RETURN;
+  END IF;
+
   IF target_count <> 1 OR target_owner_id IS NULL THEN
     RAISE EXCEPTION
       'Expected exactly one eligible owner for Maedat Al-Saqr/07814208373, found %',

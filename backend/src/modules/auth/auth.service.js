@@ -68,7 +68,11 @@ const APP_USER_USERNAME_MAX_LENGTH = 24;
 const USERNAME_SUFFIX_LENGTH = 4;
 const APP_USER_USERNAME_MIN_LENGTH = 4;
 const APP_USER_USERNAME_FORMAT_RE = /^[a-z0-9](?:[a-z0-9._]{2,22})[a-z0-9]$/;
-const REFRESH_PREVIOUS_TOKEN_GRACE_MS = 45_000;
+// Mobile Safari and iOS PWAs can suspend the app between receiving a rotated
+// refresh token and durably committing it. Keep the immediately previous token
+// usable for one hour; device binding still prevents it from being replayed on
+// another device.
+const REFRESH_PREVIOUS_TOKEN_GRACE_MS = 60 * 60 * 1000;
 
 export function isRegistrationOtpRequired() {
   return env.otpRegistrationRequired === true;
@@ -1188,16 +1192,18 @@ export async function recoverSession(dto = {}, deviceContext = {}) {
 
     const currentDevice = String(deviceContext.deviceFingerprint || "").trim();
     const existingDevice = String(row.device_fingerprint || "").trim();
-    if (existingDevice && currentDevice && existingDevice !== currentDevice) {
+    // Possession of the per-session recovery secret is the durable device
+    // credential. Browser-generated fingerprints are not secrets and Safari
+    // may regenerate them after an OS/PWA update. When the recovery credential
+    // is valid, rotate the fingerprint in-place instead of logging the user
+    // out. A missing current fingerprint remains invalid in strict mode.
+    if (env.authDeviceBindingRequired && !currentDevice) {
       const err = new Error("DEVICE_REVERIFICATION_REQUIRED");
       err.status = 403;
       throw err;
     }
-    if (env.authDeviceBindingRequired && (!existingDevice || !currentDevice)) {
-      const err = new Error("DEVICE_REVERIFICATION_REQUIRED");
-      err.status = 403;
-      throw err;
-    }
+    const shouldUpdateDeviceFingerprint =
+      Boolean(currentDevice) && existingDevice !== currentDevice;
 
     const nextTokenJti = row.token_jti || createTokenJti();
     const appSurface = resolveRoleAppSurface(row.role);
@@ -1207,9 +1213,8 @@ export async function recoverSession(dto = {}, deviceContext = {}) {
       tokenJti: row.token_jti ? null : nextTokenJti,
       ipAddress: deviceContext.ipAddress || null,
       userAgent: deviceContext.userAgent || null,
-      deviceFingerprint:
-        !existingDevice && currentDevice ? currentDevice : null,
-      deviceFingerprintSet: !existingDevice && Boolean(currentDevice),
+      deviceFingerprint: shouldUpdateDeviceFingerprint ? currentDevice : null,
+      deviceFingerprintSet: shouldUpdateDeviceFingerprint,
       appSurface,
     });
 
