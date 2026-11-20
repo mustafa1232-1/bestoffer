@@ -31,6 +31,10 @@ import {
 } from "./modules/merchants/merchants.routes.js";
 import * as merchantsController from "./modules/merchants/merchants.controller.js";
 import { notificationsRouter } from "./modules/notifications/notifications.routes.js";
+import {
+  openMarketAdminRouter,
+  openMarketRouter,
+} from "./modules/open-market/open-market.routes.js";
 import { getPushConfigStatus, getPushTokenPresence } from "./modules/notifications/notifications.repo.js";
 import { ordersRouter } from "./modules/orders/orders.routes.js";
 import { ownerRouter } from "./modules/owner/owner.routes.js";
@@ -410,6 +414,7 @@ function mountApiSurface(prefix = "/api") {
   app.use(`${prefix}/orders`, ordersRouter);
   app.use(`${prefix}/delivery`, deliveryRouter);
   app.use(`${prefix}/notifications`, notificationsRouter);
+  app.use(`${prefix}/open-market`, openMarketRouter);
   app.use(`${prefix}/paid-upgrades`, paidUpgradesRouter);
   app.use(`${prefix}/coupons`, couponsRouter);
   app.use(`${prefix}/assistant`, assistantRouter);
@@ -451,6 +456,7 @@ function mountApiSurface(prefix = "/api") {
   app.use(`${prefix}/commerce`, commerceRouter);
   app.use(prefix, commerceRouter);
   app.use(`${prefix}/admin/paid-upgrades`, paidUpgradesAdminRouter);
+  app.use(`${prefix}/admin/open-market`, openMarketAdminRouter);
   app.use(`${prefix}/admin/merchant-subscriptions`, subscriptionsAdminRouter);
   app.use(`${prefix}/admin/real-estate`, realEstateAdminRouter);
   app.use(`${prefix}/admin/services`, servicesAdminRouter);

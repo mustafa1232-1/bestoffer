@@ -49,8 +49,15 @@ String? resolveSectionKeyForNavigationTarget({
       normalizedModule == AppSectionKeys.jobs) {
     return AppSectionKeys.jobs;
   }
-  if (normalizedTarget.contains('cars') || normalizedModule == AppSectionKeys.cars) {
+  if (normalizedTarget.contains('cars') ||
+      normalizedModule == AppSectionKeys.cars) {
     return AppSectionKeys.cars;
+  }
+  if (normalizedTarget == 'open_market' ||
+      normalizedTarget == 'open_market_listing' ||
+      normalizedTarget.startsWith('open_market_') ||
+      normalizedModule == AppSectionKeys.openMarket) {
+    return AppSectionKeys.openMarket;
   }
   if (normalizedTarget == 'shopping' ||
       normalizedTarget == 'market' ||

@@ -17,6 +17,7 @@ export const USER_APP_SECTION_DEFINITIONS = [
   { sectionKey: "jobs", displayName: "الوظائف", sortOrder: 60 },
   { sectionKey: "real_estate", displayName: "العقارات", sortOrder: 70 },
   { sectionKey: "cars", displayName: "السيارات", sortOrder: 80 },
+  { sectionKey: "open_market", displayName: "سوق بسماية المفتوح", sortOrder: 90 },
 ];
 
 export const USER_APP_SECTION_KEYS = USER_APP_SECTION_DEFINITIONS.map(

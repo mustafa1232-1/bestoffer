@@ -43,6 +43,7 @@ import 'admin_maintenance_screen.dart';
 import 'admin_merchant_approvals_screen.dart';
 import 'admin_merchant_state_management_screen.dart';
 import 'admin_notification_center_screen.dart';
+import 'admin_open_market_screen.dart';
 import 'admin_notifications_operations_screen.dart';
 import 'admin_marketing_notifications_screen.dart';
 import 'admin_orders_overview_screen.dart';
@@ -896,6 +897,14 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             subtitle: l10n.adminDashboardPaidUpgradeRequestsDescription,
             group: groupApprovals,
             onTap: (_) => _openPage(const AdminPaidUpgradeRequestsScreen()),
+          ),
+        if (canPermission('paid_upgrades.manage'))
+          AppUserDrawerItem(
+            icon: Icons.storefront_rounded,
+            label: 'سوق بسماية المفتوح',
+            subtitle: 'مراجعة طلبات ترقية الإعلانات',
+            group: groupApprovals,
+            onTap: (_) => _openPage(const AdminOpenMarketScreen()),
           ),
         if (canAny(const ['real_estate.moderate', 'real_estate.read']))
           AppUserDrawerItem(

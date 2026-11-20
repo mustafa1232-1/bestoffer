@@ -55,6 +55,10 @@ import {
   startPaidUpgradeMaintenanceWorker,
   stopPaidUpgradeMaintenanceWorker,
 } from "./modules/paid-upgrades/paid-upgrades.service.js";
+import {
+  startOpenMarketFollowupWorker,
+  stopOpenMarketFollowupWorker,
+} from "./modules/open-market/open-market.service.js";
 import { startTaxiLifecycleWorker } from "./modules/taxi/taxi.service.js";
 import { startKnowledgeWorker, stopKnowledgeWorker } from "./modules/games/knowledge-rounds.service.js";
 import { startMafiaWorker, stopMafiaWorker } from "./modules/games/mafia.worker.js";
@@ -544,6 +548,7 @@ async function start() {
   startMerchantHoursWorker();
   startSupportSlaWorker();
   startPaidUpgradeMaintenanceWorker();
+  startOpenMarketFollowupWorker();
   startPaymentsWorker();
   startMimoLearningWorker();
   startAccountDeletionWorker();
@@ -608,6 +613,7 @@ async function shutdown(reason, exitCode = 0) {
   await stopSupportSlaWorker();
   stopSocialStreamReconciliationWorker();
   stopPaidUpgradeMaintenanceWorker();
+  stopOpenMarketFollowupWorker();
   await stopPaymentsWorker();
   await stopMimoLearningWorker();
   await stopAccountDeletionWorker();

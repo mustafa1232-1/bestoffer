@@ -11,7 +11,7 @@ import 'package:maslaki/features/customer/state/customer_ad_board_controller.dar
 import 'package:maslaki/features/customer/state/customer_smart_experience_provider.dart';
 import 'package:maslaki/features/customer/state/recent_activity_controller.dart';
 import 'package:maslaki/features/customer/ui/customer_home_selector_screen.dart';
-import 'package:maslaki/features/coupons/ui/customer_coupons_hub_screen.dart';
+import 'package:maslaki/features/open_market/ui/open_market_screen.dart';
 import 'package:maslaki/features/merchants/data/merchants_api.dart';
 import 'package:maslaki/features/merchants/state/merchants_controller.dart';
 import 'package:maslaki/features/orders/models/delivery_address_model.dart';
@@ -319,7 +319,9 @@ void main() {
     expect(find.byType(ServicesMarketplaceScreen), findsOneWidget);
   });
 
-  testWidgets('offers promo card opens the coupons hub', (tester) async {
+  testWidgets('open market promo card opens the community marketplace', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1280, 2200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -331,10 +333,10 @@ void main() {
       ],
     );
 
-    await tester.tap(find.text('العروض والكوبونات'));
+    await tester.tap(find.text('سوق بسماية المفتوح'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(CustomerCouponsHubScreen), findsOneWidget);
+    expect(find.byType(OpenMarketScreen), findsOneWidget);
   });
 
   testWidgets('home header location uses selected address city', (

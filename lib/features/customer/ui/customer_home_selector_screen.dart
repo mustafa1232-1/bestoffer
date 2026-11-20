@@ -39,6 +39,7 @@ import '../../merchants/models/merchant_model.dart';
 import '../../merchants/state/merchants_controller.dart';
 import '../../merchants/ui/merchant_products_screen.dart';
 import '../../notifications/ui/notifications_screen.dart';
+import '../../open_market/ui/open_market_screen.dart';
 import '../../orders/state/delivery_address_controller.dart';
 import '../../orders/ui/cart_screen.dart';
 import '../../orders/ui/delivery_addresses_screen.dart';
@@ -170,9 +171,8 @@ class _CustomerHomeSelectorScreenState
                     Text(
                       '${popupData['title'] ?? 'مبروك، حصلت على خصم'}${userName.isEmpty ? '' : ' يا $userName'}',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -479,16 +479,14 @@ class _CustomerHomeSelectorScreenState
     )) {
       return;
     }
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
   }
 
   Future<void> _openCart() async {
     if (!mounted) return;
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const CartScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const CartScreen()));
   }
 
   Future<void> _openOrders() async {
@@ -500,9 +498,8 @@ class _CustomerHomeSelectorScreenState
       return;
     }
     if (!mounted) return;
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const CustomerOrdersScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const CustomerOrdersScreen()));
   }
 
   Future<void> _openAddresses() async {
@@ -535,9 +532,8 @@ class _CustomerHomeSelectorScreenState
         )) {
           return;
         }
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const MapPage()));
+        await Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const MapPage()));
         return;
       case HomeMainSection.community:
         await _openCommunity();
@@ -546,9 +542,8 @@ class _CustomerHomeSelectorScreenState
         await _openCarsHub();
         return;
       case HomeMainSection.jobs:
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const JobsHubScreen()));
+        await Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const JobsHubScreen()));
         return;
       case HomeMainSection.services:
         await _openServicesEntry();
@@ -614,6 +609,19 @@ class _CustomerHomeSelectorScreenState
     ).push(MaterialPageRoute(builder: (_) => const CustomerCouponsHubScreen()));
   }
 
+  Future<void> _openOpenMarket() async {
+    final allowed = await guardSectionAccess(
+      context,
+      ref,
+      sectionKey: AppSectionKeys.openMarket,
+      displayName: 'سوق بسماية المفتوح',
+    );
+    if (!allowed) return;
+    if (!mounted) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const OpenMarketScreen()));
+  }
+
   Future<void> _openMerchant(
     MerchantModel merchant, {
     String? promoCode,
@@ -636,9 +644,8 @@ class _CustomerHomeSelectorScreenState
   Future<void> _openCarsHub() async {
     if (!await _ensureSectionAccess(HomeMainSection.cars)) return;
     if (!mounted) return;
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const CustomerCarsHubScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const CustomerCarsHubScreen()));
   }
 
   Future<void> _openSavedPlaceShortcut(Map<String, dynamic> place) async {
@@ -974,9 +981,8 @@ class _CustomerHomeSelectorScreenState
           return;
         }
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('تعذر فتح الرابط')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('تعذر فتح الرابط')));
         return;
       case 'internal_route':
       case 'internal_campaign_page':
@@ -1417,7 +1423,7 @@ class _CustomerHomeSelectorScreenState
                         onTaxiTap: () => _openSection(HomeMainSection.taxi),
                         onShoppingTap: () =>
                             _openSection(HomeMainSection.shopping),
-                        onOffersTap: _openCouponsHub,
+                        onOffersTap: _openOpenMarket,
                         onServicesTap: () =>
                             _openSection(HomeMainSection.services),
                       ),
@@ -1605,9 +1611,8 @@ class HomeHeader extends StatelessWidget {
                 const SizedBox(width: 8),
                 _HeaderMiniButton(
                   icon: Icons.menu_rounded,
-                  tooltip: MaterialLocalizations.of(
-                    context,
-                  ).openAppDrawerTooltip,
+                  tooltip: MaterialLocalizations.of(context)
+                      .openAppDrawerTooltip,
                   onTap: onMenuTap!,
                 ),
               ],
@@ -2510,11 +2515,11 @@ class HomePromoGrid extends StatelessWidget {
               width: itemWidth,
               height: itemHeight,
               child: HomePromoCard(
-                title: 'العروض والكوبونات',
-                subtitle: 'خصومات المتاجر والتكسي في صفحة واحدة',
-                actionLabel: 'شاهد العروض',
-                imageAsset: 'assets/brand/home_promo_offers.png',
-                icon: Icons.local_offer_rounded,
+                title: 'سوق بسماية المفتوح',
+                subtitle: 'بيع واشترِ الأغراض من أهل منطقتك',
+                actionLabel: 'افتح السوق',
+                imageAsset: 'assets/brand/home_promo_open_market.png',
+                icon: Icons.storefront_rounded,
                 accent: const Color(0xFFB88A2D),
                 onTap: onOffersTap,
               ),
@@ -3296,20 +3301,16 @@ class BestStoreSpotlight extends StatelessWidget {
         break;
       case OpenStoresUiState.empty:
         content = const _SimpleEmptyState(
-          title:
-              '\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u062A\u0627\u062C\u0631 \u0645\u0641\u062A\u0648\u062D\u0629 \u0627\u0644\u0622\u0646',
-          subtitle:
-              '\u0633\u0646\u0639\u0631\u0636 \u0623\u0641\u0636\u0644 \u0645\u062A\u062C\u0631 \u0647\u0646\u0627 \u0641\u0648\u0631 \u062A\u0648\u0641\u0631 \u0645\u062A\u0627\u062C\u0631 \u0645\u0641\u062A\u0648\u062D\u0629.',
+          title: '\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u062A\u0627\u062C\u0631 \u0645\u0641\u062A\u0648\u062D\u0629 \u0627\u0644\u0622\u0646',
+          subtitle: '\u0633\u0646\u0639\u0631\u0636 \u0623\u0641\u0636\u0644 \u0645\u062A\u062C\u0631 \u0647\u0646\u0627 \u0641\u0648\u0631 \u062A\u0648\u0641\u0631 \u0645\u062A\u0627\u062C\u0631 \u0645\u0641\u062A\u0648\u062D\u0629.',
         );
         break;
       case OpenStoresUiState.ready:
         final bestStore = store;
         if (bestStore == null) {
           content = const _SimpleEmptyState(
-            title:
-                '\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u062A\u0627\u062C\u0631 \u0645\u0641\u062A\u0648\u062D\u0629 \u0627\u0644\u0622\u0646',
-            subtitle:
-                '\u064A\u0645\u0643\u0646\u0643 \u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0635\u0641\u062D\u0629 \u0644\u0627\u062D\u0642\u0627\u064B.',
+            title: '\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u062A\u0627\u062C\u0631 \u0645\u0641\u062A\u0648\u062D\u0629 \u0627\u0644\u0622\u0646',
+            subtitle: '\u064A\u0645\u0643\u0646\u0643 \u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0635\u0641\u062D\u0629 \u0644\u0627\u062D\u0642\u0627\u064B.',
           );
           break;
         }
@@ -3438,8 +3439,7 @@ class BestStoreSpotlight extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _SectionTitle(
-          title:
-              '\u0648\u0627\u062C\u0647\u0629 \u0623\u0641\u0636\u0644 \u0645\u062A\u062C\u0631',
+          title: '\u0648\u0627\u062C\u0647\u0629 \u0623\u0641\u0636\u0644 \u0645\u062A\u062C\u0631',
         ),
         const SizedBox(height: 12),
         Container(
@@ -3503,10 +3503,8 @@ class OpenNowStoresSection extends StatelessWidget {
         break;
       case OpenStoresUiState.empty:
         content = const _SimpleEmptyState(
-          title:
-              '\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u062A\u0627\u062C\u0631 \u0645\u0641\u062A\u0648\u062D\u0629 \u0627\u0644\u0622\u0646',
-          subtitle:
-              '\u062C\u0631\u0651\u0628 \u0627\u0644\u062A\u062D\u062F\u064A\u062B \u0628\u0639\u062F \u0642\u0644\u064A\u0644 \u0644\u0639\u0631\u0636 \u0627\u0644\u0645\u062A\u0627\u062C\u0631 \u0627\u0644\u0645\u062A\u0627\u062D\u0629.',
+          title: '\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u062A\u0627\u062C\u0631 \u0645\u0641\u062A\u0648\u062D\u0629 \u0627\u0644\u0622\u0646',
+          subtitle: '\u062C\u0631\u0651\u0628 \u0627\u0644\u062A\u062D\u062F\u064A\u062B \u0628\u0639\u062F \u0642\u0644\u064A\u0644 \u0644\u0639\u0631\u0636 \u0627\u0644\u0645\u062A\u0627\u062C\u0631 \u0627\u0644\u0645\u062A\u0627\u062D\u0629.',
         );
         break;
       case OpenStoresUiState.error:
@@ -3550,8 +3548,7 @@ class OpenNowStoresSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _SectionTitle(
-          title:
-              '\u0627\u0644\u0645\u062A\u0627\u062C\u0631 \u0627\u0644\u0645\u0641\u062A\u0648\u062D\u0629 \u0627\u0644\u0622\u0646',
+          title: '\u0627\u0644\u0645\u062A\u0627\u062C\u0631 \u0627\u0644\u0645\u0641\u062A\u0648\u062D\u0629 \u0627\u0644\u0622\u0646',
         ),
         const SizedBox(height: 12),
         Container(
@@ -3675,13 +3672,11 @@ class OpenNowStoreCard extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(999),
-                                color: const Color(
-                                  0xFF0FA958,
-                                ).withValues(alpha: 0.2),
+                                color: const Color(0xFF0FA958)
+                                    .withValues(alpha: 0.2),
                                 border: Border.all(
-                                  color: const Color(
-                                    0xFF30C978,
-                                  ).withValues(alpha: 0.45),
+                                  color: const Color(0xFF30C978)
+                                      .withValues(alpha: 0.45),
                                 ),
                               ),
                               child: Text(

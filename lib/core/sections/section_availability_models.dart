@@ -35,6 +35,7 @@ class AppSectionKeys {
   static const realEstate = 'real_estate';
   static const cars = 'cars';
   static const pharmacy = 'pharmacy';
+  static const openMarket = 'open_market';
 }
 
 class SectionAvailabilityEntry {

@@ -10,6 +10,7 @@ import '../../features/admin/ui/admin_approvals_hub_screen.dart';
 import '../../features/admin/ui/admin_emergency_requests_screen.dart';
 import '../../features/admin/ui/admin_navigation_pages.dart';
 import '../../features/admin/ui/admin_merchant_approvals_screen.dart';
+import '../../features/admin/ui/admin_open_market_screen.dart';
 import '../../features/admin/ui/admin_receivables_screen.dart';
 import '../../features/admin/ui/admin_services_hub_screen.dart';
 import '../../features/admin/ui/admin_social_reports_screen.dart';
@@ -37,6 +38,7 @@ import '../../features/owner/ui/merchant_navigation_pages.dart';
 import '../../features/owner/ui/owner_dashboard_screen.dart';
 import '../../features/paid_upgrades/ui/admin_paid_upgrade_requests_screen.dart';
 import '../../features/paid_upgrades/ui/paid_upgrades_home_screen.dart';
+import '../../features/open_market/ui/open_market_listing_screen.dart';
 import '../../features/pharmacy/ui/pharmacy_conversation_screen.dart';
 import '../../features/customer/ui/customer_car_listing_details_screen.dart';
 import '../../features/customer/ui/customer_cars_marketplace_screen.dart';
@@ -117,6 +119,7 @@ enum NotificationScreen {
   residenceChange,
   socialRestrictions,
   paidUpgrades,
+  openMarketListing,
   realEstateMarketplace,
   realEstateWorkspace,
   realEstateListing,
@@ -182,6 +185,7 @@ enum NotificationScreen {
   adminResidenceRequests,
   adminSocialRestrictions,
   adminPaidUpgradeRequests,
+  adminOpenMarket,
   adminRealEstatePending,
   adminReports,
   adminRequestsInbox,
@@ -1091,6 +1095,12 @@ class NotificationNavigation {
       if (target == 'paid_upgrades_home') {
         return to(NotificationScreen.paidUpgrades);
       }
+      if (target == 'open_market_listing') {
+        final listingId = payload.entityId ?? entityId;
+        if ((listingId ?? 0) > 0) {
+          return to(NotificationScreen.openMarketListing, id: listingId);
+        }
+      }
       if (target == 'real_estate_marketplace') {
         return to(NotificationScreen.realEstateMarketplace);
       }
@@ -1379,6 +1389,10 @@ class NotificationNavigation {
       }
       if (target == 'admin_paid_upgrade_requests') {
         return to(NotificationScreen.adminPaidUpgradeRequests);
+      }
+      if (target == 'admin_open_market_promotion' ||
+          target == 'admin_open_market_listing') {
+        return to(NotificationScreen.adminOpenMarket);
       }
       if (target == 'admin_real_estate_pending') {
         return to(NotificationScreen.adminRealEstatePending);
@@ -1698,6 +1712,9 @@ class NotificationNavigation {
         ),
       ),
       NotificationScreen.paidUpgrades => page(const PaidUpgradesHomeScreen()),
+      NotificationScreen.openMarketListing => page(
+        OpenMarketListingScreen(listingId: requiredId),
+      ),
       NotificationScreen.realEstateMarketplace => page(
         const RealEstateMarketplaceScreen(),
       ),
@@ -1894,6 +1911,7 @@ class NotificationNavigation {
       NotificationScreen.adminPaidUpgradeRequests => page(
         const AdminPaidUpgradeRequestsScreen(),
       ),
+      NotificationScreen.adminOpenMarket => page(const AdminOpenMarketScreen()),
       NotificationScreen.adminRealEstatePending => page(
         const AdminRealEstatePendingScreen(),
       ),

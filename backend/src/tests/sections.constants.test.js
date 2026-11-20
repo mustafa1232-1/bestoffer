@@ -32,6 +32,7 @@ test('user section registry contains all launch-controlled modules', () => {
     'real_estate',
     'cars',
     'pharmacy',
+    'open_market',
   ]) {
     assert.equal(USER_APP_SECTION_KEYS.includes(key), true);
   }
