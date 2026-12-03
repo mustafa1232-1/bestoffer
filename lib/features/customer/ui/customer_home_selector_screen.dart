@@ -244,6 +244,9 @@ class _CustomerHomeSelectorScreenState
 
   /// The guided tour for what Mimo suggested (empty = open it directly).
   List<MimoTourStep> _mimoTourFor(MimoNavRequest request) {
+    // The tours start at the home section shortcuts; without them Mimo opens
+    // the destination directly.
+    if (homeCategoryRailHidden) return const [];
     String say(String ar, String en) => context.lt(ar: ar, en: en);
     final store = request.store;
     if (store != null) {
@@ -1444,11 +1447,13 @@ class _CustomerHomeSelectorScreenState
                       ),
                     ),
                     const SizedBox(height: 16),
-                    HomeEntrance(
-                      order: 2,
-                      child: HomeCategoryRail(items: categories),
-                    ),
-                    const SizedBox(height: 18),
+                    if (!homeCategoryRailHidden) ...[
+                      HomeEntrance(
+                        order: 2,
+                        child: HomeCategoryRail(items: categories),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
                     ..._gamesBanner(),
                     ParcelHomeCard(
                       onTap: () => Navigator.of(context).push(
@@ -1483,8 +1488,12 @@ class _CustomerHomeSelectorScreenState
                           query: 'إلكترونيات',
                           title: 'إلكترونيات',
                         ),
-                        onPharmacyTap: () =>
-                            _openShopping(query: 'صيدليات', title: 'صيدليات'),
+                        onPharmacyTap: pharmacyHidden
+                            ? null
+                            : () => _openShopping(
+                                query: 'صيدليات',
+                                title: 'صيدليات',
+                              ),
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -2831,7 +2840,7 @@ class PopularCategoriesSection extends StatelessWidget {
   final VoidCallback onMarketTap;
   final VoidCallback onFashionTap;
   final VoidCallback onElectronicsTap;
-  final VoidCallback onPharmacyTap;
+  final VoidCallback? onPharmacyTap;
 
   const PopularCategoriesSection({
     super.key,
@@ -2839,7 +2848,7 @@ class PopularCategoriesSection extends StatelessWidget {
     required this.onMarketTap,
     required this.onFashionTap,
     required this.onElectronicsTap,
-    required this.onPharmacyTap,
+    this.onPharmacyTap,
   });
 
   @override
@@ -2869,12 +2878,13 @@ class PopularCategoriesSection extends StatelessWidget {
         Icons.headphones_rounded,
         onElectronicsTap,
       ),
-      _PopularCategoryData(
-        'صيدليات',
-        'صحة أفضل',
-        Icons.medication_rounded,
-        onPharmacyTap,
-      ),
+      if (onPharmacyTap case final onTap?)
+        _PopularCategoryData(
+          'صيدليات',
+          'صحة أفضل',
+          Icons.medication_rounded,
+          onTap,
+        ),
     ];
 
     return Column(

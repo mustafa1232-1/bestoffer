@@ -143,6 +143,7 @@ void main() {
     test('open market promotion and car listings are removed', () {
       debugIosStorePolicyOverride = false;
       expect(openMarketPromotionHidden, isTrue);
+      expect(homeCategoryRailHidden, isTrue);
       expect(isOpenMarketSubcategoryHidden('cars'), isTrue);
       expect(isOpenMarketSubcategoryHidden('motorcycles'), isTrue);
       expect(isOpenMarketSubcategoryHidden('spare_parts'), isFalse);

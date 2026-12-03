@@ -39,6 +39,10 @@ const bool kRealEstateEnabled = false;
 const bool kCarsEnabled = false;
 const bool kOpenMarketPromotionEnabled = false;
 
+/// Round icon shortcuts (shopping, taxi, services) under the home search bar.
+/// The cards below already open each section.
+const bool kHomeCategoryRailEnabled = false;
+
 /// Tests of the switched-off features set this to true to run them as on.
 @visibleForTesting
 bool? debugSwitchedOffFeaturesOverride;
@@ -61,6 +65,8 @@ bool get paidUpgradesHidden =>
 bool get jobsHidden => !_on(kJobsEnabled);
 bool get realEstateHidden => !_on(kRealEstateEnabled);
 bool get carsHidden => !_on(kCarsEnabled);
+
+bool get homeCategoryRailHidden => !_on(kHomeCategoryRailEnabled);
 
 bool get openMarketPromotionHidden =>
     !_on(kOpenMarketPromotionEnabled) || iosStorePolicyActive;
