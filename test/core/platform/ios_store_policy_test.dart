@@ -112,9 +112,11 @@ void main() {
       debugIosStorePolicyOverride = true;
       expect(pharmacyHidden, isTrue);
       expect(onlinePaymentsHidden, isTrue);
+      expect(providerSignupHidden, isTrue);
       debugIosStorePolicyOverride = false;
       expect(pharmacyHidden, isFalse);
       expect(onlinePaymentsHidden, isFalse);
+      expect(providerSignupHidden, isFalse);
       expect(
         SectionAvailabilityRegistry.getOrDefault('pharmacy').isOpen,
         isTrue,

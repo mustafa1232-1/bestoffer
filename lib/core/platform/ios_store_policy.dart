@@ -77,6 +77,9 @@ bool get pharmacyHidden => iosStorePolicyActive;
 /// Online payment methods (FIB, ZainCash) at checkout. iOS offers cash only.
 bool get onlinePaymentsHidden => iosStorePolicyActive;
 
+/// "Become a service provider" sign-up entries (customer side).
+bool get providerSignupHidden => iosStorePolicyActive;
+
 /// True when a section (see `AppSectionKeys`) is switched off on this
 /// platform.
 bool isSectionHiddenByStorePolicy(String sectionKey) {

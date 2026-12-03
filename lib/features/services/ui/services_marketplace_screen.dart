@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/media/cached_app_image.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/sections/section_availability_controller.dart';
 import '../../../core/sections/section_availability_models.dart';
 import '../../../core/sections/section_unavailable_screen.dart';
@@ -210,7 +211,9 @@ class _ServicesMarketplaceScreenState
               onPressed: _openProviderOnboarding,
               icon: const Icon(Icons.verified_user_outlined),
             ),
-          if (!auth.isServiceProvider && servicesSection.isOpen)
+          if (!auth.isServiceProvider &&
+              !providerSignupHidden &&
+              servicesSection.isOpen)
             IconButton(
               tooltip: 'كن مقدم خدمة',
               onPressed: () {
@@ -577,9 +580,8 @@ class _ServiceOfferingCard extends StatelessWidget {
                     child: Text(
                       offering.name,
                       textDirection: TextDirection.rtl,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w900),
                     ),
                   ),
                   Text(
@@ -596,9 +598,8 @@ class _ServiceOfferingCard extends StatelessWidget {
               Text(
                 offering.provider.businessName ?? '',
                 textDirection: TextDirection.rtl,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Wrap(

@@ -44,9 +44,8 @@ class CustomerAccountHubScreen extends ConsumerWidget {
     final avatarLabel = profileName.isEmpty ? 'M' : profileName.substring(0, 1);
 
     Future<void> open(Widget page) {
-      return Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => page));
+      return Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => page));
     }
 
     Future<void> openSavedPlace(Map<String, dynamic> place) async {
@@ -468,17 +467,17 @@ class CustomerAccountHubScreen extends ConsumerWidget {
                       onTap: () => open(const CustomerCouponsHubScreen()),
                     ),
                     if (!pharmacyHidden) ...[
-                    const SizedBox(height: MaslakiSpacing.sm),
-                    MaslakiListRowCard(
-                      title: context.l10n.pharmacyConversationsTitle,
-                      subtitle: context.lt(
-                        ar: 'متابعة الوصفات والسلال المقترحة وطلبات المراجعة',
-                        en: 'Follow prescriptions, proposed carts, and review requests',
+                      const SizedBox(height: MaslakiSpacing.sm),
+                      MaslakiListRowCard(
+                        title: context.l10n.pharmacyConversationsTitle,
+                        subtitle: context.lt(
+                          ar: 'متابعة الوصفات والسلال المقترحة وطلبات المراجعة',
+                          en: 'Follow prescriptions, proposed carts, and review requests',
+                        ),
+                        leadingIcon: Icons.local_pharmacy_outlined,
+                        onTap: () =>
+                            open(const CustomerPharmacyConversationsScreen()),
                       ),
-                      leadingIcon: Icons.local_pharmacy_outlined,
-                      onTap: () =>
-                          open(const CustomerPharmacyConversationsScreen()),
-                    ),
                     ],
                     const SizedBox(height: MaslakiSpacing.sm),
                     MaslakiListRowCard(
@@ -497,28 +496,28 @@ class CustomerAccountHubScreen extends ConsumerWidget {
                 ),
               ),
               if (!paidUpgradesHidden) ...[
-              const SizedBox(height: MaslakiSpacing.lg),
-              MaslakiOfferBanner(
-                title: context.lt(
-                  ar: 'ترقية تجربتك',
-                  en: 'Upgrade your experience',
+                const SizedBox(height: MaslakiSpacing.lg),
+                MaslakiOfferBanner(
+                  title: context.lt(
+                    ar: 'ترقية تجربتك',
+                    en: 'Upgrade your experience',
+                  ),
+                  subtitle: context.lt(
+                    ar: 'الوصول إلى الترقيات المدفوعة ومزايا النشاطات الخاصة من مكان واحد.',
+                    en: 'Access paid upgrades and premium activity benefits from one place.',
+                  ),
+                  ctaLabel: context.lt(
+                    ar: 'إدارة المزايا',
+                    en: 'Manage benefits',
+                  ),
+                  onTap: () => open(const PaidUpgradesHomeScreen()),
                 ),
-                subtitle: context.lt(
-                  ar: 'الوصول إلى الترقيات المدفوعة ومزايا النشاطات الخاصة من مكان واحد.',
-                  en: 'Access paid upgrades and premium activity benefits from one place.',
-                ),
-                ctaLabel: context.lt(
-                  ar: 'إدارة المزايا',
-                  en: 'Manage benefits',
-                ),
-                onTap: () => open(const PaidUpgradesHomeScreen()),
-              ),
               ],
               const SizedBox(height: MaslakiSpacing.lg),
               MaslakiCard(
                 child: Column(
                   children: [
-                    if (!auth.isServiceProvider) ...[
+                    if (!auth.isServiceProvider && !providerSignupHidden) ...[
                       MaslakiListRowCard(
                         title: context.lt(
                           ar: 'تسجيل مقدم خدمة',
@@ -544,19 +543,19 @@ class CustomerAccountHubScreen extends ConsumerWidget {
                       onTap: () => open(const SettingsScreen()),
                     ),
                     if (!socialNetworkHidden) ...[
-                    const SizedBox(height: MaslakiSpacing.sm),
-                    MaslakiListRowCard(
-                      title: context.lt(
-                        ar: 'الملف الاجتماعي',
-                        en: 'Social profile',
+                      const SizedBox(height: MaslakiSpacing.sm),
+                      MaslakiListRowCard(
+                        title: context.lt(
+                          ar: 'الملف الاجتماعي',
+                          en: 'Social profile',
+                        ),
+                        subtitle: context.lt(
+                          ar: 'عرض ملفك العام داخل المجتمع',
+                          en: 'Open your public profile inside the community',
+                        ),
+                        leadingIcon: Icons.person_outline_rounded,
+                        onTap: openProfile,
                       ),
-                      subtitle: context.lt(
-                        ar: 'عرض ملفك العام داخل المجتمع',
-                        en: 'Open your public profile inside the community',
-                      ),
-                      leadingIcon: Icons.person_outline_rounded,
-                      onTap: openProfile,
-                    ),
                     ],
                     const SizedBox(height: MaslakiSpacing.sm),
                     MaslakiListRowCard(
