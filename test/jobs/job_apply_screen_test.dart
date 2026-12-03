@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import 'package:maslaki/features/jobs/models/job_models.dart';
 import 'package:maslaki/features/jobs/ui/job_apply_screen.dart';
 import 'package:maslaki/l10n/app_localizations.dart';
@@ -59,6 +60,10 @@ Widget _app({Locale locale = const Locale('en'), String defaultPhone = ''}) {
 }
 
 void main() {
+  // These features are switched off in the app; test them as switched on.
+  setUp(() => debugSwitchedOffFeaturesOverride = true);
+  tearDown(() => debugSwitchedOffFeaturesOverride = null);
+
   testWidgets('job apply screen shows inline phone error on empty submit', (
     tester,
   ) async {

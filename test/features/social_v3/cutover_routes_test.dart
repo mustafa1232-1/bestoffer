@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import 'package:maslaki/features/social/ui/social_reels_screen.dart';
 import 'package:maslaki/features/social/ui/social_story_quick_viewer.dart';
 import 'package:maslaki/features/social_v3/feed/social_feed_reel_preview_v3.dart';
@@ -46,6 +47,10 @@ SocialStoryGroup _group() => SocialStoryGroup(
     );
 
 void main() {
+  // These features are switched off in the app; test them as switched on.
+  setUp(() => debugSwitchedOffFeaturesOverride = true);
+  tearDown(() => debugSwitchedOffFeaturesOverride = null);
+
   group('Reels tab cutover', () {
     testWidgets('SocialReelsScreen (the live tab) builds the V3 connector, '
         'never the old viewer', (tester) async {

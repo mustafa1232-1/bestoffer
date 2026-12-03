@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import 'package:maslaki/features/social/data/social_api.dart';
 import 'package:maslaki/features/social/state/social_controller.dart';
 import 'package:maslaki/features/social_v3/reels/social_reels_screen_v3.dart';
@@ -21,6 +22,10 @@ class _FakeSocialApi extends SocialApi {
 }
 
 void main() {
+  // These features are switched off in the app; test them as switched on.
+  setUp(() => debugSwitchedOffFeaturesOverride = true);
+  tearDown(() => debugSwitchedOffFeaturesOverride = null);
+
   testWidgets('Reels screen exposes a create control that fires onCreate',
       (tester) async {
     var created = false;

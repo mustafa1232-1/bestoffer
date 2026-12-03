@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import 'package:maslaki/l10n/app_localizations.dart';
 import 'package:maslaki/features/social_v3/composer/post_composer_v3.dart';
 import 'package:maslaki/features/social_v3/composer/reel_composer_v3.dart';
@@ -222,6 +223,10 @@ Future<void> _pumpButton(
 }
 
 void main() {
+  // These features are switched off in the app; test them as switched on.
+  setUp(() => debugSwitchedOffFeaturesOverride = true);
+  tearDown(() => debugSwitchedOffFeaturesOverride = null);
+
   testWidgets('Create Reel entry → ReelComposerV3', (tester) async {
     await _pumpButton(
       tester,

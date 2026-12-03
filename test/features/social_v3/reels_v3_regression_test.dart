@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import 'package:maslaki/core/navigation/app_route_observer.dart';
 import 'package:maslaki/l10n/app_localizations.dart';
 import 'package:maslaki/features/social/data/social_api.dart';
@@ -49,6 +50,10 @@ Future<void> _pumpReels(WidgetTester tester, {bool rtl = false}) async {
 }
 
 void main() {
+  // These features are switched off in the app; test them as switched on.
+  setUp(() => debugSwitchedOffFeaturesOverride = true);
+  tearDown(() => debugSwitchedOffFeaturesOverride = null);
+
   group('Reels V3 hard-acceptance regression (§18)', () {
     testWidgets(
       'hidden shell tabs and modal routes pause then restore playback',
