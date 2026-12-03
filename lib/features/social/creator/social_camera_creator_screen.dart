@@ -741,7 +741,8 @@ class _SocialCameraCreatorScreenState extends State<SocialCameraCreatorScreen>
         prefix: 'layout_src',
         extension: ext,
       );
-      final out = File(outPath)..writeAsBytesSync(bytes, flush: true);
+      final out = File(outPath);
+      await out.writeAsBytes(bytes, flush: true);
       return out.path;
     }
     return null;
@@ -2190,9 +2191,8 @@ class _CreatorPreviewScaffold extends StatelessWidget {
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     l10n.socialCreatorStorySegments(draft.storySegments.length),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -2221,9 +2221,8 @@ class _CreatorPreviewScaffold extends StatelessWidget {
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     l10n.socialCreatorCoverFrame,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
                 ),
                 Slider(
@@ -2337,9 +2336,8 @@ class _CreatorPermissionScaffold extends StatelessWidget {
                     ? l10n.socialCreatorPermissionsPermanentlyDenied
                     : l10n.socialCreatorPermissionsBody,
                 textAlign: TextAlign.center,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyLarge?.copyWith(color: Colors.white70),
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: Colors.white70),
               ),
               const SizedBox(height: 18),
               FilledButton.icon(

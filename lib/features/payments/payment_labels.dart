@@ -6,7 +6,7 @@ library;
 bool isPrepaidPaymentMethod(String? method, {bool? prepaidFlag}) {
   if (prepaidFlag == true) return true;
   final m = (method ?? '').trim().toLowerCase();
-  return m == 'fib' || m == 'card';
+  return m == 'fib' || m == 'card' || m == 'zaincash';
 }
 
 String paymentMethodLabel(String? method, {bool english = false}) {
@@ -16,6 +16,9 @@ String paymentMethodLabel(String? method, {bool english = false}) {
     return english ? 'Paid online (FIB)' : 'مدفوع إلكترونياً (FIB)';
   }
   if (m == 'card') return english ? 'Paid by card' : 'مدفوع بالبطاقة';
+  if (m == 'zaincash') {
+    return english ? 'Paid online (ZainCash)' : 'مدفوع إلكترونياً (زين كاش)';
+  }
   if (m.contains('cash')) {
     return english ? 'Cash on delivery' : 'نقداً عند الاستلام';
   }
@@ -41,8 +44,8 @@ String paymentProblemMessage(String? code, {bool english = false}) {
   }
   if (c.startsWith('ORDER_CANCELLED')) {
     return t(
-      'انلغى طلبك المدفوع، فرجعنالك المبلغ كامل لحسابك بـ FIB.',
-      'Your paid order was cancelled, so the full amount was refunded to your FIB account.',
+      'انلغى طلبك المدفوع، فرجعنالك المبلغ كامل بنفس طريقة الدفع.',
+      'Your paid order was cancelled, so the full amount was refunded the same way you paid.',
     );
   }
   if (c.startsWith('CUSTOMER_CANCELLED') || c.startsWith('REPLACED')) {

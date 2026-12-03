@@ -9,6 +9,8 @@ import '../state/social_controller.dart';
 import 'social_content_navigation.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class SocialDiscoveryPeopleScreen extends ConsumerStatefulWidget {
   final List<SocialUserSearchResult> people;
@@ -147,6 +149,7 @@ class _SocialDiscoveryPeopleScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(

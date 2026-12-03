@@ -11,6 +11,7 @@ import '../../products/ui/product_summary_card.dart';
 import '../../products/ui/product_variant_picker_sheet.dart';
 import '../../products/utils/product_variant_label_set.dart';
 import '../../merchants/utils/catalog_taxonomy.dart';
+
 import 'package:core_design_system/core_design_system.dart'
     show AppVisualThemeContextX;
 
@@ -244,7 +245,7 @@ class _CustomerGlobalProductSearchScreenState
       messenger.showSnackBar(
         const SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('لا يمكن إضافة متجر رابع. الحد الأقصى 3 متاجر.'),
+          content: Text('يمكنك الطلب من 6 متاجر كحد أقصى في السلة الواحدة.'),
         ),
       );
       return;
@@ -258,9 +259,8 @@ class _CustomerGlobalProductSearchScreenState
     if (openCartAfterAdd && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const CartScreen()));
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const CartScreen()));
       });
     }
   }

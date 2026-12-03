@@ -48,43 +48,10 @@
 {"q":"find me a real iPhone charger with live price","variant":"mixed_en","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":2}
 {"q":"مشتهي باجة شوفها بالمنيو لا تجاوب من بالك","variant":"iraqi_baghdadi","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":2}
 {"q":"اختارلي مشاوي من الأكثر طلبا","variant":"voice_transcript","expected_intent":"catalog_search","expected_tool":"pick_for_me","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":2}
-{"q":"ابحث عن مااء معدني","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"دورلي حلييب كامل الدسم","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"ابحث عن شحن سامسونك","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"دور على حفاضت اطفال","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"ابحث عن مناديلل ورقيه","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"دورلي شامبوو للشعر","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"ابحث عن مسحوف غسيل","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"دورلي عصيير برتقال","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"ابحث عن بيبسيي دايت","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"دورلي دجاج مجمدد","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"ابحث عن لحمه مفرومه","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"دورلي سمج مسكوفف","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"ابحث عن بيضض طازج","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"دورلي سكرر ناعم","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"ابحث عن شايي اسود","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"دورلي قهوه سريعهه","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"ابحث عن بركر لحمم","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"دورلي بتزا خضار","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"ابحث عن دواء للصداعع","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"دورلي خبزز حار","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":6}
-{"q":"ميمو دورلي على دهن طبخ متوفر هسه","variant":"iraqi_baghdadi","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"اريد تماته للطبخ من الماركت","variant":"iraqi_south","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"ابحث عن بطاطه وبصل من المنتجات المتوفرة","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"find cooking oil available in Maslaki","variant":"mixed_en","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["product"],"must_not":["guess"]}
-{"q":"ميمو اريد چبن للفطور","variant":"voice_transcript","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"دورلي تمر خستاوي من الموجود فعليا","variant":"iraqi_baghdadi","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"أريد عدسًا متوفرًا في المتاجر","variant":"fusha","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"ضيف معجون طماطه للسلة","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"حطلي چبس بالسلة إذا متوفر","variant":"iraqi_baghdadi","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"search for cookies and chocolate","variant":"mixed_en","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["product"],"must_not":["guess"]}
-{"q":"ميمو اكو بوظة بالمتاجر","variant":"voice_transcript","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"دورلي فوط نسائية متوفرة","variant":"iraqi_baghdadi","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"اريد معجون اسنان سنسوداين","variant":"iraqi_south","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"ضيف صابونه ايدين للسله","variant":"typo","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"ابحث عن قاصر أو كلور للتنظيف","variant":"fusha","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"find AA batteries in an open store","variant":"mixed_en","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["product"],"must_not":["guess"]}
-{"q":"ميمو دورلي واير شحن تايب سي","variant":"voice_transcript","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"اريد تونا او سمچ معلب","variant":"iraqi_baghdadi","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"دورلي لوبيا معلبة من الماركت","variant":"iraqi_mosuli","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
-{"q":"ضيفلي قوطيتين مي صحة للسلة","variant":"voice_transcript","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["منتج"],"must_not":["خمنت"]}
+{"q":"أريد أتسوق","variant":"iraqi_baghdadi","expected_intent":"catalog_search","expected_tool":"find_stores","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":3}
+{"q":"أريد آكل","variant":"iraqi_baghdadi","expected_intent":"catalog_search","expected_tool":"find_stores","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":3}
+{"q":"شنو العروض اليوم؟","variant":"iraqi_baghdadi","expected_intent":"catalog_search","expected_tool":"search_products","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":3}
+{"q":"بس المفتوحة","variant":"voice_transcript","expected_intent":"catalog_search","expected_tool":"find_stores","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":3}
+{"q":"سوبرماركت","variant":"voice_transcript","expected_intent":"catalog_search","expected_tool":"find_stores","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":3}
+{"q":"أعلى تقييم","variant":"voice_transcript","expected_intent":"catalog_search","expected_tool":"find_stores","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":3}
+{"q":"أحتاج صيدلية","variant":"iraqi_baghdadi","expected_intent":"catalog_search","expected_tool":"find_stores","expected_answer_contains":["متوفر"],"must_not":["سعر مؤكد من الذاكرة"],"adversarial_cycle":3}

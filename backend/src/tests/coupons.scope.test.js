@@ -146,6 +146,25 @@ test("coupon validation reason matches lifecycle and target restrictions", () =>
   );
 });
 
+test("global coupon rejects an explicitly excluded merchant", () => {
+  assert.equal(
+    resolveCouponValidationReason(
+      {
+        is_active: true,
+        valid_from: null,
+        valid_until: null,
+        uses_count: 0,
+        max_uses: null,
+        scope_kind: "global",
+        surface_scope: "shopping",
+        merchant_excluded: true,
+      },
+      { customerId: 7, merchantId: 57, orderTotal: 15000 },
+    ),
+    "COUPON_NOT_TARGETED",
+  );
+});
+
 test("coupon validation allows repeated use by the same customer until total limit", () => {
   assert.equal(
     resolveCouponValidationReason(

@@ -4,6 +4,11 @@ import { requireAuth } from "../../shared/middleware/auth.middleware.js";
 import { createRateLimiter } from "../../shared/middleware/rate-limit.middleware.js";
 import { requirePermission } from "../../shared/middleware/permission.middleware.js";
 import * as controller from "./games.controller.js";
+import { chathabAdminRouter, chathabRouter } from "./chathab.routes.js";
+import { dominoAdminRouter, dominoRouter } from "./domino.routes.js";
+import { gamesMonitorRouter } from "./games.monitor.js";
+import { tournamentsAdminRouter, tournamentsRouter } from "./tournaments.js";
+import { homeBannerAdminRouter, homeBannerRouter } from "./home-banner.js";
 import { wakeMafiaWorkers } from "./mafia.worker.js";
 
 export const gamesRouter = Router();
@@ -12,6 +17,16 @@ gamesRouter.use(requireAuth);
 gamesRouter.use(
   createRateLimiter({ windowMs: 60_000, maxRequests: 240, keyPrefix: "games" }),
 );
+
+gamesRouter.use("/domino", dominoRouter);
+gamesRouter.use("/admin/domino", requirePermission("competitions.manage"), dominoAdminRouter);
+gamesRouter.use("/chathab", chathabRouter);
+gamesRouter.use("/admin/chathab", requirePermission("competitions.manage"), chathabAdminRouter);
+gamesRouter.use("/admin/monitor", requirePermission("games.monitor"), gamesMonitorRouter);
+gamesRouter.use("/tournaments", tournamentsRouter);
+gamesRouter.use("/admin/tournaments", requirePermission("competitions.manage"), tournamentsAdminRouter);
+gamesRouter.use("/home-banner", homeBannerRouter);
+gamesRouter.use("/admin/home-banner", requirePermission("competitions.manage"), homeBannerAdminRouter);
 
 // A committed mafia write queues a delivery row (DB trigger). Wake the workers
 // as the response finishes so other players see it now, not at the next poll.

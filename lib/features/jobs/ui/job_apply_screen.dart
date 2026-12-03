@@ -9,6 +9,8 @@ import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/i18n/locale_text.dart';
 import '../../../core/utils/currency.dart';
 import '../models/job_models.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class JobApplyDraft {
   final String phone;
@@ -181,6 +183,7 @@ class _JobApplyScreenState extends State<JobApplyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (jobsHidden) return const StorePolicyUnavailableScreen();
     final location =
         '${widget.job.city}${widget.job.area == null ? '' : ' - ${widget.job.area}'}';
     return Scaffold(

@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../paid_upgrades/models/paid_upgrade_models.dart';
 import '../../paid_upgrades/state/paid_upgrades_summary_provider.dart';
 import '../../paid_upgrades/ui/paid_upgrades_home_screen.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class SocialPremiumMembershipScreen extends ConsumerWidget {
   const SocialPremiumMembershipScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     final summaryAsync = ref.watch(myPaidUpgradesSummaryProvider);
     return Directionality(
       textDirection: Directionality.of(context),

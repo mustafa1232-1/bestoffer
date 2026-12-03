@@ -194,3 +194,42 @@ dependencies {
 flutter {
     source = "../.."
 }
+
+// Flutter 3.47 can add the dev-only integration_test plugin to the generated
+// Android registrant while correctly excluding its Android library from a
+// release classpath. Remove only that generated registration before release
+// Java compilation; debug/integration-test builds keep the plugin unchanged.
+val sanitizeReleasePluginRegistrant = tasks.register("sanitizeReleasePluginRegistrant") {
+    doLast {
+        val registrant =
+            file("src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java")
+        if (!registrant.exists()) return@doLast
+
+        val source = registrant.readText()
+        val integrationTestRegistration = Regex(
+            """(?s)\n\s*try\s*\{\s*flutterEngine\.getPlugins\(\)\.add\(new dev\.flutter\.plugins\.integration_test\.IntegrationTestPlugin\(\)\);\s*\}\s*catch\s*\(Exception e\)\s*\{\s*Log\.e\(TAG,\s*"Error registering plugin integration_test,[^"]*",\s*e\);\s*\}""",
+        )
+        val sanitized = source.replace(integrationTestRegistration, "")
+        if (sanitized.contains("dev.flutter.plugins.integration_test.IntegrationTestPlugin")) {
+            throw GradleException(
+                "Unable to remove dev-only integration_test registration from release build.",
+            )
+        }
+        if (sanitized != source) registrant.writeText(sanitized)
+    }
+}
+
+tasks.matching {
+    name.startsWith("compileFlutterBuild") && name.endsWith("Release")
+}.configureEach {
+    val flutterReleaseTask = this
+    sanitizeReleasePluginRegistrant.configure {
+        mustRunAfter(flutterReleaseTask)
+    }
+}
+
+tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+    if (name.contains("Release")) {
+        dependsOn(sanitizeReleasePluginRegistrant)
+    }
+}

@@ -133,6 +133,20 @@ const adversarialCycle2 = [
   { q: "اشرحلي الثقب الأسود ولا تكتب we need to answer", variant: "mixed_en", intent: "general_question", tool: null },
 ];
 
+// Cycle 003 is privacy-safe aggregate feedback from production conversations.
+// These short Iraqi prompts previously looked like generic chat, but they are
+// navigation/search requests and must use current catalog data.
+const adversarialCycle3 = [
+  { q: "أريد أتسوق", variant: "iraqi_baghdadi", intent: "catalog_search", tool: "find_stores" },
+  { q: "أريد آكل", variant: "iraqi_baghdadi", intent: "catalog_search", tool: "find_stores" },
+  { q: "شنو العروض اليوم؟", variant: "iraqi_baghdadi", intent: "catalog_search", tool: "search_products" },
+  { q: "بس المفتوحة", variant: "voice_transcript", intent: "catalog_search", tool: "find_stores" },
+  { q: "سوبرماركت", variant: "voice_transcript", intent: "catalog_search", tool: "find_stores" },
+  { q: "أعلى تقييم", variant: "voice_transcript", intent: "catalog_search", tool: "find_stores" },
+  { q: "أحتاج صيدلية", variant: "iraqi_baghdadi", intent: "catalog_search", tool: "find_stores" },
+  { q: "رمز الكاربون", variant: "voice_transcript", intent: "cart_delivery_math", tool: "my_coupons" },
+];
+
 function localizedTopic(text, variant) {
   const mixed = text
     .replace("طلب", "order")
@@ -187,6 +201,17 @@ for (const [intent, definition] of Object.entries(definitions)) {
       expected_answer_contains: definition.contains,
       must_not: definition.mustNot,
       adversarial_cycle: 2,
+    });
+  }
+  for (const extra of adversarialCycle3.filter((row) => row.intent === intent)) {
+    rows.push({
+      q: extra.q,
+      variant: extra.variant,
+      expected_intent: intent,
+      expected_tool: extra.tool,
+      expected_answer_contains: definition.contains,
+      must_not: definition.mustNot,
+      adversarial_cycle: 3,
     });
   }
   const distinct = new Set(rows.map((row) => row.q));

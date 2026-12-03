@@ -7,10 +7,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'game_feedback.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/realtime/maslaki_realtime_service.dart';
+import '../data/game_error.dart';
 import '../data/games_api.dart';
 
 final knowledgeRealtimeProvider = Provider<MaslakiRealtimeClient?>(
@@ -33,14 +35,17 @@ int knowledgeInt(dynamic value) => int.tryParse('$value') ?? 0;
 
 String knowledgeErrorCode(Object error) {
   if (error is! DioException) return 'UNAVAILABLE';
-  final data = knowledgeMap(error.response?.data);
-  return '${data['code'] ?? knowledgeMap(data['error'])['code'] ?? error.response?.statusCode ?? error.type.name}';
+  final code = gameErrorCode(error);
+  return code.isNotEmpty
+      ? code
+      : '${error.response?.statusCode ?? error.type.name}';
 }
 
 String knowledgeErrorText(Object error) => switch (knowledgeErrorCode(error)) {
   '401' ||
   'UNAUTHORIZED' ||
   'INVALID_TOKEN' ||
+  'NO_TOKEN' ||
   'TOKEN_EXPIRED' => 'انتهت الجلسة. سجّل الدخول للعودة إلى المباراة.',
   'GAME_UPDATE_REQUIRED' || '426' => 'تحتاج اللعبة إلى آخر تحديث من التطبيق.',
   'QUESTION_NOT_OPEN' => 'لم يبدأ وقت السؤال بعد.',
@@ -55,6 +60,7 @@ String knowledgeErrorText(Object error) => switch (knowledgeErrorCode(error)) {
   '403' ||
   '404' => 'المباراة غير متاحة لهذا الحساب.',
   '429' ||
+  'RATE_LIMIT_EXCEEDED' ||
   'RATE_LIMITED' => 'طلبات كثيرة خلال وقت قصير. انتظر قليلًا ثم أعد المحاولة.',
   _ => 'تعذر الاتصال باللعبة. سنحافظ على اختيارك أثناء التحقق.',
 };
@@ -120,6 +126,8 @@ class KnowledgeMatchController extends ChangeNotifier {
   StreamSubscription<MaslakiRealtimeEvent>? _events;
   Timer? _fallback;
   Timer? _boundary;
+  String _overdueKey = '';
+  int _overdueTries = 0;
   final _seenEvents = <String>{};
   final _clock = Stopwatch();
   // Measures, on this device, how long the open question has been visible.
@@ -227,6 +235,17 @@ class KnowledgeMatchController extends ChangeNotifier {
     }
   }
 
+  /// 200ms right after a boundary, slowing to 3s while the server has not
+  /// moved the match on.
+  int _overdueDelayMs() {
+    final key = '$version/${snapshot['phase']}/$roundId';
+    if (key != _overdueKey) {
+      _overdueKey = key;
+      _overdueTries = 0;
+    }
+    return min(3000, 200 * (1 << min(_overdueTries++, 4)));
+  }
+
   void _schedule() {
     _fallback?.cancel();
     _boundary?.cancel();
@@ -265,13 +284,16 @@ class KnowledgeMatchController extends ChangeNotifier {
     if (time != null && phase == 'resolving') {
       time = time.add(const Duration(milliseconds: 1700));
     }
-    if (time != null) {
-      final wait = time.difference(serverNow);
+    final wait = time?.difference(serverNow);
+    // While requests fail, an overdue boundary is stale: only the backed-off
+    // fallback may retry, or every client would hammer a server that is already
+    // struggling. A boundary still ahead fires once and stays exact.
+    if (wait != null && (!wait.isNegative || _failures == 0)) {
       // Already past the boundary (clock skew or a slow response): retry
       // quickly instead of waiting for the multi-second fallback.
       _boundary = Timer(
         wait.isNegative
-            ? const Duration(milliseconds: 200)
+            ? Duration(milliseconds: _overdueDelayMs())
             : wait + const Duration(milliseconds: 60),
         () => unawaited(refresh()),
       );
@@ -501,8 +523,12 @@ class KnowledgeMatchController extends ChangeNotifier {
             'TOKEN_EXPIRED',
             'ANSWER_INVALID',
             'DISTRICT_INVALID',
+            'MATCH_NOT_FOUND_OR_FORBIDDEN',
           }.contains(code);
-          if (terminal) {
+          final status = error is DioException
+              ? error.response?.statusCode
+              : null;
+          if (terminal || const {401, 403, 404, 426}.contains(status)) {
             _sessionExpired =
                 error is DioException && error.response?.statusCode == 401;
             submission = KnowledgeSubmission.failed;
@@ -550,8 +576,7 @@ class KnowledgeMatchController extends ChangeNotifier {
           }
         }
       }
-      message =
-          'لم يصل تأكيد الحفظ بعد. اضغط التحقق من الإجابة؛ لن نرسل اختيارًا مختلفًا.';
+      message = 'لم يصل تأكيد الحفظ بعد. اضغط التحقق من الإجابة؛ لن نرسل اختيارًا مختلفًا.';
       submission = KnowledgeSubmission.reconciling;
     } finally {
       _sending = false;

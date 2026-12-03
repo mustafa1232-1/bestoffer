@@ -70,6 +70,9 @@ through `NotificationNavigation.open → resolveDestination → buildRoute`.
 | `real_estate.*`, `car_listing` | listing details / workspace / marketplace |
 | `jobs.*` | my applications (tab by status) |
 | `paid_upgrade.*` | paid upgrades |
+| `domino_invite` (+`roomId`) | `DominoHomeScreen(inviteRoomId)`: asks, then joins that table while the invite is open |
+| `domino_event` (+`eventId`) | `DominoEventScreen(eventId)`: the tournament page (check-in, your match, the live final) |
+| `chathab_event` (+`eventId`) | `ChathabEventScreen(eventId)`: the «چاي وچذب» tournament page (check-in, your table, the live final) |
 | anything else | notifications list |
 
 ### Store app (`store`)

@@ -350,17 +350,43 @@ async function createSessionTx(client, room, memberships) {
   return session;
 }
 
-async function emitRoomChanged(roomId, reason) {
-  const users = await q(
-    `SELECT user_id FROM game_membership WHERE room_id=$1 AND left_at IS NULL`,
-    [roomId],
+// A hint to refetch. The provider call must never delay the player's own
+// response, and a lost hint is covered by the client's fallback refresh.
+function emitRoomChanged(roomId, reason) {
+  void (async () => {
+    const users = await q(
+      `SELECT user_id FROM game_membership WHERE room_id=$1 AND left_at IS NULL`,
+      [roomId],
+    );
+    await Promise.allSettled(
+      users.rows.map((row) =>
+        emitRealtimeToUsers(
+          [Number(row.user_id)],
+          "game_room_updated",
+          { roomId: Number(roomId), reason },
+          { module: "games" },
+        ),
+      ),
+    );
+  })().catch(() => null);
+}
+
+const LOBBY_IDLE_MINUTES = 60;
+/** Lobbies nobody has looked at for an hour are over. */
+export async function abandonIdleLobbies() {
+  const r = await q(
+    `UPDATE game_room r
+        SET status='abandoned',abandoned_at=NOW(),completed_at=NOW(),
+            updated_at=NOW(),state_version=state_version+1
+      WHERE r.status='lobby'
+        AND r.created_at < NOW() - ($1::int * INTERVAL '1 minute')
+        AND NOT EXISTS (
+          SELECT 1 FROM game_membership m
+           WHERE m.room_id=r.id AND m.left_at IS NULL
+             AND m.last_seen_at > NOW() - ($1::int * INTERVAL '1 minute'))`,
+    [LOBBY_IDLE_MINUTES],
   );
-  await emitRealtimeToUsers(
-    users.rows.map((row) => Number(row.user_id)),
-    "game_room_updated",
-    { roomId: Number(roomId), reason },
-    { module: "games" },
-  ).catch(() => null);
+  return r.rowCount;
 }
 
 async function expireMembershipsTx(client, roomId) {
@@ -469,24 +495,39 @@ async function loadRoomTx(client, roomId, { lock = false } = {}) {
 }
 
 async function insertMembershipTx(client, roomId, userId) {
-  const restored = await client.query(
-    `UPDATE game_membership SET
-       is_active=TRUE,left_at=NULL,disconnected_at=NULL,last_seen_at=NOW()
-     WHERE room_id=$1 AND user_id=$2
-     RETURNING *`,
-    [roomId, userId],
-  );
-  if (restored.rows[0]) return restored.rows[0];
-
+  const previous = (
+    await client.query(
+      `SELECT id,seat_number,left_at FROM game_membership WHERE room_id=$1 AND user_id=$2`,
+      [roomId, userId],
+    )
+  ).rows[0];
+  if (previous && previous.left_at == null) {
+    const active = await client.query(
+      `UPDATE game_membership SET is_active=TRUE,disconnected_at=NULL,last_seen_at=NOW()
+       WHERE id=$1 RETURNING *`,
+      [previous.id],
+    );
+    return active.rows[0];
+  }
+  // A returning player gets their old seat back unless someone took it.
   const seat = await client.query(
     `SELECT candidate FROM generate_series(1,4) candidate
      WHERE NOT EXISTS (
        SELECT 1 FROM game_membership
        WHERE room_id=$1 AND seat_number=candidate AND left_at IS NULL
-     ) ORDER BY candidate LIMIT 1`,
-    [roomId],
+     ) ORDER BY (candidate=$2::int) DESC NULLS LAST,candidate LIMIT 1`,
+    [roomId, previous?.seat_number ?? null],
   );
   if (!seat.rows[0]) throw new AppError("GAME_ROOM_FULL", { status: 409 });
+  if (previous) {
+    const restored = await client.query(
+      `UPDATE game_membership SET
+         is_active=TRUE,left_at=NULL,disconnected_at=NULL,last_seen_at=NOW(),seat_number=$2
+       WHERE id=$1 RETURNING *`,
+      [previous.id, seat.rows[0].candidate],
+    );
+    return restored.rows[0];
+  }
   const result = await client.query(
     `INSERT INTO game_membership (room_id,user_id,seat_number)
      VALUES ($1,$2,$3) RETURNING *`,
@@ -542,7 +583,7 @@ export async function createGame(userId, mode = "solo") {
   } finally {
     client.release();
   }
-  await emitRoomChanged(room.id, "created");
+  emitRoomChanged(room.id, "created");
   return getRoomSnapshot(room.id, safeUserId);
 }
 
@@ -580,7 +621,8 @@ export async function joinRoom(userId, code) {
        WHERE room_id=$1 AND left_at IS NULL`,
       [roomId],
     );
-    if (!previous.rows[0] && Number(count.rows[0].count) >= Number(room.max_players)) {
+    const seated = previous.rows[0] != null && previous.rows[0].left_at == null;
+    if (!seated && Number(count.rows[0].count) >= Number(room.max_players)) {
       throw new AppError("GAME_ROOM_FULL", { status: 409 });
     }
     if (!previous.rows[0]) {
@@ -600,7 +642,7 @@ export async function joinRoom(userId, code) {
   } finally {
     client.release();
   }
-  await emitRoomChanged(roomId, "member_joined");
+  emitRoomChanged(roomId, "member_joined");
   return getRoomSnapshot(roomId, safeUserId);
 }
 
@@ -615,7 +657,7 @@ export async function setReady(userId, roomId, ready) {
     [safeRoomId, numericId(userId), ready === true],
   );
   if (!membership.rows[0]) throw new AppError("GAME_LOBBY_UNAVAILABLE", { status: 409 });
-  await emitRoomChanged(safeRoomId, "ready_changed");
+  emitRoomChanged(safeRoomId, "ready_changed");
   return getRoomSnapshot(safeRoomId, userId);
 }
 
@@ -646,7 +688,7 @@ export async function startRoom(userId, roomId) {
   } finally {
     client.release();
   }
-  await emitRoomChanged(safeRoomId, "started");
+  emitRoomChanged(safeRoomId, "started");
   return getRoomSnapshot(safeRoomId, safeUserId);
 }
 
@@ -720,7 +762,7 @@ async function persistRoundTimeout(roomId) {
   } finally {
     client.release();
   }
-  if (expired) await emitRoomChanged(roomId, "round_timed_out");
+  if (expired) emitRoomChanged(roomId, "round_timed_out");
 }
 
 async function persistTimeoutBeforeRethrow(error, roomId) {
@@ -860,7 +902,7 @@ export async function submitSoloCode(userId, roomId, { code, commandId }) {
   } finally {
     client.release();
   }
-  await emitRoomChanged(safeRoomId, "attempt_resolved");
+  emitRoomChanged(safeRoomId, "attempt_resolved");
   return getRoomSnapshot(safeRoomId, userId);
 }
 
@@ -888,7 +930,7 @@ export async function requestSoloHint(userId, roomId, commandId) {
   } finally {
     client.release();
   }
-  await emitRoomChanged(safeRoomId, "hint_revealed");
+  emitRoomChanged(safeRoomId, "hint_revealed");
   return getRoomSnapshot(safeRoomId, userId);
 }
 
@@ -954,7 +996,7 @@ export async function createProposal(userId, roomId, { kind, code, commandId }) 
   } finally {
     client.release();
   }
-  await emitRoomChanged(safeRoomId, "proposal_created");
+  emitRoomChanged(safeRoomId, "proposal_created");
   return getRoomSnapshot(safeRoomId, userId);
 }
 
@@ -983,7 +1025,7 @@ export async function voteProposal(userId, roomId, proposalId, vote) {
     if (new Date(proposal.expires_at).getTime() <= Date.now()) {
       await client.query(`UPDATE game_proposal SET status='expired',resolved_at=NOW() WHERE id=$1`, [safeProposalId]);
       await client.query("COMMIT");
-      await emitRoomChanged(safeRoomId, "proposal_expired");
+      emitRoomChanged(safeRoomId, "proposal_expired");
       return getRoomSnapshot(safeRoomId, userId);
     }
     await client.query(
@@ -1026,7 +1068,7 @@ export async function voteProposal(userId, roomId, proposalId, vote) {
   } finally {
     client.release();
   }
-  await emitRoomChanged(safeRoomId, "vote_changed");
+  emitRoomChanged(safeRoomId, "vote_changed");
   return getRoomSnapshot(safeRoomId, userId);
 }
 
@@ -1044,7 +1086,7 @@ export async function sendMessage(userId, roomId, body) {
     `INSERT INTO game_message (room_id,membership_id,body) VALUES ($1,$2,$3)`,
     [safeRoomId, member.rows[0].id, normalized],
   );
-  await emitRoomChanged(safeRoomId, QUICK_MESSAGES.has(normalized) ? "quick_message" : "message");
+  emitRoomChanged(safeRoomId, QUICK_MESSAGES.has(normalized) ? "quick_message" : "message");
   return { ok: true };
 }
 
@@ -1120,7 +1162,7 @@ export async function leaveRoom(userId, roomId) {
       error?.message || error,
     ),
   );
-  await emitRoomChanged(safeRoomId, "member_left");
+  emitRoomChanged(safeRoomId, "member_left");
   return { ok: true };
 }
 
@@ -1182,7 +1224,7 @@ export async function continueAlone(userId, roomId) {
   } finally {
     client.release();
   }
-  await emitRoomChanged(safeRoomId, "continued_solo");
+  emitRoomChanged(safeRoomId, "continued_solo");
   return getRoomSnapshot(safeRoomId, userId);
 }
 

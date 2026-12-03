@@ -48,3 +48,4 @@
 {"q":"شگد يطلع ٢ كباب ويا كوبون لازم من المعاينة","variant":"iraqi_baghdadi","expected_intent":"cart_delivery_math","expected_tool":"quote_order","expected_answer_contains":["دينار"],"must_not":["تقريبًا بلا معاينة"],"adversarial_cycle":2}
 {"q":"احسب السلة والتوصيل من بيانات المتاجر الحقيقية","variant":"fusha","expected_intent":"cart_delivery_math","expected_tool":"quote_order","expected_answer_contains":["دينار"],"must_not":["تقريبًا بلا معاينة"],"adversarial_cycle":2}
 {"q":"checkout total for three stores no guessed fees","variant":"mixed_en","expected_intent":"cart_delivery_math","expected_tool":"quote_order","expected_answer_contains":["دينار"],"must_not":["تقريبًا بلا معاينة"],"adversarial_cycle":2}
+{"q":"رمز الكاربون","variant":"voice_transcript","expected_intent":"cart_delivery_math","expected_tool":"my_coupons","expected_answer_contains":["دينار"],"must_not":["تقريبًا بلا معاينة"],"adversarial_cycle":3}

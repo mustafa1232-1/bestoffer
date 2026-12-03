@@ -223,7 +223,7 @@ export async function runKnowledgeCycle({ publish = emitRealtimeToUsers } = {}) 
 // Milliseconds until the earliest timer of any live match: a countdown that
 // opens, a deadline (+grace) that closes, or a result screen that advances.
 async function nextKnowledgeDueMs() {
-  const due = await q(`SELECT GREATEST(0,EXTRACT(EPOCH FROM MIN(t)-clock_timestamp())*1000)::int AS ms FROM (
+  const due = await q(`SELECT (CASE WHEN MIN(t) IS NOT NULL THEN GREATEST(0,EXTRACT(EPOCH FROM MIN(t)-clock_timestamp())*1000) END)::int AS ms FROM (
       SELECT CASE WHEN r.finalized_at IS NULL AND r.phase='countdown' THEN r.starts_at
         WHEN r.finalized_at IS NULL THEN r.deadline_at+${KNOWLEDGE_ANSWER_GRACE_MS}*INTERVAL '1 millisecond'
         ELSE r.next_at END AS t

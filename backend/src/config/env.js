@@ -83,10 +83,19 @@ function shouldPreferPublicDatabaseUrl() {
   const hasRailwayServiceBinding = Boolean(readString("RAILWAY_SERVICE_NAME", ""));
   if (!hasRailwayServiceBinding) return false;
 
+  // `railway ssh` runs inside the deployed replica where private DNS works.
+  // `railway run` only injects variables into the operator machine and does
+  // not expose replica/deployment identity, so it still needs the public URL.
+  const isDeployedReplica = Boolean(
+    readString("RAILWAY_REPLICA_ID", "") ||
+      readString("RAILWAY_DEPLOYMENT_ID", "")
+  );
+  const hasRuntimePort = Boolean(readString("PORT", ""));
+  if (isDeployedReplica && hasRuntimePort) return false;
+
   const entrypoint = readStringFromValue(process.argv?.[1]).replace(/\\/g, "/");
   if (entrypoint.includes("/src/scripts/")) return true;
 
-  const hasRuntimePort = Boolean(readString("PORT", ""));
   return !hasRuntimePort;
 }
 
@@ -378,6 +387,10 @@ export const env = {
     "BAGHDAD_SCRIPT_OTP_BASE_URL",
     "https://otp.baghdadscript.com/api",
   ),
+  baghdadScriptOtpChannel: readString(
+    "BAGHDAD_SCRIPT_OTP_CHANNEL",
+    "sms",
+  ).toLowerCase(),
   otpRegistrationRequired: readBoolean("OTP_REGISTRATION_REQUIRED", false),
   otpUserVerificationRequired: readBoolean(
     "OTP_USER_VERIFICATION_REQUIRED",
@@ -387,6 +400,10 @@ export const env = {
     min: 1,
     max: 100,
   }),
+  // App Store / Play review demo accounts (comma-separated phones). These
+  // customer accounts skip new-device approval, the phone OTP gate and the
+  // failed-PIN lockout so a reviewer on any device can always sign in.
+  reviewAccountPhones: readCsv("REVIEW_ACCOUNT_PHONES", ""),
   otpNewDeviceApprovalRequired: readBoolean(
     "OTP_NEW_DEVICE_APPROVAL_REQUIRED",
     false,
@@ -404,6 +421,18 @@ export const env = {
   corsOrigins: readCsv("CORS_ORIGINS", ""),
   jsonBodyLimit: readString("JSON_BODY_LIMIT", "10mb"),
   uploadsDir: readString("UPLOADS_DIR", "uploads"),
+  // A Railway Volume can hold uploads only while R2 is unavailable. This is
+  // deliberately opt-in: production must never silently write user media to
+  // the container filesystem, which is erased on a redeploy/restart.
+  uploadsPersistentFallbackEnabled: readBoolean(
+    "UPLOADS_PERSISTENT_FALLBACK_ENABLED",
+    false,
+  ),
+  uploadsPersistentFallbackAlertCooldownMinutes: readNumber(
+    "UPLOADS_PERSISTENT_FALLBACK_ALERT_COOLDOWN_MINUTES",
+    30,
+    { min: 1, max: 1440 },
+  ),
   cfAccountId: readString("CF_ACCOUNT_ID", ""),
   cfR2Bucket: readString("CF_R2_BUCKET", ""),
   cfR2Endpoint: readString("CF_R2_ENDPOINT", ""),

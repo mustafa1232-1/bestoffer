@@ -4,9 +4,15 @@ import crypto from "node:crypto";
 import { env } from "../../config/env.js";
 import { q } from "../../config/db.js";
 import { AppError } from "../../shared/utils/errors.js";
-import { normalizePhone } from "../../shared/utils/phone.js";
+import {
+  iraqiMobilePhoneError,
+  normalizeIraqiMobilePhone,
+  normalizePhone,
+} from "../../shared/utils/phone.js";
 
 const OTP_PROOF_TTL = "10m";
+const OTP_VERIFY_DEDUP_TTL_MS = 10_000;
+const otpVerificationFlights = new Map();
 const ALLOWED_PURPOSES = new Set([
   "register",
   "pin_reset",
@@ -23,6 +29,9 @@ function assertConfigured() {
   if (!env.baghdadScriptOtpApiKey) {
     throw new AppError("OTP_PROVIDER_NOT_CONFIGURED", { status: 503 });
   }
+  if (!new Set(["sms", "whatsapp"]).has(env.baghdadScriptOtpChannel)) {
+    throw new AppError("OTP_PROVIDER_CHANNEL_INVALID", { status: 503 });
+  }
 }
 
 function normalizePurpose(value) {
@@ -33,14 +42,22 @@ function normalizePurpose(value) {
   return purpose;
 }
 
-function normalizeIraqiMobile(value) {
-  let phone = normalizePhone(value);
-  if (phone.startsWith("00964")) phone = phone.slice(2);
-  if (phone.startsWith("964")) phone = `0${phone.slice(3)}`;
-  if (!/^07\d{9}$/.test(phone)) {
-    throw new AppError("INVALID_PHONE", { status: 422 });
+function normalizeChannel(value) {
+  const channel = String(value || env.baghdadScriptOtpChannel || "sms")
+    .trim()
+    .toLowerCase();
+  if (!new Set(["sms", "whatsapp"]).has(channel)) {
+    throw new AppError("OTP_PHONE_OR_CHANNEL_INVALID", { status: 422 });
   }
-  return phone;
+  return channel;
+}
+
+function normalizeIraqiMobile(value) {
+  const phone = normalizeIraqiMobilePhone(value);
+  if (phone) return phone;
+  throw new AppError(iraqiMobilePhoneError(value) || "INVALID_PHONE", {
+    status: 422,
+  });
 }
 
 async function assertCustomerPurposeAllowed(phone, purpose) {
@@ -52,7 +69,7 @@ async function assertCustomerPurposeAllowed(phone, purpose) {
     )
   ).rows[0];
   // Do not disclose account existence to anonymous callers. Existing internal
-  // roles are explicitly denied because WhatsApp OTP is customer-only.
+  // roles are explicitly denied because customer OTP is not used for internal roles.
   if (row && row.role !== "user") {
     throw new AppError("OTP_USER_ACCOUNTS_ONLY", { status: 403 });
   }
@@ -66,7 +83,7 @@ function providerError(status, payload) {
     410: "OTP_EXPIRED",
     422: "OTP_PHONE_OR_CHANNEL_INVALID",
     429: "OTP_RATE_LIMITED",
-    503: "OTP_WHATSAPP_UNAVAILABLE",
+    503: "OTP_DELIVERY_UNAVAILABLE",
   };
   const error = new AppError(statusMap[status] || "OTP_PROVIDER_FAILED", {
     status: status >= 400 && status < 500 ? status : 502,
@@ -108,13 +125,14 @@ export function isOtpConfigured() {
   return Boolean(env.baghdadScriptOtpApiKey);
 }
 
-export async function requestOtp({ phone, purpose }) {
+export async function requestOtp({ phone, purpose, channel }) {
   const normalizedPhone = normalizeIraqiMobile(phone);
   const normalizedPurpose = normalizePurpose(purpose);
+  const normalizedChannel = normalizeChannel(channel);
   await assertCustomerPurposeAllowed(normalizedPhone, normalizedPurpose);
   const payload = await callProvider("send.php", {
     phone: normalizedPhone,
-    channel: "whatsapp",
+    channel: normalizedChannel,
   });
   if (payload?.success !== true || !payload?.request_id) {
     throw providerError(502, payload);
@@ -125,10 +143,11 @@ export async function requestOtp({ phone, purpose }) {
     purpose: normalizedPurpose,
     expiresIn: Number(payload.expires_in || 300),
     retryAfter: 60,
+    channel: String(payload.channel || normalizedChannel),
   };
 }
 
-export async function verifyOtp({
+async function verifyOtpOnce({
   phone,
   purpose,
   requestId,
@@ -218,6 +237,39 @@ export async function verifyOtp({
     { algorithm: "HS256", expiresIn: OTP_PROOF_TTL },
   );
   return { verified: true, proof, phone: normalizedPhone };
+}
+
+export async function verifyOtp(args) {
+  const phone = normalizeIraqiMobile(args?.phone);
+  const purpose = normalizePurpose(args?.purpose);
+  const requestId = String(args?.requestId || "").trim();
+  const normalizedCode = normalizePhone(args?.code);
+  const flightKey = crypto
+    .createHash("sha256")
+    .update(
+      JSON.stringify({
+        phone,
+        purpose,
+        requestId,
+        code: normalizedCode,
+        userId: Number(args?.userId || 0),
+        deviceFingerprint: String(args?.deviceFingerprint || ""),
+      }),
+    )
+    .digest("hex");
+  const existing = otpVerificationFlights.get(flightKey);
+  if (existing) return existing;
+
+  const flight = verifyOtpOnce(args).finally(() => {
+    const cleanupTimer = setTimeout(() => {
+      if (otpVerificationFlights.get(flightKey) === flight) {
+        otpVerificationFlights.delete(flightKey);
+      }
+    }, OTP_VERIFY_DEDUP_TTL_MS);
+    cleanupTimer.unref?.();
+  });
+  otpVerificationFlights.set(flightKey, flight);
+  return flight;
 }
 
 export async function assertOtpProof({

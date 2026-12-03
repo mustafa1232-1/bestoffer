@@ -93,6 +93,9 @@ export function resolveCouponValidationReason(
   if (!["shopping", "all"].includes(coupon.surface_scope || "shopping")) {
     return "COUPON_NOT_TARGETED";
   }
+  if (normalizedMerchantId > 0 && coupon.merchant_excluded === true) {
+    return "COUPON_NOT_TARGETED";
+  }
   if (coupon.scope_kind === "merchant") {
     if (normalizedMerchantId <= 0 || Number(coupon.merchant_id || 0) !== normalizedMerchantId) {
       return "COUPON_NOT_TARGETED";
@@ -124,6 +127,12 @@ async function loadCouponValidationCandidateByCode(code, { customerId, merchantI
        c.*,
        (SELECT created_at FROM app_user WHERE id = $3) AS customer_created_at,
        target_merchant.company_id AS target_merchant_company_id,
+       EXISTS (
+         SELECT 1
+         FROM coupon_merchant_exclusion cme
+         WHERE cme.coupon_id = c.id
+           AND cme.merchant_id = $2
+       ) AS merchant_excluded,
        CASE
          WHEN c.scope_kind = 'global' AND c.merchant_id IS NULL AND c.company_id IS NULL THEN TRUE
          WHEN c.scope_kind = 'merchant' AND c.merchant_id = $2 THEN TRUE
@@ -164,6 +173,12 @@ async function loadCouponValidationCandidateById(couponId, { customerId, merchan
        c.*,
        (SELECT created_at FROM app_user WHERE id = $3) AS customer_created_at,
        target_merchant.company_id AS target_merchant_company_id,
+       EXISTS (
+         SELECT 1
+         FROM coupon_merchant_exclusion cme
+         WHERE cme.coupon_id = c.id
+           AND cme.merchant_id = $2
+       ) AS merchant_excluded,
        CASE
          WHEN c.scope_kind = 'global' AND c.merchant_id IS NULL AND c.company_id IS NULL THEN TRUE
          WHEN c.scope_kind = 'merchant' AND c.merchant_id = $2 THEN TRUE
@@ -267,6 +282,20 @@ export async function findValidCoupon(code, { customerId, merchantId, orderTotal
     orderTotal,
   });
   return result.coupon;
+}
+
+export async function listCouponExcludedMerchantIds(couponId) {
+  const normalizedCouponId = Number(couponId || 0);
+  if (!Number.isInteger(normalizedCouponId) || normalizedCouponId <= 0) {
+    return [];
+  }
+  const result = await q(
+    `SELECT merchant_id
+     FROM coupon_merchant_exclusion
+     WHERE coupon_id = $1`,
+    [normalizedCouponId],
+  );
+  return result.rows.map((row) => Number(row.merchant_id));
 }
 
 /**
@@ -526,6 +555,15 @@ export async function listCustomerCoupons({
                )
              )
            )
+         )
+       )
+       AND (
+         $1::bigint IS NULL
+         OR NOT EXISTS (
+           SELECT 1
+           FROM coupon_merchant_exclusion cme_scope
+           WHERE cme_scope.coupon_id = c.id
+             AND cme_scope.merchant_id = $1
          )
        )
      ORDER BY c.created_at DESC, c.id DESC

@@ -20,6 +20,14 @@ test("normalizer repairs a common voice/typing confusion in repeat-order request
   assert.equal(normalizeMimoText("اريد نغس الطلب السابك كبل يومين"), "اريد نفس الطلب السابق قبل يومين");
 });
 
+test("normalizer repairs the observed coupon voice transcription", () => {
+  assert.equal(normalizeMimoText("رمز الكاربون"), "رمز قسيمه");
+  assert.equal(normalizeMimoText("كود الكاربوت"), "كود قسيمه");
+  assert.equal(normalizeMimoText("شوف منتجات الكربون"), "شوف منتجات الكربون");
+  assert.equal(classifyMimoIntent("رمز الكاربون").intent, MIMO_INTENTS.CART_DELIVERY_MATH);
+  assert.equal(initialMimoToolChoice("رمز الكاربون").function?.name, "my_coupons");
+});
+
 test("normalizer understands common Iraqi request and time words without losing negation", () => {
   assert.equal(normalizeMimoText("انطيني ماي هواية مو قليل"), "جيبلي ماي كثيرا مو قليل");
   assert.equal(normalizeMimoText("يمته يوصل طلبي؟"), "متي يوصل طلبي");
@@ -74,6 +82,36 @@ test("clear live-data requests force their authoritative first tool", () => {
   assert.equal(tool("ماكو سايق وافق عالمشوار شسوي"), "app_guide");
   assert.equal(tool("ميمو ما حد وافق على طلب السيارة لحد الان"), "app_guide");
   assert.equal(tool("الطلب دا يتحضر بس اريد الغيه منين"), "my_recent_orders");
+});
+
+test("frequent production phrases route to live catalog data", () => {
+  const tool = (question) => initialMimoToolChoice(question).function?.name;
+  for (const question of [
+    "أريد أتسوق",
+    "أريد آكل",
+    "سوبرماركت",
+    "أحتاج صيدلية",
+    "بس المفتوحة",
+    "أعلى تقييم",
+    "الأكثر طلب",
+    "صيدليات",
+  ]) {
+    assert.equal(classifyMimoIntent(question).intent, MIMO_INTENTS.CATALOG_SEARCH, question);
+    assert.equal(tool(question), "find_stores", question);
+  }
+  assert.equal(tool("شنو العروض اليوم؟"), "search_products");
+  for (const product of ["اريد بيض", "اريد سلك", "دجاج", "اريد قيمر", "ميمو اريد صوندة"]) {
+    assert.equal(tool(product), "search_products", product);
+  }
+  assert.equal(tool("أحتاج خدمة سباك"), "search_services");
+});
+
+test("observed help and greeting phrases are classified without model guessing", () => {
+  assert.equal(classifyMimoIntent("هلى").intent, MIMO_INTENTS.GREETING_CHAT);
+  for (const question of ["شو مداكدر اطلب", "هل هناك دفع المترووي", "حولي اللغه عربي ليش بالانجليزي", "سجلت حساب بدون رمز احالة مؤثر"]) {
+    assert.equal(classifyMimoIntent(question).intent, MIMO_INTENTS.APP_HELP, question);
+    assert.equal(initialMimoToolChoice(question).function?.name, "app_guide", question);
+  }
 });
 
 test("provider-outage phrasing still routes cancellation, taxi and tracking correctly", () => {

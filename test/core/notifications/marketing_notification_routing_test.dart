@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maslaki/core/notifications/local_notification_service.dart';
 import 'package:maslaki/core/notifications/notification_navigation.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import 'package:maslaki/features/auth/models/user_model.dart';
 import 'package:maslaki/features/auth/state/auth_controller.dart';
 
@@ -23,6 +24,10 @@ AuthState _customer() => AuthState(
 );
 
 void main() {
+  // Social and jobs are switched off in the app; check their routes as on.
+  setUp(() => debugSwitchedOffFeaturesOverride = true);
+  tearDown(() => debugSwitchedOffFeaturesOverride = null);
+
   test('marketing targets open their exact customer page', () {
     const expectations = <String, NotificationScreen>{
       'customer_home': NotificationScreen.customerHome,

@@ -370,6 +370,7 @@ function resolveNotificationTarget(notification, orderId) {
     return "admin_merchants_pending";
   }
   if (type.includes("admin_pending_merchant")) return "admin_merchants_pending";
+  if (type.startsWith("admin_live_cart_")) return "admin_live_carts";
   if (type === "admin_order_created" || type.startsWith("admin.order.")) {
     return "admin_order_details";
   }
@@ -503,6 +504,22 @@ function stringifyDataValue(value) {
   } catch {
     return "";
   }
+}
+
+// Mirrors the tag order in web/firebase-messaging-sw.js (notificationId first).
+function buildWebNotificationTag(notification, payload, orderId, rideId) {
+  const candidates = [
+    notification?.id,
+    payload?.eventId,
+    orderId,
+    rideId,
+    notification?.type,
+  ];
+  for (const value of candidates) {
+    const text = value == null ? "" : String(value).trim();
+    if (text) return text;
+  }
+  return "maslaki";
 }
 
 function buildMulticastMessage(
@@ -730,6 +747,36 @@ function buildMulticastMessage(
               tag: isUrgentChannel
                 ? undefined
                 : orderUpdateTag || reminderTag || undefined,
+            },
+          }),
+    },
+    // Web (PWA) tokens: without these headers Web Push defaults to "normal"
+    // urgency, which phones in battery saver / idle batch and deliver late.
+    // `webpush` is ignored for Android/iOS tokens.
+    webpush: {
+      headers: {
+        Urgency: "high",
+        TTL: String(
+          isSocialCallPush || isCallDismissPush
+            ? 45
+            : requiresAction || isUrgentChannel
+              ? 15 * 60
+              : 60 * 60
+        ),
+      },
+      ...(isFullScreenPush
+        ? {}
+        : {
+            // Same tag as firebase-messaging-sw.js uses, so its styled
+            // notification replaces the SDK's automatic one (no duplicate).
+            notification: {
+              tag: buildWebNotificationTag(notification, payload, orderId, rideId),
+              dir: "rtl",
+              lang: "ar",
+              icon: "/icons/Icon-192.png",
+              badge: "/icons/Icon-192.png",
+              requireInteraction: requiresAction || isUrgentChannel,
+              renotify: requiresAction || isUrgentChannel,
             },
           }),
     },
@@ -1287,7 +1334,6 @@ const ROLE_AUDIENCE_OVERRIDES = {
   hr: { roleScope: "hr", targetModule: "hr" },
   accountant: { roleScope: "accountant", targetModule: "accountant" },
 };
-
 export function buildNotificationAudienceMetadata(role) {
   const appSurface = resolveRoleAppSurface(role);
   if (!appSurface) return null;
@@ -1638,6 +1684,7 @@ export async function listUnverifiedCustomerIdsForReminder({
      FROM app_user u
      WHERE u.role = 'user'
        AND COALESCE(u.is_account_disabled, FALSE) = FALSE
+       AND COALESCE(u.account_deleted, FALSE) = FALSE
        AND (
          u.phone_verified_at IS NULL
          OR COALESCE(u.phone_verification_version, 0) < $1::int

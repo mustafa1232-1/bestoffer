@@ -15,6 +15,8 @@ import '../state/social_controller.dart';
 import 'social_content_navigation.dart';
 import 'widgets/social_post_card_v2.dart';
 import 'widgets/social_save_sheet.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class SocialHashtagScreen extends ConsumerStatefulWidget {
   final String tag;
@@ -154,6 +156,7 @@ class _SocialHashtagScreenState extends ConsumerState<SocialHashtagScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     return Directionality(
       textDirection: context.appTextDirection,
       child: Scaffold(

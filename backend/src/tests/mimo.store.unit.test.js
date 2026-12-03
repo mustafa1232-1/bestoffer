@@ -346,6 +346,20 @@ test("feedback targets the semantic cache id while enforcing actor scope", async
   assert.match(calls[0].sql, /feedback_reasons/u);
 });
 
+test("requesting a human marks a cached answer for review immediately", async () => {
+  const calls = [];
+  await rateMimoCachedAnswer(
+    { userId: 7, question: "ما فهمني", rating: "down", cacheId: 91, reason: "need_human" },
+    {
+      ensure: async () => {},
+      actorRefFor: () => "actor-7",
+      query: async (sql, params) => { calls.push({ sql, params }); return { rowCount: 1 }; },
+    },
+  );
+  assert.deepEqual(calls[0].params, [91, "actor-7", 0, 1, true, "need_human"]);
+  assert.match(calls[0].sql, /status = CASE/u);
+});
+
 test("live-answer feedback falls back to the normalized question", async () => {
   const calls = [];
   await rateMimoCachedAnswer(

@@ -18,6 +18,8 @@ import 'real_estate_listing_details_screen.dart';
 import 'real_estate_saved_listings_screen.dart';
 import 'real_estate_workspace_screen.dart';
 import 'widgets/real_estate_listing_card.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class RealEstateMarketplaceScreen extends ConsumerStatefulWidget {
   const RealEstateMarketplaceScreen({super.key});
@@ -265,6 +267,7 @@ class _RealEstateMarketplaceScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (realEstateHidden) return const StorePolicyUnavailableScreen();
     final realEstateSection = ref
         .watch(sectionAvailabilityControllerProvider)
         .entryFor(AppSectionKeys.realEstate, displayName: 'العقارات');

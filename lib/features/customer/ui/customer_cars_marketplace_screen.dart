@@ -9,6 +9,7 @@ import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/network/api_error_mapper.dart';
 import '../../auth/state/auth_controller.dart';
 import '../../paid_upgrades/ui/paid_upgrades_home_screen.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import '../data/car_catalog.dart';
 import '../data/cars_api.dart';
 import '../models/car_listing_model.dart';
@@ -16,6 +17,7 @@ import 'customer_car_listing_details_screen.dart';
 import 'customer_cars_filter_sheet.dart';
 import 'customer_cars_workspace_screen.dart';
 import 'widgets/customer_car_listing_card.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class CustomerCarsMarketplaceScreen extends ConsumerStatefulWidget {
   const CustomerCarsMarketplaceScreen({super.key});
@@ -236,6 +238,7 @@ class _CustomerCarsMarketplaceScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (carsHidden) return const StorePolicyUnavailableScreen();
     final l10n = context.l10n;
     final auth = ref.watch(authControllerProvider);
     final activeChips = _activeFilterChips();
@@ -277,7 +280,7 @@ class _CustomerCarsMarketplaceScreenState
                 ),
               ),
             ),
-            if (auth.isAuthed)
+            if (auth.isAuthed && (_canSellCars || !paidUpgradesHidden))
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: _SellerBanner(

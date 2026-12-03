@@ -7,6 +7,7 @@ import 'package:maslaki/core/network/auth_session_token_cache.dart';
 import 'package:maslaki/core/network/request_signing.dart';
 import 'package:maslaki/core/network/secure_networking_config.dart';
 import 'package:maslaki/core/platform/app_flavor.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import 'package:maslaki/core/storage/secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +15,7 @@ import '../constants/api.dart';
 import '../utils/parsers.dart';
 import 'secure_http_adapter_stub.dart'
     if (dart.library.io) 'secure_http_adapter_io.dart';
+import 'phone_verification_prompt.dart';
 import 'session_invalidation.dart';
 
 class DioClient {
@@ -35,6 +37,11 @@ class DioClient {
             final skipAuth = options.extra['skipAuth'] == true;
             final sessionGateExempt =
                 skipAuth || isSessionInvalidationExemptRequest(options);
+            if (!skipAuth &&
+                PhoneVerificationPromptCoordinator.instance.active &&
+                !isPhoneVerificationGateExemptRequest(options)) {
+              return handler.reject(_phoneVerificationRequiredError(options));
+            }
             var token = skipAuth ? null : await _readUsableAccessToken();
             if (!skipAuth &&
                 options.extra['requiresAuth'] == true &&
@@ -44,6 +51,9 @@ class DioClient {
             if (!skipAuth) {
               if (token != null && token.isNotEmpty) {
                 if (_sessionInvalidated && token == _rejectedAccessToken) {
+                  if (_terminalSessionBlocked && !sessionGateExempt) {
+                    return handler.reject(_rejectedSessionError(options));
+                  }
                   if (!sessionGateExempt && !_canRetryRejectedToken()) {
                     return handler.reject(_rejectedSessionError(options));
                   }
@@ -105,9 +115,17 @@ class DioClient {
         },
         onResponse: (response, handler) {
           response.data = _normalizePayload(response.data);
+          response.data = applyIosStoreResponsePolicy(
+            method: response.requestOptions.method,
+            path: response.requestOptions.path,
+            data: response.data,
+          );
           return handler.next(response);
         },
         onError: (error, handler) async {
+          if (shouldPromptForPhoneVerification(error)) {
+            PhoneVerificationPromptCoordinator.instance.request();
+          }
           try {
             final refreshed = await _tryResolveUnauthorizedWithRefresh(error);
             if (refreshed != null) {
@@ -174,6 +192,7 @@ class DioClient {
   /// remains intact so device recovery and an explicit re-login stay possible;
   /// protected background pollers are held locally until a retry window opens.
   bool _sessionInvalidated = false;
+  bool _terminalSessionBlocked = false;
   String? _rejectedAccessToken;
   DateTime? _rejectedTokenRetryAt;
   SessionRestoreResult? _latestSessionRestoreResult;
@@ -371,6 +390,23 @@ class DioClient {
       return result.token;
     }
     _latestSessionRestoreResult = result;
+    if (currentAccessToken != null &&
+        currentAccessToken.isNotEmpty &&
+        result.status != SessionRestoreStatus.pending) {
+      // Both the refresh token and the device-recovery bundle were rejected.
+      // Do not let background pollers restart the refresh/recover cycle before
+      // AuthController has cleared the stale credentials and shown login.
+      _sessionInvalidated = true;
+      _terminalSessionBlocked = true;
+      _rejectedAccessToken = currentAccessToken;
+      _rejectedTokenRetryAt = null;
+      // Notify the auth bootstrap once so it can clear the definitively stale
+      // credentials and show login. Without this, local request blocking would
+      // be correct but the user could remain on a loading screen.
+      await SessionRecoveryCoordinator.instance.runRecovery(
+        cleanup: () async {},
+      );
+    }
     if (result.status == SessionRestoreStatus.pending) {
       throw DioException(
         requestOptions: RequestOptions(path: '/api/auth/session/recover'),
@@ -631,6 +667,7 @@ class DioClient {
 
   void _clearRejectedSessionGate() {
     _sessionInvalidated = false;
+    _terminalSessionBlocked = false;
     _rejectedAccessToken = null;
     _rejectedTokenRetryAt = null;
     SessionRecoveryCoordinator.instance.reset();
@@ -645,6 +682,22 @@ class DioClient {
         data: const {'message': 'SESSION_RECOVERY_REQUIRED'},
       ),
       type: DioExceptionType.badResponse,
+    );
+  }
+
+  DioException _phoneVerificationRequiredError(RequestOptions options) {
+    return DioException(
+      requestOptions: options,
+      response: Response<dynamic>(
+        requestOptions: options,
+        statusCode: 428,
+        data: const {
+          'message': 'PHONE_VERIFICATION_REQUIRED',
+          'details': {'action': 'verify_phone'},
+        },
+      ),
+      type: DioExceptionType.badResponse,
+      error: 'PHONE_VERIFICATION_REQUIRED',
     );
   }
 
@@ -948,6 +1001,14 @@ bool _isRetryableConnectionError(DioException error) {
       error.type == DioExceptionType.connectionTimeout ||
       error.type == DioExceptionType.sendTimeout ||
       error.type == DioExceptionType.receiveTimeout;
+}
+
+bool shouldPromptForPhoneVerification(DioException error) {
+  if (error.response?.statusCode != 428) return false;
+  final data = error.response?.data;
+  if (data is! Map) return false;
+  final code = data['message'] ?? data['code'];
+  return '$code'.trim().toUpperCase() == 'PHONE_VERIFICATION_REQUIRED';
 }
 
 bool _isInvalidRefreshFailure(DioException error) {

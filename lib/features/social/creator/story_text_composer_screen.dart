@@ -153,8 +153,8 @@ class _StoryTextComposerScreenState extends State<StoryTextComposerScreen> {
         prefix: 'story_text',
         extension: 'png',
       );
-      final file = File(path)
-        ..writeAsBytesSync(byteData.buffer.asUint8List(), flush: true);
+      final file = File(path);
+      await file.writeAsBytes(byteData.buffer.asUint8List(), flush: true);
       if (!mounted) return;
       Navigator.of(context).pop(file);
     } catch (_) {
@@ -226,9 +226,8 @@ class _StoryTextComposerScreenState extends State<StoryTextComposerScreen> {
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(Icons.close_rounded),
                     color: _textColor,
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).closeButtonTooltip,
+                    tooltip: MaterialLocalizations.of(context)
+                        .closeButtonTooltip,
                   ),
                 ],
               ),

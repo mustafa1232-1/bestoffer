@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
@@ -18,21 +19,41 @@ class EffectPipelineService {
     required Rect faceBounds,
   }) async {
     final bytes = await sourceImage.readAsBytes();
-    final decoded = img.decodeImage(bytes);
-    if (decoded == null) {
-      throw StateError('Unable to decode captured image for effect export.');
-    }
-    final rendered = img.copyResize(decoded, width: decoded.width);
-    _drawEffectOnImage(rendered, effect.id, faceBounds);
+    final encoded = await compute(_renderEffectPhoto, <String, Object>{
+      'bytes': bytes,
+      'effectId': effect.id,
+      'face': <double>[
+        faceBounds.left,
+        faceBounds.top,
+        faceBounds.width,
+        faceBounds.height,
+      ],
+    });
     final outputPath = await tempMediaService.newFilePath(
       prefix: 'story_photo_effect',
       extension: 'png',
     );
-    final encoded = img.encodePng(rendered);
-    return File(outputPath)..writeAsBytesSync(encoded, flush: true);
+    final output = File(outputPath);
+    await output.writeAsBytes(encoded, flush: true);
+    return output;
   }
 
-  void _drawEffectOnImage(img.Image image, String effectId, Rect face) {
+  static Uint8List _renderEffectPhoto(Map<String, Object> payload) {
+    final decoded = img.decodeImage(payload['bytes']! as Uint8List);
+    if (decoded == null) {
+      throw StateError('Unable to decode captured image for effect export.');
+    }
+    final values = (payload['face']! as List).cast<double>();
+    final rendered = img.copyResize(decoded, width: decoded.width);
+    _drawEffectOnImage(
+      rendered,
+      payload['effectId']! as String,
+      Rect.fromLTWH(values[0], values[1], values[2], values[3]),
+    );
+    return Uint8List.fromList(img.encodePng(rendered));
+  }
+
+  static void _drawEffectOnImage(img.Image image, String effectId, Rect face) {
     switch (effectId) {
       case 'baghdadi_mustache':
         _drawMustacheOnImage(image, face);
@@ -62,7 +83,7 @@ class EffectPipelineService {
     }
   }
 
-  void _drawGlassesOnImage(img.Image image, Rect face) {
+  static void _drawGlassesOnImage(img.Image image, Rect face) {
     final frameColor = img.ColorRgba8(33, 44, 66, 220);
     final lensColor = img.ColorRgba8(212, 175, 55, 72);
     final lensWidth = face.width * 0.34;
@@ -127,7 +148,7 @@ class EffectPipelineService {
     );
   }
 
-  void _drawMustacheOnImage(img.Image image, Rect face) {
+  static void _drawMustacheOnImage(img.Image image, Rect face) {
     final color = img.ColorRgba8(39, 26, 18, 230);
     final centerY = face.top + face.height * 0.68;
     final width = face.width * 0.22;
@@ -156,7 +177,7 @@ class EffectPipelineService {
     );
   }
 
-  void _drawMaskOnImage(img.Image image, Rect face) {
+  static void _drawMaskOnImage(img.Image image, Rect face) {
     final maskColor = img.ColorRgba8(34, 55, 96, 150);
     img.fillRect(
       image,
@@ -169,7 +190,7 @@ class EffectPipelineService {
     );
   }
 
-  void _drawCrownOnImage(img.Image image, Rect face) {
+  static void _drawCrownOnImage(img.Image image, Rect face) {
     final gold = img.ColorRgba8(212, 175, 55, 230);
     final points = <img.Point>[
       img.Point(
@@ -204,7 +225,7 @@ class EffectPipelineService {
     img.fillPolygon(image, vertices: points, color: gold);
   }
 
-  void _drawStarsOnImage(img.Image image, Rect face) {
+  static void _drawStarsOnImage(img.Image image, Rect face) {
     final gold = img.ColorRgba8(230, 201, 138, 235);
     final anchors = <Offset>[
       Offset(face.left + face.width * 0.18, face.top - face.height * 0.08),
@@ -216,7 +237,7 @@ class EffectPipelineService {
     }
   }
 
-  void _drawRabbitOnImage(img.Image image, Rect face) {
+  static void _drawRabbitOnImage(img.Image image, Rect face) {
     final sand = img.ColorRgba8(234, 221, 199, 220);
     img.fillCircle(
       image,
@@ -252,7 +273,7 @@ class EffectPipelineService {
     );
   }
 
-  void _drawGazelleOnImage(img.Image image, Rect face) {
+  static void _drawGazelleOnImage(img.Image image, Rect face) {
     final sand = img.ColorRgba8(214, 175, 122, 210);
     img.drawLine(
       image,
@@ -274,7 +295,7 @@ class EffectPipelineService {
     );
   }
 
-  void _drawGlowOnImage(img.Image image, Rect face) {
+  static void _drawGlowOnImage(img.Image image, Rect face) {
     final center = face.center;
     final radius = (face.width * 0.64).toInt();
     final color = img.ColorRgba8(212, 175, 55, 68);
@@ -287,7 +308,7 @@ class EffectPipelineService {
     );
   }
 
-  void _fillStar(
+  static void _fillStar(
     img.Image image,
     Offset center,
     double radius,

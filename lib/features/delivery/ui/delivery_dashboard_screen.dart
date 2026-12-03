@@ -25,6 +25,7 @@ import 'courier_pages.dart';
 import 'delivery_reports_screens.dart';
 import 'delivery_reconciliation_sheets.dart';
 import 'grouped_delivery_screens.dart';
+import '../../parcels/ui/courier_parcels_screen.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
 import 'package:core_design_system/core_design_system.dart'
@@ -229,6 +230,21 @@ class _DeliveryDashboardScreenState
               },
             ),
             AppUserDrawerItem(
+              icon: Icons.inventory_2_outlined,
+              label: context.lt(ar: 'توصيل الأغراض', en: 'Parcel delivery'),
+              subtitle: context.lt(
+                ar: 'طلبات الزبائن لتوصيل غرض من بيت لبيت',
+                en: 'Customers sending an item door to door',
+              ),
+              onTap: (_) async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const CourierParcelsScreen(),
+                  ),
+                );
+              },
+            ),
+            AppUserDrawerItem(
               icon: Icons.dashboard_outlined,
               label: l10n.deliveryDashboardTitle,
               onTap: (_) async =>
@@ -333,6 +349,16 @@ class _DeliveryDashboardScreenState
                 icon: const Icon(Icons.event_outlined),
                 tooltip: l10n.deliveryFilterByDate,
               ),
+            IconButton(
+              key: const Key('delivery_parcels_button'),
+              tooltip: context.lt(ar: 'توصيل الأغراض', en: 'Parcel delivery'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CourierParcelsScreen(),
+                ),
+              ),
+              icon: const Icon(Icons.inventory_2_rounded),
+            ),
             const NotificationsBellButton(),
           ],
         ),

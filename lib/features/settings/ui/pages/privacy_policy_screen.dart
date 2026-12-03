@@ -55,6 +55,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
               '• الموقع: لعرض المتاجر القريبة وتشغيل تتبع الرحلات والتوصيل فقط أثناء استخدامك لتلك الميزات.\n'
               '• الكاميرا والمايكروفون: للمكالمات داخل التطبيق والرسائل الصوتية والتقاط القصص والريلز والصور.\n'
               '• الصور والوسائط التي تختار رفعها.\n'
+              '• محتوى سلة التسوق أثناء تعبئتها وأنت مسجّل الدخول: يراه فريق الطلبات (دون رقم هاتفك) لتسريع تجهيز طلبك، ويُفصل عن اسمك بعد 7 أيام من انتهاء السلة.\n'
               '• الرسائل والمحتوى الاجتماعي الذي تنشره.\n'
               '• معلومات الجهاز: رمز الإشعارات وبصمة الجهاز لتأمين جلساتك.\n'
               '• بيانات الاستخدام والتشخيص (بموافقتك).',
@@ -63,6 +64,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
               '• Location: to show nearby merchants and to power trip and delivery tracking (only while you use those features).\n'
               '• Camera & microphone: for in-app calls, voice messages, and capturing stories, reels, and photos.\n'
               '• Photos & media you choose to upload.\n'
+              '• Cart contents while you are signed in and filling it: our order team sees them (without your phone number) to speed up your order, and they are unlinked from your name 7 days after the cart ends.\n'
               '• Messages and social content you post.\n'
               '• Device information: push token and a device fingerprint used to secure your sessions.\n'
               '• Usage and diagnostics (with your consent).',

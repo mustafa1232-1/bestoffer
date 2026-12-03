@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { safeAttachments } from "../modules/mimo/mimo.controller.js";
+import { safeAttachments, visionAttachments } from "../modules/mimo/mimo.controller.js";
 import { buildDashboard, estimateCost, priceTable } from "../modules/mimo/mimo.dashboard.js";
 import { meterLlm } from "../modules/mimo/mimo.llm.js";
 import { pickNudge } from "../modules/mimo/mimo.proactive.js";
@@ -146,6 +146,18 @@ test("only our own uploaded images are accepted as chat attachments", () => {
     new Set(["cdn.example.com"])
   );
   assert.deepEqual(out.map((a) => a.fileUrl), ["/uploads/chat/a.jpg", "https://cdn.example.com/x.png"]);
+});
+
+test("local uploaded images become absolute only after validation", () => {
+  const req = { protocol: "https", get: (name) => name === "host" ? "api.maslaki.test" : null };
+  const out = visionAttachments(
+    [{ fileUrl: "/uploads/chat/a.jpg" }, { fileUrl: "https://cdn.maslaki.test/a.jpg" }],
+    req
+  );
+  assert.deepEqual(out.map((item) => item.fileUrl), [
+    "https://api.maslaki.test/uploads/chat/a.jpg",
+    "https://cdn.maslaki.test/a.jpg",
+  ]);
 });
 
 test("escalation attaches the user's photos to the ticket", async () => {

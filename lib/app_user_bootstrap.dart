@@ -25,6 +25,7 @@ import 'core/diagnostics/qa_build_badge.dart';
 import 'core/errors/app_runtime_error_presentation.dart';
 import 'core/i18n/app_localizations_context.dart';
 import 'core/navigation/app_route_observer.dart';
+import 'core/network/phone_verification_prompt.dart';
 import 'core/platform/edge_to_edge_system_ui.dart';
 import 'core/platform/app_flavor.dart';
 import 'core/platform/app_platform_capabilities.dart';
@@ -40,6 +41,7 @@ import 'core/settings/app_settings_controller.dart';
 import 'core/storage/secure_storage.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/state/auth_controller.dart';
+import 'features/orders/state/live_cart_sync.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/mandatory_phone_verification_screen.dart';
 import 'features/admin/ui/admin_dashboard_screen.dart';
@@ -388,6 +390,7 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
   StreamSubscription<NotificationTapPayload>? _pushTapSub;
   StreamSubscription<Uri>? _appLinkSub;
   StreamSubscription<NotificationLiveEvent>? _socialCallSub;
+  StreamSubscription<void>? _phoneVerificationPromptSub;
   Timer? _socialCallReconnectTimer;
   NotificationTapPayload? _pendingTapPayload;
   _PendingIncomingSocialCall? _pendingIncomingSocialCall;
@@ -396,6 +399,9 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
   int? _socialCallLastEventId;
   bool _pushSyncInFlight = false;
   bool _roleMismatchLogoutInFlight = false;
+  bool _phoneVerificationPromptInFlight = false;
+  bool _phoneVerificationPromptRequested = false;
+  bool _phoneVerificationServerGateActive = false;
   int _socialCallReconnectAttempt = 0;
   String? _lastOpenedExternalReelLink;
 
@@ -406,12 +412,20 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _initExternalReelLinks();
+    ref.read(liveCartSyncProvider).start();
     _authStateSub = ref.listenManual<AuthState>(authControllerProvider, (
       previous,
       next,
     ) {
       _handleAuthStateChanged(previous, next);
     });
+    _phoneVerificationPromptSub = PhoneVerificationPromptCoordinator
+        .instance
+        .requests
+        .listen((_) => _handlePhoneVerificationPrompt());
+    if (PhoneVerificationPromptCoordinator.instance.takePending()) {
+      _phoneVerificationServerGateActive = true;
+    }
     Future.microtask(() async {
       if (!mounted) return;
       final authBootstrap = _guardedStartupStep(
@@ -557,9 +571,54 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
     _pushTapSub?.cancel();
     _appLinkSub?.cancel();
     _socialCallSub?.cancel();
+    _phoneVerificationPromptSub?.cancel();
     _socialCallReconnectTimer?.cancel();
     _callKitEventSub?.cancel();
     super.dispose();
+  }
+
+  void _handlePhoneVerificationPrompt() {
+    if (!PhoneVerificationPromptCoordinator.instance.takePending()) return;
+    if (!mounted || _phoneVerificationServerGateActive) return;
+    setState(() {
+      _phoneVerificationServerGateActive = true;
+    });
+  }
+
+  Future<void> _openPhoneVerificationPrompt() async {
+    if (!mounted ||
+        _phoneVerificationPromptInFlight ||
+        !_phoneVerificationPromptRequested) {
+      return;
+    }
+    final auth = ref.read(authControllerProvider);
+    if (!auth.isAuthed || !auth.isCustomer) return;
+    // The root auth gate already owns the screen when the local user model is
+    // known to be unverified. This overlay is for a newer server-side gate that
+    // the running client discovered from a 428 response.
+    if (auth.user?.phoneVerified != true) {
+      _phoneVerificationPromptRequested = false;
+      return;
+    }
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openPhoneVerificationPrompt();
+      });
+      return;
+    }
+    _phoneVerificationPromptRequested = false;
+    _phoneVerificationPromptInFlight = true;
+    try {
+      await navigator.push<bool>(
+        MaterialPageRoute<bool>(
+          builder: (_) =>
+              const MandatoryPhoneVerificationScreen(allowLogout: false),
+        ),
+      );
+    } finally {
+      _phoneVerificationPromptInFlight = false;
+    }
   }
 
   /// Native Answer / Decline buttons (CallKit / Android call UI).
@@ -753,6 +812,22 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
         ? null
         : _buildCallLiveBindingKey(previous);
     final nextBindingKey = _buildCallLiveBindingKey(next);
+
+    final verificationResolved = next.user?.phoneVerified == true;
+    if (_phoneVerificationServerGateActive &&
+        (!isAuthed || verificationResolved)) {
+      if (mounted) {
+        setState(() {
+          _phoneVerificationServerGateActive = false;
+        });
+      }
+    }
+
+    if (_phoneVerificationPromptRequested && isAuthed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _openPhoneVerificationPrompt();
+      });
+    }
 
     if (wasAuthed && !isAuthed) {
       _pushSyncedUserId = null;
@@ -1171,7 +1246,8 @@ class _MaslakiAppState extends ConsumerState<MaslakiApp>
     final customerNeedsPhoneVerification =
         _hasVerifiedSession(auth) &&
         auth.isCustomer &&
-        auth.user?.phoneVerified != true;
+        (_phoneVerificationServerGateActive ||
+            auth.user?.phoneVerified != true);
 
     if (_hasVerifiedSession(auth) &&
         !customerNeedsPhoneVerification &&

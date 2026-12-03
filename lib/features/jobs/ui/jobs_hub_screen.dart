@@ -22,6 +22,8 @@ import 'job_my_applications_screen.dart';
 import 'job_super_admin_monitor_screen.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
 import 'package:core_design_system/core_design_system.dart'
@@ -656,6 +658,7 @@ class _JobsHubScreenState extends ConsumerState<JobsHubScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (jobsHidden) return const StorePolicyUnavailableScreen();
     final jobsSection = ref
         .watch(sectionAvailabilityControllerProvider)
         .entryFor(AppSectionKeys.jobs, displayName: 'الوظائف');

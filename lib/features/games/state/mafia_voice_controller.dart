@@ -670,9 +670,8 @@ Map<String, dynamic> _map(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
 
 int? _userIdFromIdentity(String identity) {
-  final match = RegExp(
-    r'^mafia:\d+:(?:dead:)?user:(\d+)$',
-  ).firstMatch(identity);
+  final match = RegExp(r'^mafia:\d+:(?:dead:)?user:(\d+)$')
+      .firstMatch(identity);
   return int.tryParse(match?.group(1) ?? '');
 }
 

@@ -17,6 +17,8 @@ import '../../auth/state/auth_controller.dart';
 import '../data/jobs_api.dart';
 import '../models/job_models.dart';
 import 'job_application_details_screen.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 final myJobsApiProvider = Provider<JobsApi>((ref) {
   final dio = ref.read(dioClientProvider).dio;
@@ -636,6 +638,7 @@ class _JobMyApplicationsScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (jobsHidden) return const StorePolicyUnavailableScreen();
     final tokens = context.maslakiTokens;
     final l10n = context.l10n;
     return Scaffold(

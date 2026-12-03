@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>دومينو مسلكي</title>
+<style>
+:root{--gold:#e9c27a;--ink:#f6ecd9;--glass:rgba(22,14,9,.62);--line:rgba(233,194,122,.28);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0c0806;color:var(--ink);font-family:Tajawal,"Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+.bar{position:absolute;top:calc(8px + var(--st));left:8px;right:8px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none;z-index:4}
+.bar>*{pointer-events:auto}
+.icons{display:flex;gap:6px}.ib{width:44px;height:44px;border-radius:14px;background:var(--glass);border:1px solid var(--line);font-size:18px}
+#scores{display:flex;gap:6px;flex-wrap:wrap}.score{background:var(--glass);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:4px 12px;text-align:center;min-width:64px}
+.score.mine{border-color:var(--gold)}.score .nm{display:block;font-size:11px;opacity:.75;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.score b{font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
+#target{font-size:11px;opacity:.6;padding:2px 6px}
+.name{position:absolute;left:0;top:0;will-change:transform;background:var(--glass);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:3px 10px;font-size:12px;white-space:nowrap;pointer-events:none;transition:border-color .2s,box-shadow .2s}
+.name span{max-width:96px;display:inline-block;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}.name i{font-style:normal;opacity:.55;font-size:10px;margin-inline-start:5px}.name.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(233,194,122,.25)}.name.away{opacity:.55}
+#timer{--p:1;position:absolute;right:14px;bottom:calc(74px + var(--sb));width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;background:radial-gradient(closest-side,#1a110b 80%,transparent 82%),conic-gradient(var(--gold) calc(var(--p)*100%),rgba(255,255,255,.12) 0)}
+#timer.low{color:#ff8a70}
+#hint{position:absolute;left:50%;bottom:25%;transform:translateX(-50%);padding:6px 16px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}#hint.on{opacity:1}
+.dock{position:absolute;left:8px;right:8px;bottom:calc(10px + var(--sb));display:flex;gap:8px;align-items:flex-end;justify-content:space-between;pointer-events:none}.dock>*{pointer-events:auto}
+.main{padding:0 26px;height:52px;border-radius:18px;background:linear-gradient(#f0cf8d,#c9963f);color:#2a1806;font-weight:700;font-size:17px;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.lv{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:6px 12px;font-size:12px;min-width:96px}.lv div{height:4px;border-radius:4px;background:rgba(255,255,255,.14);margin-top:5px;overflow:hidden}.lv i{display:block;height:100%;width:0;background:var(--gold);transition:width .5s}
+#bone{position:absolute;left:14px;bottom:calc(74px + var(--sb));font-size:13px;opacity:.8}
+.pop{position:absolute;left:8px;right:8px;bottom:calc(72px + var(--sb));background:rgba(20,13,9,.93);border:1px solid var(--line);border-radius:20px;padding:12px;display:none;max-height:62vh;overflow:auto;touch-action:pan-y}.pop.on{display:block}.pop{scrollbar-width:none}.pop::-webkit-scrollbar{display:none}
+#reacts.on{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px}#reacts button,.opts button{border-radius:14px;background:rgba(255,255,255,.06);padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid transparent}#reacts .ic{font-size:24px}#reacts small,.opts small{font-size:11px}.locked{opacity:.42}
+#looks h4{margin:6px 4px 8px;font-size:13px;color:var(--gold)}.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin-bottom:8px}.opts .sel{border-color:var(--gold)}.opts em{font-style:normal;font-size:10px;opacity:.7;min-height:12px}.sw{width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.25)}
+.bubble.say{font-size:17px;background:rgba(20,13,9,.88);border:1px solid var(--line);border-radius:16px;padding:8px 14px;white-space:nowrap;text-shadow:none}
+#reacts .phrase{grid-column:span 2;justify-content:center;font-size:13px}.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;touch-action:pan-x;scrollbar-width:none}.tabs button{padding:0 14px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px;white-space:nowrap;border:1px solid transparent}.tabs .sel{border-color:var(--gold);color:var(--gold)}.sw{display:grid;place-items:center;font-style:normal;font-size:20px}
+#pGifts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}.gift{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:78px;padding:8px;border-radius:14px;border:1px solid var(--line);background:rgba(233,194,122,.1)}.gift small{font-size:12px}.gift em{font-style:normal;font-size:11px;color:var(--gold)}
+#help ul{text-align:start;padding-inline-start:20px;margin:10px 0;font-size:14px;line-height:1.75}#help .card{max-height:86vh;overflow:auto;touch-action:pan-y}
+.bubble{position:absolute;transform:translate(-50%,-50%);font-size:34px;font-weight:700;pointer-events:none;animation:bub 1.9s ease-out forwards;text-shadow:0 3px 12px #000}
+@keyframes bub{0%{opacity:0;transform:translate(-50%,-10%) scale(.5)}14%{opacity:1;transform:translate(-50%,-60%) scale(1.1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%) scale(1)}}
+.modal{z-index:6}.modal,#panel,#lobby{position:absolute;inset:0;display:none;place-items:center;background:rgba(8,5,3,.5);padding:20px}.modal.on,#panel.on,#lobby.on{display:grid}
+.card{width:min(380px,100%);background:rgba(24,15,10,.95);border:1px solid var(--line);border-radius:24px;padding:20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#panel{align-items:start;padding-top:calc(120px + var(--st));background:none;pointer-events:none}#panel .card{pointer-events:auto;animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(-14px)}}
+#pTitle{font-size:22px;font-weight:700}#pPoints{direction:ltr;font-size:34px;font-weight:700;color:var(--gold);margin:2px 0 8px}.lost #pPoints,.tie #pPoints{color:#cbb9a0}.row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px}.row span{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row small{opacity:.6}.row b{min-width:40px;font-variant-numeric:tabular-nums}.row.w{background:rgba(233,194,122,.14)}#pReward{color:var(--gold);font-size:14px;margin-top:8px}#pNext{opacity:.6;font-size:12px;margin-top:8px}
+.btns{display:flex;gap:8px;margin-top:14px}.btns button{flex:1;border-radius:14px;background:rgba(255,255,255,.09)}.btns .pri{background:linear-gradient(#f0cf8d,#c9963f);color:#2a1806;font-weight:700}
+#code{font-size:34px;font-weight:700;letter-spacing:6px;color:var(--gold);direction:ltr}.seat{padding:9px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);margin-top:6px;opacity:.6}.seat.full{border-style:solid;border-color:var(--line);opacity:1}#lobbyHint{opacity:.7;font-size:13px;margin:6px 0}
+#coach{position:absolute;z-index:5;left:12px;right:12px;top:41%;max-width:420px;margin:0 auto;display:none;gap:10px;align-items:center;background:rgba(24,15,10,.94);border:1px solid var(--gold);border-radius:18px;padding:12px 16px;font-size:15px;line-height:1.6}#coach.on{display:flex}#coach span{flex:1}#coach button{background:linear-gradient(#f0cf8d,#c9963f);color:#2a1806;border-radius:12px;padding:0 18px;font-weight:700}
+.watch .dock,.watch #hint{display:none}
+#toast{position:absolute;z-index:7;left:50%;top:38%;transform:translateX(-50%);background:rgba(0,0,0,.78);border-radius:14px;padding:10px 18px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px;max-width:84vw;text-align:center}#toast.on{opacity:1}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#0c0806;font-size:16px;transition:opacity .5s}#loading.off{opacity:0;pointer-events:none}
+@media (max-height:480px){#panel{padding-top:8px}#panel .card{padding:12px 18px;max-height:calc(100vh - 16px);overflow:auto}#pPoints{font-size:24px;margin:0}.row{padding:3px 10px}.btns{margin-top:6px}}
+@media (prefers-reduced-motion:reduce){.bubble{animation-duration:1.2s}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="طاولة الدومينو"></canvas>
+<div id="names"></div>
+<div class="bar"><div class="icons"><button class="ib" id="bExit" aria-label="خروج">✕</button><button class="ib" id="bMute" aria-label="الصوت">🔊</button><button class="ib" id="bView" aria-label="زاوية الكاميرا">🎥</button><button class="ib" id="bHelp" aria-label="طريقة اللعب">؟</button></div><div><div id="scores"></div><div id="target"></div></div></div>
+<div id="timer" style="display:none"></div>
+<div id="bone"></div>
+<div id="hint"></div>
+<div class="pop" id="reacts"></div>
+<div class="pop" id="looks"><div id="lookBody"></div></div>
+<div class="dock"><div class="lv"><span id="lvl">مستوى 1</span><div><i id="xp"></i></div></div><div><button class="main" id="draw" style="display:none">اسحب</button><button class="main" id="pass" style="display:none">باص</button></div><div class="icons"><button class="ib" id="bReact" aria-label="تفاعلات">😄</button><button class="ib" id="bLook" aria-label="المظهر">🎨</button></div></div>
+<div id="panel"><div class="card"><div id="pTitle"></div><div id="pPoints"></div><div id="pList"></div><div id="pReward"></div><div id="pGifts"></div><div id="pNext"></div><div class="btns"><button class="pri" id="again">لعبة جديدة</button><button id="exit2">خروج</button></div><div class="btns" id="extras"><button id="replay">↺ إعادة اللقطة</button><button id="share2">مشاركة</button></div></div></div>
+<div id="lobby"><div class="card"><div>رمز الطاولة</div><div id="code"></div><div id="lobbyHint"></div><div id="seats"></div><div class="btns"><button class="pri" id="start">ابدأ</button><button id="invite">أصدقائي</button><button id="share">مشاركة الرمز</button></div></div></div>
+<div class="modal" id="leave"><div class="card"><b>تترك الطاولة؟</b><p>يكمل مكانك لاعب آلي، وما تنحسب لك خبرة.</p><div class="btns"><button class="pri" id="leaveNo">أكمل اللعب</button><button id="leaveYes">اخرج</button></div></div></div>
+<div class="modal" id="adult"><div class="card"><b>تفاعل للبالغين</b><p>هذا التفاعل يعرض التدخين. التدخين مضر بالصحة. هل عمرك 18 سنة أو أكثر؟</p><div class="btns"><button class="pri" id="adultYes">نعم</button><button id="adultNo">لا</button></div></div></div>
+<div class="modal" id="help"><div class="card"><b>طريقة اللعب</b><ul><li>كل لاعب ياخذ 7 قطع. يبدأ صاحب أكبر دوشة بأول جولة، وبعدها الفائز.</li><li>اضغط القطعة ترتفع، واضغطها مرة ثانية تنزل بمكانها. إذا تركب بالجهتين، اضغط المكان الأخضر اللي تريده.</li><li>ما عندك؟ اسحب من الباقي لحد ما تلگه. خلص الباقي؟ باص.</li><li>اللي يخلّص إيده يفوز بالجولة وياخذ نقاط قطع الخصم.</li><li>إذا قفلت، الفوز لصاحب أقل نقاط. التعادل بدون نقاط.</li><li>أول من يوصل للمجموع المتفق عليه يربح اللعبة.</li><li>العب وخلّص مهامك اليومية حتى تفتح قطع وطاولات وكفوف وأماكن جديدة.</li></ul><div class="btns"><button class="pri" id="helpOk">فهمت</button></div></div></div>
+<div id="coach"><span id="coachText"></span><button id="coachDone">تم</button></div>
+<div id="toast" role="status"></div>
+<div id="loading">نجهّز الطاولة…</div>
+<script src="gl.js"></script><script src="hand.js"></script><script src="people.js"></script><script src="scene.js"></script>
+</body>
+</html>

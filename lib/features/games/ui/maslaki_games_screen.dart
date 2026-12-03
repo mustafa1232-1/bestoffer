@@ -6,10 +6,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/state/auth_controller.dart';
+import '../data/game_error.dart';
 import '../data/games_api.dart';
+import '../data/chathab_api.dart';
+import '../data/domino_api.dart';
+import 'chathab/chathab_cards.dart';
+import 'chathab/chathab_event_screen.dart';
+import 'chathab/chathab_home_screen.dart';
+import 'domino/domino_common.dart';
+import 'domino/domino_event_screen.dart';
+import 'domino/domino_home_screen.dart';
 import 'knowledge_game_screen.dart';
 import 'mafia_room_screen.dart';
 import 'team_code_room_screen.dart';
+import 'tournaments/tournament_screens.dart';
 
 enum _GamesView { picker, teamCode, mafia }
 
@@ -24,6 +34,12 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
   Map<String, dynamic>? _status;
   List<Map<String, dynamic>> _history = const [];
   List<Map<String, dynamic>> _mafiaHistory = const [];
+
+  /// The next domino tournament, shown above the games while it is on.
+  Map<String, dynamic>? _event;
+
+  /// The next «چاي وچذب» tournament, the same way.
+  Map<String, dynamic>? _chathabEvent;
   bool _loading = true;
   bool _acting = false;
   String? _error;
@@ -33,6 +49,34 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
+  }
+
+  Future<void> _loadEvent() async {
+    try {
+      final events = await ref.read(dominoApiProvider).events();
+      final next = events
+          .where(
+            (e) => const {'open', 'checkin', 'active'}.contains(e['status']),
+          )
+          .firstOrNull;
+      if (mounted) setState(() => _event = next);
+    } catch (_) {
+      // No tournament on an older server, or offline: nothing to show.
+    }
+  }
+
+  Future<void> _loadChathabEvent() async {
+    try {
+      final events = await ref.read(chathabApiProvider).events();
+      final next = events
+          .where(
+            (e) => const {'open', 'checkin', 'active'}.contains(e['status']),
+          )
+          .firstOrNull;
+      if (mounted) setState(() => _chathabEvent = next);
+    } catch (_) {
+      // No tournament on an older server, or offline: nothing to show.
+    }
   }
 
   Future<void> _showFirstRunGuide() async {
@@ -59,6 +103,8 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
   }
 
   Future<void> _load() async {
+    unawaited(_loadEvent());
+    unawaited(_loadChathabEvent());
     setState(() {
       _loading = true;
       _error = null;
@@ -81,7 +127,7 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = '$error';
+          _error = _homeError(error);
         });
       }
     }
@@ -98,7 +144,7 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
       if (!mounted) return;
       await _openRoom(_int(_map(snapshot['room'])['id']));
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = _homeError(error));
     } finally {
       if (mounted) setState(() => _acting = false);
     }
@@ -145,7 +191,7 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
       if (!mounted) return;
       await _openRoom(_int(_map(snapshot['room'])['id']));
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = _homeError(error));
     } finally {
       if (mounted) setState(() => _acting = false);
     }
@@ -185,7 +231,7 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
       if (!mounted) return;
       await _openMafiaRoom(_int(_map(snapshot['room'])['id']));
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = _homeError(error));
     } finally {
       if (mounted) setState(() => _acting = false);
     }
@@ -232,7 +278,7 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
       if (!mounted) return;
       await _openMafiaRoom(_int(_map(snapshot['room'])['id']));
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = _homeError(error));
     } finally {
       if (mounted) setState(() => _acting = false);
     }
@@ -320,7 +366,7 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
       if (!mounted) return;
       await _openMafiaRoom(_int(_map(snapshot['room'])['id']));
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) setState(() => _error = _homeError(error));
     } finally {
       if (mounted) setState(() => _acting = false);
     }
@@ -416,6 +462,28 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
     required bool activeMafiaRoom,
   }) => _refreshable([
     if (_loading) const LinearProgressIndicator(minHeight: 2),
+    // Invitations to hosted tournaments, and a host's own tournaments.
+    const TournamentsEntry(),
+    if (_event case final event?) ...[
+      const SizedBox(height: 8),
+      DominoEventCard(
+        event: event,
+        onTap: () => unawaited(
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DominoEventScreen(eventId: dInt(event['id'])),
+            ),
+          ),
+        ),
+      ),
+    ],
+    if (_chathabEvent case final event?) ...[
+      const SizedBox(height: 8),
+      ChathabEventCard(
+        event: event,
+        onTap: () => unawaited(openChathabEvent(context, dInt(event['id']))),
+      ),
+    ],
     const SizedBox(height: 8),
     Text(
       'اختر لعبتك',
@@ -466,6 +534,30 @@ class _MaslakiGamesScreenState extends ConsumerState<MaslakiGamesScreen> {
       artwork: const _VaultIllustration(size: 82),
       onTap: () => Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const KnowledgeGameScreen())),
+    ),
+    const SizedBox(height: 12),
+    _GameChoiceCard(
+      key: const ValueKey('game-choice-domino'),
+      title: 'دومينو',
+      description: 'طاولة ثلاثية الأبعاد مع الناس أو أصدقائك أو ضد الآلي.',
+      details: '2 إلى 4 لاعبين • هدايا تُفتح مع كل مستوى',
+      icon: Icons.table_bar_rounded,
+      color: const Color(0xFF5A3A1E),
+      artwork: const _DominoChoiceArtwork(),
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const DominoHomeScreen())),
+    ),
+    const SizedBox(height: 12),
+    _GameChoiceCard(
+      key: const ValueKey('game-choice-chathab'),
+      title: 'چاي وچذب',
+      description: 'لعبة ورق عائلية خفيفة: صدگ لو چذب؟ واللي ينكشف يشرب استكان… وواحد منها حامض 😖',
+      details: '2 إلى 4 لاعبين • ضد الآلي أو مع الأهل • صوت ودردشة وبطولات',
+      icon: Icons.style_rounded,
+      color: const Color(0xFF7A4A1E),
+      banner: const _ChathabBoxBanner(),
+      artwork: const _ChathabChoiceArtwork(),
+      onTap: () => unawaited(openChathabHome(context)),
     ),
     if (_error != null) ...[
       const SizedBox(height: 14),
@@ -660,6 +752,9 @@ class _GameChoiceCard extends StatelessWidget {
   final Widget artwork;
   final VoidCallback onTap;
 
+  /// Optional box art across the top of the card.
+  final Widget? banner;
+
   const _GameChoiceCard({
     required this.title,
     required this.description,
@@ -669,12 +764,14 @@ class _GameChoiceCard extends StatelessWidget {
     required this.artwork,
     required this.onTap,
     this.activeLabel,
+    this.banner,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.maslakiTokens;
+    final art = banner;
     return Material(
       color: tokens.cardPrimary,
       shape: RoundedRectangleBorder(
@@ -688,75 +785,11 @@ class _GameChoiceCard extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 176),
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(width: 88, child: Center(child: artwork)),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(icon, color: color, size: 22),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              title,
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.w900),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 7),
-                      Text(
-                        description,
-                        style: TextStyle(
-                          color: tokens.textPrimary,
-                          height: 1.4,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 7),
-                      Text(
-                        details,
-                        style: TextStyle(
-                          color: tokens.textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (activeLabel != null) ...[
-                        const SizedBox(height: 9),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.play_circle_fill_rounded,
-                              size: 17,
-                              color: tokens.success,
-                            ),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                activeLabel!,
-                                style: TextStyle(
-                                  color: tokens.success,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Icon(Icons.chevron_left_rounded, color: color),
+                if (art != null) ...[art, const SizedBox(height: 12)],
+                _row(context),
               ],
             ),
           ),
@@ -764,6 +797,195 @@ class _GameChoiceCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _row(BuildContext context) {
+    final tokens = context.maslakiTokens;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SizedBox(width: 88, child: Center(child: artwork)),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, color: color, size: 22),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              Text(
+                description,
+                style: TextStyle(
+                  color: tokens.textPrimary,
+                  height: 1.4,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                details,
+                style: TextStyle(
+                  color: tokens.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (activeLabel != null) ...[
+                const SizedBox(height: 9),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.play_circle_fill_rounded,
+                      size: 17,
+                      color: tokens.success,
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        activeLabel!,
+                        style: TextStyle(
+                          color: tokens.success,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 6),
+        Icon(Icons.chevron_left_rounded, color: color),
+      ],
+    );
+  }
+}
+
+/// The «چاي وچذب» box art (700×410): the café, the players and the logo.
+/// A band through its middle, where the name and the faces are.
+class _ChathabBoxBanner extends StatelessWidget {
+  const _ChathabBoxBanner();
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    key: const ValueKey('chathab-box-art'),
+    borderRadius: BorderRadius.circular(8),
+    child: SizedBox(
+      height: 128,
+      width: double.infinity,
+      child: Image.asset(
+        'assets/games/chathab/box.webp',
+        fit: BoxFit.cover,
+        cacheWidth: 700,
+        semanticLabel: 'چاي وچذب',
+        errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF2A1A0E)),
+      ),
+    ),
+  );
+}
+
+/// Two «چاي وچذب» cards: ميمو face up, one face down.
+class _ChathabChoiceArtwork extends StatelessWidget {
+  const _ChathabChoiceArtwork();
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 82,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Transform.rotate(
+          angle: -0.3,
+          child: const ChathabCard(kind: 'ace', width: 42),
+        ),
+        Transform.translate(
+          offset: const Offset(14, 4),
+          child: Transform.rotate(
+            angle: 0.22,
+            child: const ChathabCardBack(width: 42),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _DominoChoiceArtwork extends StatelessWidget {
+  const _DominoChoiceArtwork();
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 82,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Transform.rotate(angle: -0.35, child: _tile(const [6, 4])),
+        Transform.translate(
+          offset: const Offset(14, 4),
+          child: Transform.rotate(angle: 0.25, child: _tile(const [5, 3])),
+        ),
+      ],
+    ),
+  );
+
+  static Widget _tile(List<int> pips) => Container(
+    width: 34,
+    height: 66,
+    decoration: BoxDecoration(
+      color: const Color(0xFFF1E7CF),
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: const Color(0xFF8A6A3A)),
+      boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 4)],
+    ),
+    child: CustomPaint(painter: _DominoPipsPainter(pips)),
+  );
+}
+
+class _DominoPipsPainter extends CustomPainter {
+  const _DominoPipsPainter(this.pips);
+
+  final List<int> pips;
+
+  static const _a = 0.27;
+  static const _b = 0.5;
+  static const _c = 0.73;
+  static const _layouts = {
+    3: [(_a, _a), (_b, _b), (_c, _c)],
+    4: [(_a, _a), (_a, _c), (_c, _a), (_c, _c)],
+    5: [(_a, _a), (_a, _c), (_b, _b), (_c, _a), (_c, _c)],
+    6: [(_a, _a), (_a, _b), (_a, _c), (_c, _a), (_c, _b), (_c, _c)],
+  };
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ink = Paint()..color = const Color(0xFF2A1A10);
+    final half = size.height / 2;
+    canvas.drawRect(
+      Rect.fromLTWH(size.width * 0.15, half - 0.6, size.width * 0.7, 1.2),
+      ink,
+    );
+    for (final (i, value) in pips.indexed) {
+      for (final (x, y) in _layouts[value] ?? const <(double, double)>[]) {
+        canvas.drawCircle(Offset(x * size.width, (i + y) * half), 2.6, ink);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DominoPipsPainter old) => old.pips != pips;
 }
 
 class _MafiaChoiceArtwork extends StatelessWidget {
@@ -1728,4 +1950,19 @@ String _statusLabel(String value) => switch (value) {
   'active' => 'جارية',
   'paused' => 'متوقفة مؤقتًا',
   _ => value,
+};
+
+String _homeError(Object error) => switch (gameErrorCode(error)) {
+  'GAME_ROOM_NOT_FOUND' || 'MAFIA_ROOM_NOT_FOUND' => 'لا توجد غرفة بهذا الرمز.',
+  'GAME_ROOM_CODE_INVALID' || 'VALIDATION_ERROR' => 'الرمز غير صحيح.',
+  'GAME_ROOM_FULL' || 'MAFIA_ROOM_FULL' => 'الغرفة مكتملة.',
+  'GAME_ROOM_FINISHED' => 'انتهت هذه الغرفة.',
+  'GAME_ROOM_ALREADY_STARTED' ||
+  'MAFIA_ROOM_ALREADY_STARTED' => 'بدأت الجولة في هذه الغرفة.',
+  'MAFIA_PLAYER_KICKED' => 'أخرجك صاحب هذه الغرفة، ولا يمكنك العودة إليها.',
+  'GAME_ROOM_BLOCKED' || 'MAFIA_ROOM_BLOCKED' =>
+    'لا يمكنك الانضمام: يوجد في الغرفة لاعب بينك وبينه حظر.',
+  'GAME_DISABLED' => 'اللعبة متوقفة حالياً.',
+  'RATE_LIMIT_EXCEEDED' => 'طلبات كثيرة. انتظر قليلاً ثم أعد المحاولة.',
+  _ => 'تعذر الاتصال باللعبة. تحقق من الشبكة وحاول مجدداً.',
 };

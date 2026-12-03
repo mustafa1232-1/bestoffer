@@ -1,0 +1,128 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:maslaki/features/parcels/data/parcels_api.dart';
+import 'package:maslaki/features/parcels/ui/courier_parcels_screen.dart';
+import 'package:maslaki/features/parcels/ui/parcel_home_card.dart';
+import 'package:maslaki/features/parcels/ui/parcels_screens.dart';
+
+Map<String, dynamic> _parcel(int id, String status, {bool phones = true}) => {
+  'id': id,
+  'status': status,
+  'statusText': status,
+  'itemName': 'مفاتيح البيت',
+  'itemNote': null,
+  'imageUrl': null,
+  'pickupAddress': 'بسماية A1',
+  'dropoffAddress': 'بسماية C5',
+  'recipientName': 'أحمد',
+  if (phones) 'recipientPhone': '07701234567',
+  if (phones) 'pickupPhone': '07711111111',
+  'customerName': 'محمد',
+  'courier': status == 'pending'
+      ? null
+      : {'userId': 9, 'name': 'كرار', 'phone': '07722222222'},
+  'deliveryFee': 1000,
+  'serviceFee': 500,
+  'total': 1500,
+};
+
+class _FakeApi extends ParcelsApi {
+  _FakeApi() : super(Dio());
+
+  final steps = <String>[];
+  var open = [_parcel(1, 'pending', phones: false)];
+  var held = <Map<String, dynamic>>[];
+  var cancelled = false;
+
+  @override
+  Future<({List<Map<String, dynamic>> open, List<Map<String, dynamic>> mine})>
+  board() async => (open: open, mine: held);
+
+  @override
+  Future<Map<String, dynamic>> step(int id, String step) async {
+    steps.add('$id:$step');
+    if (step == 'accept') {
+      held = [_parcel(id, 'accepted')];
+      open = [];
+    }
+    return held.first;
+  }
+
+  @override
+  Future<Map<String, dynamic>> detail(int id) async =>
+      _parcel(id, cancelled ? 'cancelled' : 'pending');
+
+  @override
+  Future<Map<String, dynamic>> cancel(int id) async {
+    cancelled = true;
+    return _parcel(id, 'cancelled');
+  }
+}
+
+Widget _app(Widget home, _FakeApi api) => ProviderScope(
+  overrides: [parcelsApiProvider.overrideWithValue(api)],
+  child: MaterialApp(
+    home: Directionality(textDirection: TextDirection.rtl, child: home),
+  ),
+);
+
+void main() {
+  testWidgets('a courier sees an open parcel without phones and accepts it', (
+    tester,
+  ) async {
+    final api = _FakeApi();
+    await tester.pumpWidget(_app(const CourierParcelsScreen(), api));
+    await tester.pumpAndSettle();
+    expect(find.text('مفاتيح البيت'), findsOneWidget);
+    expect(find.text('1,500 د.ع'), findsOneWidget);
+    expect(find.textContaining('07701234567'), findsNothing);
+    await tester.tap(find.text('قبول الطلب'));
+    await tester.pumpAndSettle();
+    expect(api.steps, ['1:accept']);
+    expect(find.text('أغراض معي'), findsOneWidget);
+    expect(find.text('استلمت الغرض'), findsOneWidget);
+    expect(find.textContaining('07701234567'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the customer follows a parcel and cancels it while pending', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(420, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = _FakeApi();
+    await tester.pumpWidget(
+      _app(const ParcelDetailScreen(parcelId: 4, justCreated: true), api),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('بانتظار مندوب'), findsOneWidget);
+    expect(find.text('المجموع'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('parcel-cancel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'إلغاء الطلب'));
+    await tester.pumpAndSettle();
+    expect(api.cancelled, isTrue);
+    expect(find.text('الطلب ملغي'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the home card opens the service', (tester) async {
+    var opened = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: ParcelHomeCard(onTap: () => opened = true)),
+      ),
+    );
+    expect(find.text('توصيل الأغراض'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-parcel-card')));
+    expect(opened, isTrue);
+  });
+
+  test('money and steps', () {
+    expect(parcelMoney(1500), '1,500 د.ع');
+    expect(parcelTotal, 1500);
+    expect(parcelStepIndex('picked_up'), 2);
+  });
+}

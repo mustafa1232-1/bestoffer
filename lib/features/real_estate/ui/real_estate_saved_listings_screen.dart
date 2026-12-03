@@ -7,6 +7,8 @@ import '../data/real_estate_api.dart';
 import '../models/real_estate_models.dart';
 import 'real_estate_listing_details_screen.dart';
 import 'widgets/real_estate_listing_card.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class RealEstateSavedListingsScreen extends ConsumerStatefulWidget {
   const RealEstateSavedListingsScreen({super.key});
@@ -76,6 +78,7 @@ class _RealEstateSavedListingsScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (realEstateHidden) return const StorePolicyUnavailableScreen();
     final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.realEstateSavedTitle)),

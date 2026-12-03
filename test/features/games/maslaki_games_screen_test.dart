@@ -139,6 +139,26 @@ void main() {
       find.byKey(const ValueKey('game-choice-knowledge-map')),
       findsOneWidget,
     );
+    // «چاي وچذب»: its name and the box art across the top of its card.
+    await _scrollToGameChoice(tester, const ValueKey('game-choice-chathab'));
+    final chathab = find.byKey(const ValueKey('game-choice-chathab'));
+    expect(
+      find.descendant(of: chathab, matching: find.text('چاي وچذب')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: chathab,
+        matching: find.byKey(const ValueKey('chathab-box-art')),
+      ),
+      findsOneWidget,
+    );
+    await tester.dragUntilVisible(
+      find.byKey(const ValueKey('game-choice-knowledge-map')),
+      find.byType(ListView).first,
+      const Offset(0, 240),
+    );
+    await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, 700));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('game-choice-team-code')));

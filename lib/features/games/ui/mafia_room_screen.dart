@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/realtime/maslaki_realtime_service.dart';
+import '../data/game_error.dart';
 import '../data/games_api.dart';
 import '../state/mafia_voice_controller.dart';
 import 'mafia_interactions.dart';
@@ -184,8 +185,8 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
       if (!mounted) return;
       _applySnapshot(next, initial: initial);
     } catch (exception) {
-      if (!mounted) return;
-      if ('$exception'.contains('MAFIA_ROOM_FORBIDDEN')) {
+      if (!mounted || _removedFromRoom) return;
+      if (gameErrorCode(exception) == 'MAFIA_ROOM_FORBIDDEN') {
         unawaited(_handleKicked());
         return;
       }
@@ -363,7 +364,9 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
       }
     } catch (exception) {
       if (mounted) setState(() => _error = _friendlyError(exception));
-      if ('$exception'.contains('MAFIA_PHASE_')) unawaited(_refresh());
+      if (gameErrorCode(exception).startsWith('MAFIA_PHASE_')) {
+        unawaited(_refresh());
+      }
     } finally {
       if (mounted) setState(() => _acting = false);
     }
@@ -393,6 +396,57 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
         ],
       ),
     );
+    if (mounted) Navigator.pop(context);
+  }
+
+  Future<void> _leaveRoom() async {
+    final snapshot = _snapshot;
+    if (snapshot == null || _acting) return;
+    final inLobby = _map(snapshot['room'])['status'] == 'lobby';
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.logout_rounded),
+        title: const Text('مغادرة الغرفة؟'),
+        content: Text(
+          inLobby ? 'سيُخلى مقعدك، ويمكنك العودة بالرمز قبل بدء الجولة.' : 'ستُحتسب خارج الجولة ولن تستطيع العودة إليها، وتستمر اللعبة للآخرين.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('البقاء'),
+          ),
+          FilledButton(
+            key: const ValueKey('mafia-confirm-leave'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('مغادرة'),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !mounted) return;
+    setState(() => _acting = true);
+    // A refresh racing this request must not read as being kicked.
+    _removedFromRoom = true;
+    try {
+      await ref
+          .read(gamesApiProvider)
+          .leaveMafia(widget.roomId, expectLobby: inLobby);
+    } catch (exception) {
+      // Already outside the room: leaving is done.
+      if (gameErrorCode(exception) != 'MAFIA_ROOM_FORBIDDEN') {
+        _removedFromRoom = false;
+        if (!mounted) return;
+        setState(() => _acting = false);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_friendlyError(exception))));
+        unawaited(_refresh());
+        return;
+      }
+    }
+    _pollTimer?.cancel();
+    _heartbeatTimer?.cancel();
+    await _voice.disconnect();
     if (mounted) Navigator.pop(context);
   }
 
@@ -827,7 +881,7 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
       }
     } catch (exception) {
       if (!mounted) return;
-      final rawError = '$exception';
+      final rawError = gameErrorCode(exception);
       final message = rawError.contains('MAFIA_INTERACTION_RATE_LIMIT')
           ? 'تمهّل قليلًا قبل إرسال تفاعل آخر.'
           : rawError.contains('MAFIA_HONOR_ALREADY_CAST')
@@ -1221,6 +1275,13 @@ class _MafiaRoomScreenState extends ConsumerState<MafiaRoomScreen>
             ],
           ),
           actions: [
+            if (!isCompleted && me['lifeStatus'] != 'left')
+              IconButton(
+                key: const ValueKey('mafia-leave-room'),
+                tooltip: 'مغادرة الغرفة',
+                onPressed: _acting ? null : _leaveRoom,
+                icon: const Icon(Icons.logout_rounded),
+              ),
             if (!isCompleted)
               IconButton(
                 key: const ValueKey('mafia-share-invite'),
@@ -3787,7 +3848,8 @@ int _seatFor(List<Map<String, dynamic>> players, int playerId) {
 }
 
 String _friendlyError(Object error) {
-  final text = '$error';
+  final code = gameErrorCode(error);
+  final text = code.isEmpty ? '$error' : code;
   if (text.contains('MICROPHONE_PERMISSION_DENIED')) {
     return 'يلزم السماح بالميكروفون لتشغيل الصوت الحي.';
   }
@@ -3812,6 +3874,22 @@ String _friendlyError(Object error) {
   }
   if (text.contains('MAFIA_GAME_IN_PROGRESS')) {
     return 'لا يمكن إغلاق جولة جارية. يمكنك مغادرة الغرفة وتستمر الجولة للآخرين.';
+  }
+  if (text.contains('MAFIA_GAME_STARTED')) {
+    return 'بدأت الجولة قبل خروجك. اضغط المغادرة مرة أخرى إذا أردت الانسحاب منها.';
+  }
+  if (text.contains('MAFIA_PLAYER_KICKED')) {
+    return 'أخرجك صاحب هذه الغرفة، ولا يمكنك العودة إليها.';
+  }
+  if (text.contains('MAFIA_ROOM_FULL')) return 'الغرفة مكتملة.';
+  if (text.contains('MAFIA_ROOM_ALREADY_STARTED')) {
+    return 'بدأت الجولة في هذه الغرفة.';
+  }
+  if (text.contains('MAFIA_NOT_ENOUGH_PLAYERS')) {
+    return 'عدد اللاعبين لا يكفي للبدء.';
+  }
+  if (text.contains('MAFIA_PLAYERS_NOT_READY')) {
+    return 'بعض اللاعبين لم يستعدوا بعد.';
   }
   if (text.contains('MAFIA_ROOM_BLOCKED')) {
     return 'لا يمكنك الانضمام: يوجد في الغرفة لاعب بينك وبينه حظر.';

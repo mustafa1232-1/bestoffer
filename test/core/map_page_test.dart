@@ -441,6 +441,13 @@ void main() {
 
     expect(find.text('Drag for ride details'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // flutter_map keeps gesture bookkeeping alive while the map is mounted.
+    // Dispose the map explicitly so newer Flutter test bindings do not report
+    // those package-owned timers as leaked test work.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump(const Duration(milliseconds: 300));
   });
 
   testWidgets('map page shows the searching ride shell without crashing', (

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/i18n/locale_text.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/platform/app_flavor.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/loading_skeletons.dart';
@@ -1000,6 +1001,7 @@ class _MerchantsListScreenState extends ConsumerState<MerchantsListScreen> {
         groupKey: 'supermarket',
         color: const Color(0xFF4D7C5B),
       ),
+      if (!pharmacyHidden)
       _ShoppingCategoryCardData(
         title: context.lt(ar: 'صيدليات', en: 'Pharmacies'),
         subtitle: context.lt(ar: 'صحة وعناية', en: 'Health care'),

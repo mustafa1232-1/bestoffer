@@ -452,6 +452,7 @@ function providerConfig({
   priority,
   headers,
   supportsSearch = false,
+  supportsVision = false,
 }) {
   const apiKey = String(env[keyName] || "").trim();
   if (!apiKey) return null;
@@ -460,6 +461,7 @@ function providerConfig({
     name,
     priority,
     supportsSearch,
+    supportsVision,
     clientConfig: {
       provider: name,
       apiKey,
@@ -494,6 +496,7 @@ export function mimoProviderConfigsFromEnv(env = process.env) {
       fallbackModels: list(env.MIMO_MODEL || "gpt-4.1", env.MIMO_FALLBACK_MODEL || "gpt-4.1-mini"),
       priority: 0,
       supportsSearch: /api\.openai\.com/i.test(String(env.MIMO_BASE_URL || DEFAULT_BASE_URL)),
+      supportsVision: /api\.openai\.com/i.test(String(env.MIMO_BASE_URL || DEFAULT_BASE_URL)),
     }),
     providerConfig({ env, name: "groq", keyName: "GROQ_API_KEY", baseUrl: "https://api.groq.com/openai/v1", modelEnv: "MIMO_GROQ_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.groq, priority: 10 }),
     providerConfig({ env, name: "mistral", keyName: "MISTRAL_API_KEY", baseUrl: "https://api.mistral.ai/v1", modelEnv: "MIMO_MISTRAL_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.mistral, priority: 50 }),
@@ -513,7 +516,7 @@ export function mimoProviderConfigsFromEnv(env = process.env) {
     }),
     providerConfig({ env, name: "nvidia", keyName: "NVIDIA_API_KEY", baseUrl: "https://integrate.api.nvidia.com/v1", modelEnv: "MIMO_NVIDIA_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.nvidia, priority: 60 }),
     providerConfig({ env, name: "huggingface", keyName: "HUGGINGFACE_API_KEY", baseUrl: "https://router.huggingface.co/v1", modelEnv: "MIMO_HUGGINGFACE_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.huggingface, priority: 65 }),
-    providerConfig({ env, name: "gemini", keyName: "GEMINI_API_KEY", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", modelEnv: "MIMO_GEMINI_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.gemini, priority: 30 }),
+    providerConfig({ env, name: "gemini", keyName: "GEMINI_API_KEY", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", modelEnv: "MIMO_GEMINI_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.gemini, priority: 30, supportsVision: true }),
     providerConfig({
       env,
       name: "anthropic",
@@ -524,7 +527,7 @@ export function mimoProviderConfigsFromEnv(env = process.env) {
       priority: 80,
       headers: { "anthropic-version": "2023-06-01", "x-api-key": String(env.ANTHROPIC_API_KEY || "").trim() },
     }),
-    providerConfig({ env, name: "openai", keyName: "OPENAI_API_KEY", baseUrl: env.OPENAI_BASE_URL || DEFAULT_BASE_URL, modelEnv: "MIMO_OPENAI_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.openai, priority: 90, supportsSearch: true }),
+    providerConfig({ env, name: "openai", keyName: "OPENAI_API_KEY", baseUrl: env.OPENAI_BASE_URL || DEFAULT_BASE_URL, modelEnv: "MIMO_OPENAI_MODELS", fallbackModels: DEFAULT_PROVIDER_MODELS.openai, priority: 90, supportsSearch: true, supportsVision: true }),
   ].filter(Boolean);
 
   const wanted = String(env.MIMO_PROVIDER_ORDER || "")
@@ -575,6 +578,24 @@ function redactProviderMessages(messages) {
     if (typeof message.content === "string") {
       return { ...message, content: redactProviderText(message.content) };
     }
+    if (Array.isArray(message.content)) {
+      return {
+        ...message,
+        content: message.content
+          .map((part) => {
+            if (!part || typeof part !== "object") return null;
+            if (part.type === "text") return { ...part, text: redactProviderText(part.text) };
+            if (part.type === "image_url" && /^https?:\/\/[^\s]+$/i.test(String(part.image_url?.url || ""))) {
+              return {
+                type: "image_url",
+                image_url: { url: String(part.image_url.url).slice(0, 1200), detail: "low" },
+              };
+            }
+            return null;
+          })
+          .filter(Boolean),
+      };
+    }
     return message;
   });
 }
@@ -612,6 +633,7 @@ export function createMimoGateway(
     const candidates = entries.filter((entry) => {
       if (!entry.client.enabled || entry.openUntil > now()) return false;
       if (method === "complete" && args.kind === "search" && !entry.definition.supportsSearch) return false;
+      if (args.requiresVision && !entry.definition.supportsVision) return false;
       return true;
     });
     if (!candidates.length) {
@@ -685,6 +707,7 @@ export function createMimoGateway(
 
   return {
     enabled: entries.some((entry) => entry.client.enabled),
+    visionEnabled: entries.some((entry) => entry.client.enabled && entry.definition.supportsVision),
     providers: entries.map((entry) => entry.definition.name),
     chat: (args) => call("chat", args),
     complete: (args) => call("complete", args),
@@ -693,6 +716,7 @@ export function createMimoGateway(
         provider: entry.definition.name,
         configured: entry.client.enabled,
         available: entry.client.enabled && entry.openUntil <= now(),
+        supportsVision: Boolean(entry.definition.supportsVision),
         models: [...entry.client.models],
         failures: entry.failures,
         cooldownUntil: entry.openUntil > now() ? new Date(entry.openUntil).toISOString() : null,

@@ -266,54 +266,48 @@ void main() {
       },
     );
 
-    test(
-      'Real estate listing notifications resolve to direct customer detail target',
-      () {
-        final target = NotificationNavigation.resolveTarget(
-          rawTarget: null,
-          type: 'real_estate_listing',
-          orderId: null,
-        );
-        final module = NotificationNavigation.resolveModule(
-          rawModule: null,
-          roleScope: 'customer',
-          rawTarget: target,
-          type: 'real_estate_listing',
-        );
-        expect(target, 'real_estate_listing');
-        expect(module, 'customer');
-      },
-    );
+    test('Real estate listing notifications resolve to direct customer detail target', () {
+      final target = NotificationNavigation.resolveTarget(
+        rawTarget: null,
+        type: 'real_estate_listing',
+        orderId: null,
+      );
+      final module = NotificationNavigation.resolveModule(
+        rawModule: null,
+        roleScope: 'customer',
+        rawTarget: target,
+        type: 'real_estate_listing',
+      );
+      expect(target, 'real_estate_listing');
+      expect(module, 'customer');
+    });
 
-    test(
-      'Notification payload fallback parses listingId for marketplace deep links',
-      () {
-        const model = AppNotificationModel(
-          id: 502,
-          orderId: null,
-          rideId: null,
-          storyId: null,
-          reelId: null,
-          merchantId: null,
-          target: 'car_listing',
-          type: 'car_listing',
-          title: 'Car listing',
-          body: 'Open the listing',
-          payload: <String, dynamic>{
-            'listingId': 88,
-            'target': 'car_listing',
-            'targetModule': 'customer',
-          },
-          isRead: false,
-          createdAt: null,
-          readAt: null,
-        );
+    test('Notification payload fallback parses listingId for marketplace deep links', () {
+      const model = AppNotificationModel(
+        id: 502,
+        orderId: null,
+        rideId: null,
+        storyId: null,
+        reelId: null,
+        merchantId: null,
+        target: 'car_listing',
+        type: 'car_listing',
+        title: 'Car listing',
+        body: 'Open the listing',
+        payload: <String, dynamic>{
+          'listingId': 88,
+          'target': 'car_listing',
+          'targetModule': 'customer',
+        },
+        isRead: false,
+        createdAt: null,
+        readAt: null,
+      );
 
-        final payload = NotificationNavigation.payloadFromModel(model);
-        expect(payload.entityId, 88);
-        expect(payload.target, 'car_listing');
-      },
-    );
+      final payload = NotificationNavigation.payloadFromModel(model);
+      expect(payload.entityId, 88);
+      expect(payload.target, 'car_listing');
+    });
 
     test('Merchant payment notifications resolve to merchant receivables', () {
       final target = NotificationNavigation.resolveTarget(
@@ -350,17 +344,14 @@ void main() {
       },
     );
 
-    test(
-      'Service offering moderation notifications resolve to the admin review queue target',
-      () {
-        final target = NotificationNavigation.resolveTarget(
-          rawTarget: null,
-          type: 'services.offering.pending_review',
-          orderId: null,
-        );
-        expect(target, 'admin_services_offerings_pending');
-      },
-    );
+    test('Service offering moderation notifications resolve to the admin review queue target', () {
+      final target = NotificationNavigation.resolveTarget(
+        rawTarget: null,
+        type: 'services.offering.pending_review',
+        orderId: null,
+      );
+      expect(target, 'admin_services_offerings_pending');
+    });
 
     test(
       'Pharmacy cart proposed notifications resolve to pharmacy conversation',
@@ -442,30 +433,27 @@ void main() {
       expect(module, 'merchant');
     });
 
-    test(
-      'Service provider auth is allowed on user flavor and owner order notifications open details',
-      () {
-        final auth = _serviceProviderAuth();
-        expect(
-          NotificationNavigation.isFlavorAllowedForAuth(AppFlavor.user, auth),
-          true,
-        );
+    test('Service provider auth is allowed on user flavor and owner order notifications open details', () {
+      final auth = _serviceProviderAuth();
+      expect(
+        NotificationNavigation.isFlavorAllowedForAuth(AppFlavor.user, auth),
+        true,
+      );
 
-        final target = NotificationNavigation.resolveTarget(
-          rawTarget: 'merchant_order_details',
-          type: 'owner_new_order',
-          orderId: 19,
-        );
-        final module = NotificationNavigation.resolveModule(
-          rawModule: null,
-          roleScope: 'merchant',
-          rawTarget: target,
-          type: 'owner_new_order',
-        );
-        expect(target, 'merchant_order_details');
-        expect(module, 'merchant');
-      },
-    );
+      final target = NotificationNavigation.resolveTarget(
+        rawTarget: 'merchant_order_details',
+        type: 'owner_new_order',
+        orderId: 19,
+      );
+      final module = NotificationNavigation.resolveModule(
+        rawModule: null,
+        roleScope: 'merchant',
+        rawTarget: target,
+        type: 'owner_new_order',
+      );
+      expect(target, 'merchant_order_details');
+      expect(module, 'merchant');
+    });
 
     test('Admin payment notifications resolve to admin payment requests', () {
       final target = NotificationNavigation.resolveTarget(

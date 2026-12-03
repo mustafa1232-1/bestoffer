@@ -444,7 +444,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         final who = _successName;
         if (_coupon != null && who != null) {
           return _BubbleData(
-            _say(context, 'عمو {name}!', 'Hey {name}!', name: who),
+            _say(
+              context,
+              'هلا {name}، نورت مسلكي!',
+              'Welcome {name}!',
+              name: who,
+            ),
           );
         }
         if (_fails >= 2) {
@@ -453,7 +458,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         return who == null
             ? _BubbleData(_say(context, 'هلا بيك!', 'Welcome!'))
             : _BubbleData(
-                _say(context, 'هلا بيك {name}!', 'Welcome {name}!', name: who),
+                _say(
+                  context,
+                  'هلا {name}، نورت مسلكي!',
+                  'Welcome {name}!',
+                  name: who,
+                ),
               );
       case _LoginStatus.error:
         if (name != null) {
@@ -798,7 +808,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         builder: (dialogContext) => AlertDialog(
           title: const Text('الحساب بانتظار الحذف'),
           content: const Text(
-            'يمكنك استرجاع الحساب خلال 7 أيام بعد تأكيد رقمك عبر واتساب.',
+            'يمكنك استرجاع الحساب خلال 7 أيام بعد تأكيد رقمك برسالة SMS.',
           ),
           actions: [
             TextButton(

@@ -47,11 +47,25 @@ export function ungroundedLiveNumbers({ question, answer, evidence = "", intent 
     .map((item) => item.raw);
 }
 
+const COMPLETION_CLAIM = /(?:\b(?:done|completed|cancelled|canceled|added|changed|updated|sent)\b|(?:تم|صار|نجح(?:ت)?)\s+(?:الغاء|إلغاء|حذف|اضاف|إضاف|تغيير|تحديث|ارسال|إرسال|تنفيذ|تأكيد)|(?:الغيت|ألغيت|حذفت|اضفت|أضفت|غيرت|حدثت|ارسلت|أرسلت)(?:ه|ها|هم|لك)?)/iu;
+const COMPLETION_EVIDENCE = /(?:"(?:ok|success|cancelled|canceled|completed|updated|deleted|sent)"\s*:\s*true|"status"\s*:\s*"(?:cancelled|canceled|completed|updated|deleted|sent|success)"|\b(?:successfully|completed successfully)\b)/iu;
+
+export function hasUngroundedActionCompletion({ answer, evidence = "" }) {
+  return COMPLETION_CLAIM.test(String(answer || "")) && !COMPLETION_EVIDENCE.test(String(evidence || ""));
+}
+
 export function groundMimoVisibleAnswer({ question, answer, evidence = "", intent, lang = "ar" }) {
   const violations = ungroundedLiveNumbers({ question, answer, evidence, intent });
-  if (!violations.length) return { text: String(answer || "").trim(), violations };
+  const actionViolation = LIVE_INTENTS.has(intent) && hasUngroundedActionCompletion({ answer, evidence });
+  if (!violations.length && !actionViolation) return { text: String(answer || "").trim(), violations, actionViolation };
+  if (actionViolation) {
+    const text = lang === "en"
+      ? "I can’t confirm that action was completed because I did not receive a successful result. Please use the confirmation button or open the relevant section and check its current status."
+      : "ما أگدر أأكد إن العملية تمت لأن ما وصلتني نتيجة نجاح فعلية. استخدم زر التأكيد أو افتح القسم المطلوب وتأكد من حالتها الحالية.";
+    return { text, violations, actionViolation };
+  }
   const text = lang === "en"
     ? "I don't have a verified live number for that yet. Open the relevant screen to see the current price, fee, or timing."
     : "ما عندي رقم مباشر ومؤكد لهذا الشي هسه. افتح القسم المطلوب حتى تشوف السعر أو الأجرة أو الوقت الحالي بدون تخمين.";
-  return { text, violations };
+  return { text, violations, actionViolation };
 }

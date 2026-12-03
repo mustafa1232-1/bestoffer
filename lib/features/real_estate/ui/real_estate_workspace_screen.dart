@@ -7,12 +7,14 @@ import '../../../core/sections/section_availability_controller.dart';
 import '../../../core/sections/section_availability_models.dart';
 import '../../../core/sections/section_unavailable_screen.dart';
 import '../../paid_upgrades/ui/paid_upgrades_home_screen.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import '../../social/ui/social_chat_threads_screen.dart';
 import '../data/real_estate_api.dart';
 import '../models/real_estate_models.dart';
 import 'real_estate_listing_details_screen.dart';
 import 'real_estate_listing_editor_screen.dart';
 import 'widgets/real_estate_listing_card.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class RealEstateWorkspaceScreen extends ConsumerStatefulWidget {
   const RealEstateWorkspaceScreen({super.key});
@@ -109,6 +111,7 @@ class _RealEstateWorkspaceScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (realEstateHidden) return const StorePolicyUnavailableScreen();
     final realEstateSection = ref
         .watch(sectionAvailabilityControllerProvider)
         .entryFor(AppSectionKeys.realEstate, displayName: 'العقارات');
@@ -138,7 +141,9 @@ class _RealEstateWorkspaceScreenState
           ),
         ],
       ),
-      floatingActionButton: workspace == null
+      floatingActionButton:
+          workspace == null ||
+              (paidUpgradesHidden && !workspace.propertySellerMonthly)
           ? null
           : FloatingActionButton.extended(
               heroTag: null,
@@ -172,7 +177,9 @@ class _RealEstateWorkspaceScreenState
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                   children: [
-                    if (workspace != null && !workspace.propertySellerMonthly)
+                    if (workspace != null &&
+                        !workspace.propertySellerMonthly &&
+                        !paidUpgradesHidden)
                       _PlanInactiveBanner(onOpenUpgrade: _openUpgrade),
                     if (workspace != null)
                       _WorkspaceSummary(workspace: workspace),

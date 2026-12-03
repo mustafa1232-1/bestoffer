@@ -30,6 +30,8 @@ import 'widgets/social_stories_strip.dart';
 import 'widgets/social_design_theme.dart';
 import 'widgets/social_feed_tabs.dart';
 import 'widgets/social_feed_skeleton.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class SocialFeedScreen extends ConsumerStatefulWidget {
   const SocialFeedScreen({super.key, this.openReelComposer});
@@ -386,6 +388,7 @@ class _SocialFeedScreenState extends ConsumerState<SocialFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     final l10n = context.l10n;
     final state = ref.watch(socialControllerProvider);
     final isGuest = !ref.watch(authControllerProvider).isAuthed;

@@ -22,6 +22,7 @@ import { commerceRouter } from "./modules/commerce/commerce.routes.js";
 import { companyRouter } from "./modules/company/company.routes.js";
 import { couponsRouter } from "./modules/coupons/coupons.routes.js";
 import { deliveryRouter } from "./modules/delivery/delivery.routes.js";
+import { parcelsAdminRouter, parcelsCourierRouter, parcelsRouter } from "./modules/parcels/parcels.js";
 import { accountantRouter } from "./modules/accountant/accountant.routes.js";
 import { feedRouter } from "./modules/feed/feed.routes.js";
 import { hrRouter } from "./modules/hr/hr.routes.js";
@@ -36,6 +37,7 @@ import {
   openMarketRouter,
 } from "./modules/open-market/open-market.routes.js";
 import { getPushConfigStatus, getPushTokenPresence } from "./modules/notifications/notifications.repo.js";
+import { liveCartsRouter } from "./modules/live-carts/live-carts.routes.js";
 import { ordersRouter } from "./modules/orders/orders.routes.js";
 import { ownerRouter } from "./modules/owner/owner.routes.js";
 import * as adminOpsController from "./modules/admin/admin.ops.controller.js";
@@ -412,6 +414,10 @@ function mountApiSurface(prefix = "/api") {
   app.use(`${prefix}/merchants`, merchantsRouter);
   app.use(`${prefix}/owner`, ownerRouter);
   app.use(`${prefix}/orders`, ordersRouter);
+  app.use(`${prefix}/live-carts`, liveCartsRouter);
+  // Parcel delivery: couriers under /delivery (delivery surface), before the delivery router.
+  app.use(`${prefix}/delivery/parcels`, parcelsCourierRouter);
+  app.use(`${prefix}/parcels`, parcelsRouter);
   app.use(`${prefix}/delivery`, deliveryRouter);
   app.use(`${prefix}/notifications`, notificationsRouter);
   app.use(`${prefix}/open-market`, openMarketRouter);
@@ -457,6 +463,7 @@ function mountApiSurface(prefix = "/api") {
   app.use(prefix, commerceRouter);
   app.use(`${prefix}/admin/paid-upgrades`, paidUpgradesAdminRouter);
   app.use(`${prefix}/admin/open-market`, openMarketAdminRouter);
+  app.use(`${prefix}/admin/parcels`, parcelsAdminRouter);
   app.use(`${prefix}/admin/merchant-subscriptions`, subscriptionsAdminRouter);
   app.use(`${prefix}/admin/real-estate`, realEstateAdminRouter);
   app.use(`${prefix}/admin/services`, servicesAdminRouter);
@@ -546,6 +553,18 @@ app.use(
   })
 );
 app.use(activityAuditMiddleware());
+// ZainCash webhooks are tiny JWT envelopes. Parse them before the global JSON
+// middleware with a strict cap, so an unauthenticated sender cannot make the
+// process buffer the app-wide upload-sized body limit.
+app.use(
+  ["/api/payments/zaincash/webhook", "/api/v1/payments/zaincash/webhook"],
+  createRateLimiter({
+    windowMs: 60 * 1000,
+    maxRequests: 120,
+    keyPrefix: "zaincash-webhook-preparse",
+  }),
+  express.json({ limit: "64kb", verify: captureJsonRawBody }),
+);
 app.use(
   express.json({
     limit: env.jsonBodyLimit,

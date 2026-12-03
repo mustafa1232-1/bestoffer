@@ -306,8 +306,8 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
     if (status == CartAddStatus.storeLimitExceeded) {
       chat.sayLocally(
         context.lt(
-          ar: 'السلة بيها 3 محلات، هذا الحد. كمّل طلبك أو شيل محل حتى أضيفه',
-          en: 'Your cart already has 3 stores — the limit. Check out or remove one first',
+          ar: 'السلة بيها 6 محلات، هذا الحد. كمّل طلبك أو شيل محل حتى أضيفه',
+          en: 'Your cart already has 6 stores — the limit. Check out or remove one first',
         ),
         mood: MimoMood.sad,
       );
@@ -373,8 +373,8 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
         ),
       if (limited)
         context.lt(
-          ar: 'بعضهم ما انضاف لأن السلة وصلت 3 محلات',
-          en: 'Some were skipped: the cart already has 3 stores',
+          ar: 'بعضهم ما انضاف لأن السلة وصلت 6 محلات',
+          en: 'Some were skipped: the cart already has 6 stores',
         ),
     ];
     chat.sayLocally(
@@ -474,10 +474,19 @@ class _MimoChatSheetState extends ConsumerState<MimoChatSheet> {
                               final reason = up
                                   ? null
                                   : await _pickMimoFeedbackReason(context);
+                              if (!context.mounted) return;
                               if (!up && reason == null) return;
                               ref
                                   .read(mimoChatControllerProvider.notifier)
                                   .rate(m.id, up: up, reason: reason);
+                              if (reason == 'need_human') {
+                                await _send(
+                                  context.lt(
+                                    ar: 'أريد موظف دعم',
+                                    en: 'I need a support agent',
+                                  ),
+                                );
+                              }
                             },
                           );
                         },
@@ -819,6 +828,7 @@ Future<String?> _pickMimoFeedbackReason(BuildContext context) {
     ('outdated', 'الجواب قديم', 'Outdated answer'),
     ('unclear', 'الجواب غير واضح أو طويل', 'Unclear or too long'),
     ('not_completed', 'ما نفّذ المطلوب', 'Did not complete the request'),
+    ('need_human', 'أريد موظف دعم', 'I need a support agent'),
   ];
   return showModalBottomSheet<String>(
     context: context,

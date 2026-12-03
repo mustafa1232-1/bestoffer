@@ -15,6 +15,8 @@ import '../../../core/network/api_error_mapper.dart'
 import '../../../core/utils/currency.dart';
 import '../data/paid_upgrades_api.dart';
 import '../models/paid_upgrade_models.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class PaidUpgradesHomeScreen extends ConsumerStatefulWidget {
   const PaidUpgradesHomeScreen({super.key});
@@ -725,6 +727,7 @@ class _PaidUpgradesHomeScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (paidUpgradesHidden) return const StorePolicyUnavailableScreen();
     final l10n = context.l10n;
     final summary = _summary;
     return Scaffold(

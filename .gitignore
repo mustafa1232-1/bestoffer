@@ -121,3 +121,5 @@ backend/tmp/
 railway-web-backup/public/*
 !railway-web-backup/public/.gitkeep
 railway-web-backup/web-bundle*.tar.gz
+# Widget Preview related
+.widget_preview/

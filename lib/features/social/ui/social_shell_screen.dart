@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/auth/auth_guard.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/sections/section_availability_controller.dart';
 import '../../../core/sections/section_availability_models.dart';
 import '../../../core/sections/section_unavailable_screen.dart';
@@ -54,7 +55,10 @@ class _SocialShellScreenState extends ConsumerState<SocialShellScreen> {
     super.initState();
     final auth = ref.read(authControllerProvider);
     final requested = widget.initialTab.index;
-    _currentIndex = !auth.isAuthed && _isGuestRestrictedTab(requested)
+    _currentIndex = socialNetworkHidden
+        // iOS build: no social network, only private chats.
+        ? SocialShellTab.messages.index
+        : !auth.isAuthed && _isGuestRestrictedTab(requested)
         ? SocialShellTab.home.index
         : requested;
     _reelsPlaybackEnabled = ValueNotifier<bool>(
@@ -104,6 +108,7 @@ class _SocialShellScreenState extends ConsumerState<SocialShellScreen> {
   }
 
   Future<void> _selectTabAsync(int index) async {
+    if (socialNetworkHidden && index != SocialShellTab.messages.index) return;
     final auth = ref.read(authControllerProvider);
     if (!auth.isAuthed && _isGuestRestrictedTab(index)) {
       await requireAuthBeforeAction(
@@ -164,7 +169,9 @@ class _SocialShellScreenState extends ConsumerState<SocialShellScreen> {
     final communitySection = ref
         .watch(sectionAvailabilityControllerProvider)
         .entryFor(AppSectionKeys.community, displayName: 'المجتمع');
-    if (communitySection.isBlocked) {
+    // On iOS the community section is always hidden, but this screen is
+    // still the private-chat inbox there.
+    if (communitySection.isBlocked && !socialNetworkHidden) {
       return SectionUnavailableScreen(entry: communitySection);
     }
     ref.watch(authControllerProvider);
@@ -189,7 +196,7 @@ class _SocialShellScreenState extends ConsumerState<SocialShellScreen> {
             );
           }),
         ),
-        bottomNavigationBar: widget.showBottomNavigation
+        bottomNavigationBar: widget.showBottomNavigation && !socialNetworkHidden
             ? SocialBottomNavigation(
                 index: _currentIndex,
                 onSelected: _selectTab,

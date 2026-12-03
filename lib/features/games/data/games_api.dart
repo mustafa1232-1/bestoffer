@@ -200,8 +200,11 @@ class GamesApi {
     'revealRolesOnDeath': revealRolesOnDeath,
   });
 
-  Future<void> leaveMafia(int roomId) async {
-    await dio.post('/api/games/mafia/rooms/$roomId/leave', data: const {});
+  Future<void> leaveMafia(int roomId, {bool expectLobby = false}) async {
+    await dio.post(
+      '/api/games/mafia/rooms/$roomId/leave',
+      data: {'expectLobby': expectLobby},
+    );
   }
 
   Future<List<Map<String, dynamic>>> mafiaHistory() async {

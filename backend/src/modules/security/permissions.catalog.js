@@ -22,6 +22,7 @@ export const PERMISSION_KEYS = Object.freeze([
 
   "orders.read",
   "orders.customer_phone.read",
+  "orders.live_carts.read",
   "orders.modify",
   "orders.cancel",
   "orders.revisions.create",
@@ -104,6 +105,8 @@ export const PERMISSION_KEYS = Object.freeze([
   "feed.moderate",
   "ads.manage",
   "competitions.manage",
+  // Watch game tables, read their chat and listen (hidden) to tournament voice.
+  "games.monitor",
   "coupons.manage",
   "residence.requests.manage",
   "paid_upgrades.manage",
@@ -251,6 +254,7 @@ export const ROLE_TEMPLATES = Object.freeze({
   follow_up_manager: [
     "dashboard.command_center.view",
     "orders.read",
+    "orders.live_carts.read",
     "orders.modify",
     "orders.cancel",
     "orders.revisions.create",
@@ -290,6 +294,7 @@ export const ROLE_TEMPLATES = Object.freeze({
   orders_support: [
     "dashboard.command_center.view",
     "orders.read",
+    "orders.live_carts.read",
     "orders.customer_phone.read",
     "orders.modify",
     "orders.cancel",
@@ -453,6 +458,7 @@ export const ROLE_TEMPLATES = Object.freeze({
   order_monitoring: [
     "dashboard.command_center.view",
     "orders.read",
+    "orders.live_carts.read",
     "orders.revisions.create",
     "orders.revisions.submit",
     "orders.messages.read",

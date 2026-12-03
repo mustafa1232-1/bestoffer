@@ -28,6 +28,10 @@ const PHRASES = Object.freeze([
   [/(?<![\p{L}\p{N}])(?:برايس|price)(?![\p{L}\p{N}])/giu, "سعر"],
   [/(?<![\p{L}\p{N}])(?:كارت|cart|basket)(?![\p{L}\p{N}])/giu, "سله"],
   [/(?<![\p{L}\p{N}])(?:كوبون|coupon|promo)(?![\p{L}\p{N}])/giu, "قسيمه"],
+  // Speech-to-text mistakes for "coupon". Bare "كاربون" stays untouched
+  // because it may be an actual product/material search.
+  [/(?<![\p{L}\p{N}])((?:رمز|كود))\s+(?:الكاربون|كاربون|الكاربوت|كاربوت|الكربون)(?![\p{L}\p{N}])/giu, "$1 قسيمه"],
+  [/(?<![\p{L}\p{N}])رمز\s+الخص(?![\p{L}\p{N}])/giu, "رمز الخصم"],
   [/(?<![\p{L}\p{N}])(?:كاش|cash)(?![\p{L}\p{N}])/giu, "نقد"],
   [/(?<![\p{L}\p{N}])(?:كونسل|cancel)(?![\p{L}\p{N}])/giu, "الغاء"],
   [/(?<![\p{L}\p{N}])(?:ريفند|refund)(?![\p{L}\p{N}])/giu, "استرجاع"],

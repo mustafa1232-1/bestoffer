@@ -343,7 +343,8 @@ class LocalNotificationService {
           int.tryParse('${notification.payload?['ticketId'] ?? ''}') ??
           int.tryParse('${notification.payload?['ticket_id'] ?? ''}') ??
           int.tryParse('${notification.payload?['listingId'] ?? ''}') ??
-          int.tryParse('${notification.payload?['listing_id'] ?? ''}'),
+          int.tryParse('${notification.payload?['listing_id'] ?? ''}') ??
+          int.tryParse('${notification.payload?['roomId'] ?? ''}'),
       scopeType:
           notification.payload?['scopeType']?.toString() ??
           notification.payload?['scope_type']?.toString(),
@@ -710,7 +711,8 @@ class LocalNotificationService {
             int.tryParse('${map['ticketId'] ?? ''}') ??
             int.tryParse('${map['ticket_id'] ?? ''}') ??
             int.tryParse('${map['listingId'] ?? ''}') ??
-            int.tryParse('${map['listing_id'] ?? ''}'),
+            int.tryParse('${map['listing_id'] ?? ''}') ??
+            int.tryParse('${map['roomId'] ?? ''}'),
         scopeType: map['scopeType']?.toString(),
         scopeCode: map['scopeCode']?.toString(),
         remoteDisplayName: map['remoteDisplayName']?.toString(),

@@ -8,6 +8,7 @@ import 'package:core_design_system/core_design_system.dart';
 
 import '../../../core/auth/auth_guard.dart';
 import '../../../core/i18n/app_localizations_context.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../../auth/state/auth_controller.dart';
 import '../../mimo/mimo_navigation.dart';
 import '../../mimo/mimo_overlay.dart';
@@ -118,8 +119,18 @@ class _MaslakiUserShellState extends ConsumerState<MaslakiUserShell> {
     }
   }
 
+  /// Bottom tabs shown on this platform. The iOS build has no community tab.
+  List<int> get _visibleTabs => socialNetworkHidden
+      ? const <int>[0, 1, 3, 4]
+      : const <int>[0, 1, 2, 3, 4];
+
+  int _storePolicyTab(int index) =>
+      socialNetworkHidden && index == 2 ? 0 : index;
+
   void _goToTab(int nextIndex, {bool resetStack = false}) {
-    final resolvedIndex = nextIndex.clamp(0, _navigatorKeys.length - 1);
+    final resolvedIndex = _storePolicyTab(
+      nextIndex.clamp(0, _navigatorKeys.length - 1),
+    );
     if (resetStack) {
       _resetTabStack(resolvedIndex);
     }
@@ -144,7 +155,9 @@ class _MaslakiUserShellState extends ConsumerState<MaslakiUserShell> {
   }
 
   Future<void> _selectTabAsync(int nextIndex) async {
-    final resolvedIndex = nextIndex.clamp(0, _navigatorKeys.length - 1);
+    final resolvedIndex = _storePolicyTab(
+      nextIndex.clamp(0, _navigatorKeys.length - 1),
+    );
     final auth = ref.read(authControllerProvider);
     if (!auth.isAuthed && _isGuestRestrictedTab(resolvedIndex)) {
       await requireAuthBeforeAction(
@@ -230,7 +243,9 @@ class _MaslakiUserShellState extends ConsumerState<MaslakiUserShell> {
     super.initState();
     MimoNavigation.requests.addListener(_onMimoNavRequest);
     final auth = ref.read(authControllerProvider);
-    final requested = widget.initialIndex.clamp(0, _navigatorKeys.length - 1);
+    final requested = _storePolicyTab(
+      widget.initialIndex.clamp(0, _navigatorKeys.length - 1),
+    );
     _index = !auth.isAuthed && _isGuestRestrictedTab(requested) ? 0 : requested;
   }
 
@@ -285,8 +300,10 @@ class _MaslakiUserShellState extends ConsumerState<MaslakiUserShell> {
             ),
             bottomNavigationBar: MaslakiBottomNavShell(
               visible: _showBottomBar,
-              currentIndex: _index,
-              onTap: _selectTab,
+              currentIndex: _visibleTabs.contains(_index)
+                  ? _visibleTabs.indexOf(_index)
+                  : 0,
+              onTap: (position) => _selectTab(_visibleTabs[position]),
               items: [
                 MaslakiBottomNavItem(
                   label: l10n.customerHomeTitle,
@@ -298,11 +315,12 @@ class _MaslakiUserShellState extends ConsumerState<MaslakiUserShell> {
                   icon: Icons.receipt_long_outlined,
                   activeIcon: Icons.receipt_long_rounded,
                 ),
-                MaslakiBottomNavItem(
-                  label: l10n.socialBasmayaCommunity,
-                  icon: Icons.groups_outlined,
-                  activeIcon: Icons.groups_rounded,
-                ),
+                if (!socialNetworkHidden)
+                  MaslakiBottomNavItem(
+                    label: l10n.socialBasmayaCommunity,
+                    icon: Icons.groups_outlined,
+                    activeIcon: Icons.groups_rounded,
+                  ),
                 MaslakiBottomNavItem(
                   label: l10n.socialShellMessages,
                   icon: Icons.chat_bubble_outline_rounded,

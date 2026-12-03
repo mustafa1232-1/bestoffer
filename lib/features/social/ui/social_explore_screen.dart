@@ -21,6 +21,8 @@ import 'widgets/social_post_card_v2.dart';
 import 'widgets/social_save_sheet.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
 import 'package:core_design_system/core_design_system.dart'
@@ -281,6 +283,7 @@ class _SocialExploreScreenState extends ConsumerState<SocialExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     final state = ref.watch(socialExploreControllerProvider);
     final payload = state.payload;
     final trendingTags = state.trendingHashtags;

@@ -4,7 +4,7 @@
 // limits the upload to backend/), then remove the stamp so local runs and
 // tests never report a stale deployed SHA.
 import { spawnSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,21 +17,38 @@ function run(command, args, cwd) {
   let executable = command;
   let spawnArgs = args;
   if (process.platform === "win32" && command === "railway") {
-    // npm's railway.cmd shim needs cmd.exe, while shell mode breaks quoted
-    // Node paths. Invoke the CLI entry point with Node directly instead.
-    executable = process.execPath;
-    spawnArgs = [
-      path.join(
-        process.env.APPDATA || "",
-        "npm",
-        "node_modules",
-        "@railway",
-        "cli",
-        "bin",
-        "railway.js",
-      ),
-      ...args,
-    ];
+    const configuredCli = String(process.env.RAILWAY_CLI_PATH || "").trim();
+    const portableCli = path.join(
+      process.env.LOCALAPPDATA || "",
+      "MaslakiDevTools",
+      "npm-global",
+      "node_modules",
+      "@railway",
+      "cli",
+      "bin",
+      "railway.exe",
+    );
+    const npmCli = path.join(
+      process.env.APPDATA || "",
+      "npm",
+      "node_modules",
+      "@railway",
+      "cli",
+      "bin",
+      "railway.js",
+    );
+    if (configuredCli && existsSync(configuredCli)) {
+      executable = configuredCli;
+      spawnArgs = args;
+    } else if (existsSync(portableCli)) {
+      executable = portableCli;
+      spawnArgs = args;
+    } else if (existsSync(npmCli)) {
+      // npm's railway.cmd shim needs cmd.exe, while shell mode breaks quoted
+      // Node paths. Invoke the CLI entry point with Node directly instead.
+      executable = process.execPath;
+      spawnArgs = [npmCli, ...args];
+    }
   }
   const result = spawnSync(executable, spawnArgs, {
     cwd,

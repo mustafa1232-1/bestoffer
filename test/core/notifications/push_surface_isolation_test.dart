@@ -34,17 +34,20 @@ void main() {
       );
     });
 
-    test('company alerts remain available in the admin-enabled user surface', () {
-      const payload = NotificationTapPayload(appSurface: 'company');
+    test(
+      'company alerts remain available in the admin-enabled user surface',
+      () {
+        const payload = NotificationTapPayload(appSurface: 'company');
 
-      expect(
-        notificationPayloadMatchesAppFlavor(payload, AppFlavor.user),
-        isTrue,
-      );
-      expect(
-        notificationPayloadMatchesAppFlavor(payload, AppFlavor.delivery),
-        isFalse,
-      );
-    });
+        expect(
+          notificationPayloadMatchesAppFlavor(payload, AppFlavor.user),
+          isTrue,
+        );
+        expect(
+          notificationPayloadMatchesAppFlavor(payload, AppFlavor.delivery),
+          isFalse,
+        );
+      },
+    );
   });
 }

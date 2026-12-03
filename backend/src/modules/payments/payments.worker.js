@@ -1,6 +1,7 @@
 import { fibCardConfigFromEnv } from "./fib-card.client.js";
 import { fibConfigFromEnv } from "./fib.client.js";
 import { paymentsService } from "./payments.controller.js";
+import { zaincashConfigFromEnv } from "./zaincash.client.js";
 
 /**
  * Keeps electronic payments moving even when the customer closed the app:
@@ -10,7 +11,9 @@ let timer = null;
 let running = null;
 
 export function startPaymentsWorker({ intervalMs = 15_000 } = {}) {
-  if (timer || (!fibConfigFromEnv().enabled && !fibCardConfigFromEnv().enabled)) return false;
+  if (timer || (!fibConfigFromEnv().enabled && !fibCardConfigFromEnv().enabled && !zaincashConfigFromEnv().enabled)) {
+    return false;
+  }
   const tick = () => {
     if (running) return;
     running = paymentsService()

@@ -13,6 +13,8 @@ import '../models/social_story_document.dart';
 import '../state/social_controller.dart';
 import '../state/social_story_draft_controller.dart';
 import 'widgets/social_story_canvas.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class SocialStoryPublishScreen extends ConsumerStatefulWidget {
   const SocialStoryPublishScreen({super.key});
@@ -214,6 +216,7 @@ class _SocialStoryPublishScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     final l10n = context.l10n;
     final draft = ref.watch(socialStoryDraftControllerProvider).draft;
     final media = draft.buildLocalMediaFile();

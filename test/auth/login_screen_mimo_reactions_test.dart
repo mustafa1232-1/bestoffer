@@ -231,7 +231,8 @@ void main() {
     expect(auth.hookCalls, 1);
     expect(auth.state.isAuthed, isFalse, reason: 'waits on the coupon');
     expect(_mimo(tester).mood, MimoMood.love);
-    expect(find.text('عمو مصطفى!'), findsWidgets);
+    expect(find.text('هلا مصطفى، نورت مثلكي!'), findsWidgets);
+    expect(find.textContaining('عمو مصطفى'), findsNothing);
     expect(find.textContaining('التثوق من مثلكي'), findsWidgets);
     expect(find.text('MIMO10'), findsOneWidget);
     expect(find.text('خصم 10%'), findsOneWidget);

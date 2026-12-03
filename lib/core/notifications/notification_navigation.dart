@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../calls/in_app_call_overlay_coordinator.dart';
 import '../platform/app_flavor.dart';
+import '../../features/parcels/ui/courier_parcels_screen.dart';
+import '../../features/parcels/ui/parcels_screens.dart';
 import '../platform/app_platform_capabilities.dart';
 import '../../features/accountant/ui/accountant_dashboard_screen.dart';
 import '../../features/admin/ui/admin_ad_board_screen.dart';
@@ -18,6 +20,7 @@ import '../../features/admin/ui/admin_support_tickets_screen.dart';
 import '../../features/admin/ui/admin_taxi_captain_requests_screen.dart';
 import '../../features/admin/ui/admin_taxi_cash_payments_screen.dart';
 import '../../features/admin/ui/admin_taxi_governance_screen.dart';
+import '../../features/admin/ui/admin_live_carts_screen.dart';
 import '../../features/admin/ui/monitoring_detail_screen.dart';
 import '../../features/admin/ui/monitoring_operations_list_screen.dart';
 import '../../features/admin/ui/monitoring_taxi_rides_screen.dart';
@@ -38,6 +41,11 @@ import '../../features/owner/ui/merchant_navigation_pages.dart';
 import '../../features/owner/ui/owner_dashboard_screen.dart';
 import '../../features/paid_upgrades/ui/admin_paid_upgrade_requests_screen.dart';
 import '../../features/paid_upgrades/ui/paid_upgrades_home_screen.dart';
+import '../../features/games/ui/chathab/chathab_event_screen.dart';
+import '../../features/games/ui/knowledge_game_screen.dart';
+import '../../features/games/ui/tournaments/tournament_screens.dart';
+import '../../features/games/ui/domino/domino_event_screen.dart';
+import '../../features/games/ui/domino/domino_home_screen.dart';
 import '../../features/open_market/ui/open_market_listing_screen.dart';
 import '../../features/pharmacy/ui/pharmacy_conversation_screen.dart';
 import '../../features/customer/ui/customer_car_listing_details_screen.dart';
@@ -120,6 +128,14 @@ enum NotificationScreen {
   socialRestrictions,
   paidUpgrades,
   openMarketListing,
+  dominoInvite,
+  dominoEvent,
+  parcelDetail,
+  courierParcels,
+  chathabEvent,
+  tournamentInvites,
+  tournamentHost,
+  knowledgeGame,
   realEstateMarketplace,
   realEstateWorkspace,
   realEstateListing,
@@ -150,6 +166,7 @@ enum NotificationScreen {
   accountantDashboard,
   adminOrderDetails,
   adminOrdersMonitoring,
+  adminLiveCarts,
   adminTaxiRideDetails,
   adminTaxiRides,
   adminCarListing,
@@ -316,7 +333,9 @@ class NotificationNavigation {
           _parseInt(payload?['ticketId']) ??
           _parseInt(payload?['ticket_id']) ??
           _parseInt(payload?['listingId']) ??
-          _parseInt(payload?['listing_id']),
+          _parseInt(payload?['listing_id']) ??
+          _parseInt(payload?['roomId']) ??
+          _parseInt(payload?['eventId']),
       scopeType:
           payload?['scopeType']?.toString() ??
           payload?['scope_type']?.toString(),
@@ -419,10 +438,22 @@ class NotificationNavigation {
   /// - backend قد يرسل target مباشر أو type فقط، وهذه الدالة توحد القرار
   ///   حتى تبقى navigations القديمة والجديدة متوافقة.
   static String resolveTarget({String? rawTarget, String? type, int? orderId}) {
+    final normalizedType = (type ?? '').trim().toLowerCase();
+    if (normalizedType == 'domino_invite') return 'domino_invite';
+    if (normalizedType == 'domino_event') return 'domino_event';
+    if (normalizedType == 'chathab_event') return 'chathab_event';
     final direct = (rawTarget ?? '').trim().toLowerCase();
+    // Hosted tournaments: invitations, a host's page, a knowledge tournament.
+    if (normalizedType == 'game_tournament') {
+      return const {
+            'game_tournament_host',
+            'game_tournament_knowledge',
+          }.contains(direct)
+          ? direct
+          : 'game_tournament';
+    }
     if (direct.isNotEmpty) return direct;
 
-    final normalizedType = (type ?? '').trim().toLowerCase();
     if (normalizedType == 'taxi_trip_details' ||
         normalizedType == 'taxi.ride.details' ||
         normalizedType == 'taxi.ride.detail' ||
@@ -1101,6 +1132,30 @@ class NotificationNavigation {
           return to(NotificationScreen.openMarketListing, id: listingId);
         }
       }
+      if (target == 'customer_parcel' && (entityId ?? 0) > 0) {
+        return to(NotificationScreen.parcelDetail, id: entityId);
+      }
+      if (target == 'delivery_parcels') {
+        return to(NotificationScreen.courierParcels);
+      }
+      if (target == 'domino_invite') {
+        return to(NotificationScreen.dominoInvite, id: entityId);
+      }
+      if (target == 'domino_event' && (entityId ?? 0) > 0) {
+        return to(NotificationScreen.dominoEvent, id: entityId);
+      }
+      if (target == 'chathab_event' && (entityId ?? 0) > 0) {
+        return to(NotificationScreen.chathabEvent, id: entityId);
+      }
+      if (target == 'game_tournament') {
+        return to(NotificationScreen.tournamentInvites);
+      }
+      if (target == 'game_tournament_host') {
+        return to(NotificationScreen.tournamentHost);
+      }
+      if (target == 'game_tournament_knowledge') {
+        return to(NotificationScreen.knowledgeGame);
+      }
       if (target == 'real_estate_marketplace') {
         return to(NotificationScreen.realEstateMarketplace);
       }
@@ -1240,6 +1295,9 @@ class NotificationNavigation {
     }
 
     if (auth.isBackoffice || auth.isStaff) {
+      if (target == 'admin_live_carts') {
+        return to(NotificationScreen.adminLiveCarts, id: entityId);
+      }
       if (target == 'admin_order_details' ||
           target == 'admin_orders' ||
           target == 'admin_orders_monitoring' ||
@@ -1715,6 +1773,24 @@ class NotificationNavigation {
       NotificationScreen.openMarketListing => page(
         OpenMarketListingScreen(listingId: requiredId),
       ),
+      NotificationScreen.dominoInvite => page(
+        DominoHomeScreen(inviteRoomId: id),
+      ),
+      NotificationScreen.parcelDetail => page(
+        ParcelDetailScreen(parcelId: requiredId),
+      ),
+      NotificationScreen.courierParcels => page(const CourierParcelsScreen()),
+      NotificationScreen.dominoEvent => page(
+        DominoEventScreen(eventId: requiredId),
+      ),
+      NotificationScreen.chathabEvent => page(
+        ChathabEventScreen(eventId: requiredId),
+      ),
+      NotificationScreen.tournamentInvites => page(
+        const TournamentInvitesScreen(),
+      ),
+      NotificationScreen.tournamentHost => page(const TournamentHostScreen()),
+      NotificationScreen.knowledgeGame => page(const KnowledgeGameScreen()),
       NotificationScreen.realEstateMarketplace => page(
         const RealEstateMarketplaceScreen(),
       ),
@@ -1803,6 +1879,9 @@ class NotificationNavigation {
         const MonitoringOperationsListScreen(
           mode: MonitoringOperationsMode.orders,
         ),
+      ),
+      NotificationScreen.adminLiveCarts => page(
+        AdminLiveCartsScreen(initialCartId: id),
       ),
       NotificationScreen.adminTaxiRideDetails => page(
         MonitoringDetailScreen(
@@ -2010,6 +2089,15 @@ class NotificationNavigation {
       targetModule: targetModule,
     );
     if (sectionKey == null) return null;
+    // Private chats and calls stay when the social network is switched off.
+    if (sectionKey == AppSectionKeys.community &&
+        const <String>{
+          'social_chat',
+          'social_call',
+          'social_chat_threads',
+        }.contains(target)) {
+      return null;
+    }
     final entry = resolveSectionAvailabilitySnapshot(sectionKey);
     if (entry.isOpen) return null;
 

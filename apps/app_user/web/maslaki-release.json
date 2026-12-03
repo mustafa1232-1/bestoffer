@@ -1,6 +1,6 @@
 {
-    "version":  "1.0.18+63-web-20261113-session-stability",
-    "message":  "يتوفر تحديث مهم وإجباري لتطبيق مسلكي. اضغط «تحديث الآن» للحصول على آخر الإصلاحات وتحسينات السرعة.",
-    "mandatory":  true,
-    "updateUrl":  "https://maslaki-app.web.app/"
+  "version": "1.0.19+68-web-20261128-games-admin",
+  "message": "تحديث الألعاب: قطع دومينو أوضح، «چذّاب» تلقائي في چاي وچذب عند انتهاء الورق، ولوحة البطولة الجديدة. اضغط تحديث الآن.",
+  "mandatory": true,
+  "updateUrl": "https://maslaki-app.web.app/"
 }

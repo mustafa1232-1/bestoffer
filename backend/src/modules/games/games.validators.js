@@ -285,5 +285,5 @@ export function knowledgeTournamentBody(body = {}) {
       startsAt === undefined || endsAt === undefined ||
       (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt))) return null;
   return { title, teamSize, bestOf, maxTeams, prizeTitle, prizeDescription,
-    prizeIsMock: body.prizeIsMock !== false, startsAt, endsAt };
+    prizeIsMock: body.prizeIsMock !== false, startsAt, endsAt, inviteOnly: body.inviteOnly === true };
 }

@@ -15,6 +15,8 @@ import '../models/car_listing_model.dart';
 import 'widgets/customer_car_listing_card.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class CustomerCarListingEditorScreen extends ConsumerStatefulWidget {
   final CarListingModel? existing;
@@ -320,6 +322,7 @@ class _CustomerCarListingEditorScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (carsHidden) return const StorePolicyUnavailableScreen();
     final l10n = context.l10n;
 
     Widget buildTextField({

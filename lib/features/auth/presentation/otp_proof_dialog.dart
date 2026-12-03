@@ -6,8 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/auth_api.dart';
 import '../state/auth_controller.dart';
+import 'otp_delivery_channel.dart';
 
-/// Requests and verifies a WhatsApp OTP and returns the single-use proof.
+/// Lets the user choose WhatsApp or SMS, then verifies the single-use OTP.
 Future<String?> showOtpProofDialog({
   required BuildContext context,
   required WidgetRef ref,
@@ -50,12 +51,7 @@ class _OtpProofDialogState extends State<_OtpProofDialog> {
   bool _busy = false;
   int _seconds = 0;
   Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _send());
-  }
+  OtpDeliveryChannel _channel = OtpDeliveryChannel.whatsapp;
 
   @override
   void dispose() {
@@ -88,6 +84,7 @@ class _OtpProofDialogState extends State<_OtpProofDialog> {
       final data = await widget.api.requestOtp(
         phone: widget.phone,
         purpose: widget.purpose,
+        channel: _channel.apiValue,
       );
       if (!mounted) return;
       _requestId = '${data['requestId'] ?? data['request_id'] ?? ''}';
@@ -107,9 +104,12 @@ class _OtpProofDialogState extends State<_OtpProofDialog> {
   }
 
   Future<void> _verify() async {
+    if (_busy) return;
     final code = _code.text.trim();
-    if (_requestId == null || !RegExp(r'^\d{4,8}$').hasMatch(code)) {
-      setState(() => _error = 'أدخل رمز التحقق المرسل عبر واتساب.');
+    if (_requestId == null || !RegExp(r'^\d{6}$').hasMatch(code)) {
+      setState(
+        () => _error = 'أدخل رمز التحقق المرسل ${_channel.destinationLabel}.',
+      );
       return;
     }
     setState(() {
@@ -142,11 +142,15 @@ class _OtpProofDialogState extends State<_OtpProofDialog> {
     if (code.contains('EXPIRED')) {
       return 'انتهت صلاحية الرمز. أرسل رمزاً جديداً.';
     }
-    if (code.contains('INVALID')) return 'رمز التحقق غير صحيح.';
+    if (code.contains('OTP_CODE_INCORRECT') ||
+        code.contains('OTP_CODE_INVALID') ||
+        code.contains('INVALID')) {
+      return 'رمز التحقق غير صحيح.';
+    }
     if (e.response?.statusCode == 429) {
       return 'محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.';
     }
-    return 'تعذر إكمال التحقق عبر واتساب.';
+    return 'تعذر إكمال التحقق ${_channel.destinationLabel}.';
   }
 
   @override
@@ -156,29 +160,38 @@ class _OtpProofDialogState extends State<_OtpProofDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('أرسلنا رمزاً عبر واتساب إلى ${widget.phone}'),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _code,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          maxLength: 8,
-          decoration: const InputDecoration(labelText: 'رمز OTP'),
-          onSubmitted: (_) => _verify(),
-        ),
+        if (_requestId == null)
+          OtpDeliveryChannelSelector(
+            value: _channel,
+            enabled: !_busy,
+            onChanged: (value) => setState(() => _channel = value),
+          )
+        else ...[
+          Text('أرسلنا رمزاً ${_channel.destinationLabel} إلى ${widget.phone}'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _code,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            maxLength: 6,
+            decoration: const InputDecoration(labelText: 'رمز OTP'),
+            onSubmitted: (_) => _verify(),
+          ),
+        ],
         if (_error != null)
           Text(
             _error!,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
-        TextButton(
-          onPressed: (_busy || _seconds > 0) ? null : _send,
-          child: Text(
-            _seconds > 0
-                ? 'إعادة الإرسال بعد $_seconds ثانية'
-                : 'إعادة إرسال الرمز',
+        if (_requestId != null)
+          TextButton(
+            onPressed: (_busy || _seconds > 0) ? null : _send,
+            child: Text(
+              _seconds > 0
+                  ? 'إعادة الإرسال بعد $_seconds ثانية'
+                  : 'إعادة إرسال الرمز',
+            ),
           ),
-        ),
       ],
     ),
     actions: [
@@ -187,13 +200,13 @@ class _OtpProofDialogState extends State<_OtpProofDialog> {
         child: const Text('إلغاء'),
       ),
       FilledButton(
-        onPressed: _busy ? null : _verify,
+        onPressed: _busy ? null : (_requestId == null ? _send : _verify),
         child: _busy
             ? const SizedBox.square(
                 dimension: 18,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : const Text('تأكيد'),
+            : Text(_requestId == null ? 'إرسال الرمز' : 'تأكيد'),
       ),
     ],
   );

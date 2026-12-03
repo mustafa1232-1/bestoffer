@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Chathab sounds</title>
+<!--
+  Turns the Kenney «Casino Audio» recordings (CC0, kenney.nl) into the table's
+  effects: mono 22.05 kHz 16-bit WAV (plays on iOS, Android and the web),
+  silence trimmed, quiet. Served with its .ogg files next to it; each result is
+  POSTed to /save?n=<name>.wav and lands in assets/audio/chathab.
+-->
+<pre id="log">working…</pre>
+<script>
+// effect -> [Kenney file, peak (0..1), longest (s)]. Quiet on purpose: under voice chat.
+const MAP = {
+  deal: ['card-shuffle.ogg', 0.55, 1.6],
+  play: ['card-place-1.ogg', 0.6],
+  play2: ['card-place-2.ogg', 0.6],
+  play3: ['card-place-3.ogg', 0.6],
+  play4: ['card-place-4.ogg', 0.6],
+  call: ['card-slide-3.ogg', 0.6],
+  reveal: ['card-fan-1.ogg', 0.55],
+  sip: ['chip-lay-1.ogg', 0.4],
+  out: ['card-shove-2.ogg', 0.5],
+  win: ['chips-stack-3.ogg', 0.55],
+  turn: ['chip-lay-2.ogg', 0.3],
+  react: ['chip-lay-3.ogg', 0.25],
+};
+const RATE = 22050;
+const log = (t) => (document.getElementById('log').textContent += '\n' + t);
+
+function wav(samples) {
+  const b = new ArrayBuffer(44 + samples.length * 2), v = new DataView(b);
+  const s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  s(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); s(8, 'WAVE'); s(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  s(36, 'data'); v.setUint32(40, samples.length * 2, true);
+  samples.forEach((x, i) => v.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, x)) * 32767), true));
+  return b;
+}
+
+async function convert(name, [file, peak, longest = 9]) {
+  const raw = await (await fetch(file)).arrayBuffer();
+  const decoded = await new AudioContext().decodeAudioData(raw);
+  // Mono at 22.05 kHz.
+  const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * RATE), RATE);
+  const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
+  let x = (await off.startRendering()).getChannelData(0);
+  // Trim silence at both ends, keep 15 ms of air before the sound.
+  const gate = 0.01; let a = 0, z = x.length - 1;
+  while (a < x.length && Math.abs(x[a]) < gate) a++;
+  while (z > a && Math.abs(x[z]) < gate) z--;
+  x = x.slice(Math.max(0, a - Math.round(0.015 * RATE)), Math.min(x.length, z + Math.round(0.08 * RATE)));
+  if (x.length > longest * RATE) x = x.slice(0, Math.round(longest * RATE));
+  // Long ones end on a gentle fade.
+  const tail = Math.round(Math.min(0.35, longest / 4) * RATE);
+  const top = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0) || 1;
+  const g = peak / top, fade = Math.round(0.006 * RATE);
+  const out = Array.from(x, (v, i) => v * g * Math.min(1, i / fade, (x.length - 1 - i) / (x.length > longest * RATE - 2 ? tail : fade)));
+  const body = wav(out);
+  await fetch('/save?n=' + name + '.wav', { method: 'POST', body });
+  log(`${name}.wav  ${(out.length / RATE).toFixed(2)} s  ${(body.byteLength / 1024).toFixed(1)} KB  <- ${file}`);
+}
+
+(async () => {
+  for (const [name, spec] of Object.entries(MAP)) await convert(name, spec);
+  log('done');
+  window.done = true;
+})().catch((e) => { log('FAILED ' + e); window.done = 'failed'; });
+</script>

@@ -875,7 +875,7 @@ bool _isUrgentRealtimePayload(NotificationTapPayload payload) {
         _asString(message.data['targetEntity']) ??
         _asString(message.data['target_entity']),
     entityId: int.tryParse(
-      '${message.data['entityId'] ?? message.data['entity_id'] ?? message.data['ticketId'] ?? message.data['ticket_id'] ?? ''}',
+      '${message.data['entityId'] ?? message.data['entity_id'] ?? message.data['ticketId'] ?? message.data['ticket_id'] ?? message.data['roomId'] ?? ''}',
     ),
     scopeType: _asString(message.data['scopeType']),
     scopeCode: _asString(message.data['scopeCode']),
@@ -928,15 +928,17 @@ NotificationTapPayload _parseTapPayloadFromMap(Map<String, dynamic> data) {
     action: _asString(data['action']) ?? _asString(data['target_action']),
     targetEntity:
         _asString(data['targetEntity']) ?? _asString(data['target_entity']),
-    entityId: _intFrom(
-      data,
-      'entityId',
-      'entity_id',
-      'ticketId',
-      'ticket_id',
-      'listingId',
-      'listing_id',
-    ),
+    entityId:
+        _intFrom(
+          data,
+          'entityId',
+          'entity_id',
+          'ticketId',
+          'ticket_id',
+          'listingId',
+          'listing_id',
+        ) ??
+        _intFrom(data, 'roomId', 'room_id'),
     scopeType: _asString(data['scopeType']) ?? _asString(data['scope_type']),
     scopeCode: _asString(data['scopeCode']) ?? _asString(data['scope_code']),
     remoteDisplayName:

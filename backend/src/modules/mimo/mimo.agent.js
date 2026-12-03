@@ -3,6 +3,7 @@ import { buildMimoSystemPrompt } from "./mimo.persona.js";
 import { MIMO_TOOL_SCHEMAS, toolStatusLine } from "./mimo.tools.js";
 import { classifyMimoIntent, initialMimoToolChoice, mimoIntentPromptHint } from "./mimo.intent.js";
 import { groundMimoVisibleAnswer } from "./mimo.grounding.js";
+import { analyzeMimoConversation, mimoConversationPromptHint } from "./mimo.context.js";
 
 const MAX_HISTORY = 40;
 /** Keep this many latest messages verbatim; older ones become the summary. */
@@ -55,7 +56,7 @@ export async function summarizeConversation(llm, previousSummary, messages, sign
       {
         role: "system",
         content:
-          "Update the running summary of a chat between a user and Mimo (an Iraqi assistant). Keep: facts about the user (name, plans, dates, people, preferences), open questions/promises, decisions, items/stores discussed with their #ids, and the topics covered. Drop chit-chat. Max 160 words, same language as the chat. Output only the summary.",
+          "Update the running summary of a chat between a user and Mimo (an Iraqi assistant). Keep: explicit facts about the user, plans/dates/people/preferences, corrections, unresolved questions, promises, decisions, the current topic, and items/stores discussed with their #ids. Preserve who/what pronouns refer to only when the transcript makes it certain. Never convert a one-time request into a lasting preference, never record secrets/OTP/PIN/payment data, and mark ambiguity instead of guessing. Drop chit-chat. Max 180 words, same language as the chat. Output only the summary.",
       },
       {
         role: "user",
@@ -206,7 +207,24 @@ export async function runMimoTurn({
     .join("، ");
   const replyLang = detectLanguage(turns.filter((m) => m.role === "user").at(-1)?.content, lang);
   const latestQuestion = turns.filter((m) => m.role === "user").at(-1)?.content || "";
-  const routing = classifyMimoIntent(latestQuestion);
+  const conversation = analyzeMimoConversation(turns, { summary: runningSummary });
+  const routing = classifyMimoIntent(conversation.routingQuestion || latestQuestion);
+  const canSeeImages = attachments.length > 0 && Boolean(llm.visionEnabled);
+  if (canSeeImages) {
+    const latestUserIndex = turns.findLastIndex((message) => message.role === "user");
+    if (latestUserIndex >= 0) {
+      turns[latestUserIndex] = {
+        ...turns[latestUserIndex],
+        content: [
+          { type: "text", text: turns[latestUserIndex].content },
+          ...attachments.map((attachment) => ({
+            type: "image_url",
+            image_url: { url: attachment.fileUrl, detail: "low" },
+          })),
+        ],
+      };
+    }
+  }
   const messages = [
     {
       role: "system",
@@ -234,13 +252,16 @@ export async function runMimoTurn({
       role: "system",
       content: [
         mimoIntentPromptHint(latestQuestion),
+        mimoConversationPromptHint(conversation),
         replyLang === "en"
           ? "Reminder: the user wrote in English — write text, card notes and replies in English."
           : routing.variant === "fusha"
             ? "تذكير: أجب بالعربية الفصحى البسيطة لأن المستخدم كتب بالفصحى."
             : "تذكير: جاوب بنفس نبرة المستخدم العراقية أو العربية المختلطة بصورة طبيعية، والـreplies بصوته.",
-        attachments.length
-          ? `The user attached ${attachments.length} photo(s) to this message. You CANNOT see images. Acknowledge it naturally; if it's about a problem, tell them you'll send the photo to support with the report (escalate_to_admin attaches it); otherwise ask them to describe what's in it.`
+        canSeeImages
+          ? `The user attached ${attachments.length} photo(s), and they are available to inspect. Analyze only what is visibly supported. Never repeat, transcribe, or expose an OTP, PIN, password, card number, full phone number, email, token, QR payload, or other secret visible in an image. If sensitive data is present, warn the user to remove or hide it. Do not identify a real person or infer sensitive traits. If the image is unclear, ask for a clearer photo instead of guessing.`
+          : attachments.length
+            ? `The user attached ${attachments.length} photo(s), but no currently available provider can inspect images. Acknowledge it naturally; if it's about a problem, offer to send the photo to support with the report (escalate_to_admin attaches it); otherwise ask them to describe what's in it.`
           : null,
         safety
           ? `SAFETY — user allergy/diet: ${safety}. You cannot see ingredients: never say a dish is free of it ("ما بيها"، "بدون"، "آمنة"). Don't show cards for dishes that commonly contain it — nuts/peanuts: بقلاوة، كنافة، معمول، حلاوة، بسبوسة، فستق، كيك بالمكسرات؛ gluten: خبز، صمون، معجنات، بيتزا، كيك؛ dairy: جبن، قيمر، لبن، كريمة؛ eggs: بيض، كيك، مايونيز؛ seafood: سمك، مسكوف، روبيان؛ sesame: طحينة، سمسم، حمص. Tell them to confirm with the store and write the allergy in the order note.`
@@ -268,6 +289,7 @@ export async function runMimoTurn({
       const streamers = new Map();
       const res = await llm.chat({
         messages,
+        requiresVision: canSeeImages,
         tools: isLast
           ? MIMO_TOOL_SCHEMAS.filter((t) => toolbox.isDisplay(t.function.name))
           : MIMO_TOOL_SCHEMAS,

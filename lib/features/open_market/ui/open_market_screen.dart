@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/auth/auth_guard.dart';
 import '../../../core/media/cached_app_image.dart';
+import '../../../core/moderation/user_moderation_actions.dart';
 import '../../../core/network/api_error_mapper.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../data/open_market_api.dart';
 import '../data/open_market_catalog.dart';
 import '../data/open_market_value_parser.dart';
@@ -106,15 +109,39 @@ class _OpenMarketScreenState extends ConsumerState<OpenMarketScreen> {
   }
 
   Future<void> _openEditor() async {
+    final signedIn = await requireAuthBeforeAction(
+      context,
+      featureArabic: 'سجّل الدخول لنشر إعلان في السوق المفتوح.',
+      featureEnglish: 'Sign in to publish a listing in the open market.',
+    );
+    if (!signedIn || !mounted) return;
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const OpenMarketEditorScreen()),
     );
     if (changed == true) await _load(reset: true);
   }
 
+  Future<void> _openMyListings() async {
+    final signedIn = await requireAuthBeforeAction(
+      context,
+      featureArabic: 'سجّل الدخول لعرض إعلاناتك.',
+      featureEnglish: 'Sign in to view your listings.',
+    );
+    if (!signedIn || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const OpenMarketMyListingsScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final blocked = ref.watch(blockedUsersProvider);
+    final visible = blocked.isEmpty
+        ? _items
+        : _items
+              .where((e) => !blocked.contains(openMarketInt(e['sellerUserId'])))
+              .toList();
     return Scaffold(
       appBar: AppBar(
         title: const Column(
@@ -135,11 +162,7 @@ class _OpenMarketScreenState extends ConsumerState<OpenMarketScreen> {
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: FilledButton.tonalIcon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const OpenMarketMyListingsScreen(),
-                ),
-              ),
+              onPressed: _openMyListings,
               icon: const Icon(Icons.format_list_bulleted_rounded, size: 20),
               label: const Text('إعلاناتي'),
               style: FilledButton.styleFrom(
@@ -347,7 +370,7 @@ class _OpenMarketScreenState extends ConsumerState<OpenMarketScreen> {
                     onTap: () => _load(reset: true),
                   ),
                 )
-              else if (_items.isEmpty)
+              else if (visible.isEmpty)
                 SliverFillRemaining(
                   child: _MarketEmpty(
                     icon: Icons.storefront_outlined,
@@ -367,17 +390,18 @@ class _OpenMarketScreenState extends ConsumerState<OpenMarketScreen> {
                           crossAxisSpacing: 10,
                           mainAxisSpacing: 10,
                         ),
-                    itemCount: _items.length + (_loadingMore ? 2 : 0),
-                    itemBuilder: (_, index) => index >= _items.length
+                    itemCount: visible.length + (_loadingMore ? 2 : 0),
+                    itemBuilder: (_, index) => index >= visible.length
                         ? const Center(child: CircularProgressIndicator())
                         : _ListingCard(
-                            item: _items[index],
+                            item: visible[index],
                             onTap: () async {
                               await Navigator.of(context).push(
                                 MaterialPageRoute(
                                   builder: (_) => OpenMarketListingScreen(
                                     listingId:
-                                        openMarketInt(_items[index]['id']) ?? 0,
+                                        openMarketInt(visible[index]['id']) ??
+                                        0,
                                   ),
                                 ),
                               );
@@ -452,7 +476,7 @@ class _ListingCard extends StatelessWidget {
                         : 'مستعمل',
                   ),
                 ),
-                if (item['isPromoted'] == true)
+                if (item['isPromoted'] == true && !openMarketPromotionHidden)
                   const PositionedDirectional(
                     top: 8,
                     end: 8,

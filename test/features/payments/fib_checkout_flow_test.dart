@@ -296,11 +296,15 @@ ProductModel _testProduct() {
 
 /// Fake FIB backend: start → awaiting, then whatever [next] says on polls.
 class _FakePaymentsApi extends PaymentsApi {
-  _FakePaymentsApi({this.fibAvailable = true, this.cardAvailable = true})
-    : super(Dio());
+  _FakePaymentsApi({
+    this.fibAvailable = true,
+    this.cardAvailable = true,
+    this.zaincashAvailable = true,
+  }) : super(Dio());
 
   final bool fibAvailable;
   final bool cardAvailable;
+  final bool zaincashAvailable;
   final List<CheckoutPaymentMethod> methodsUsed = [];
   final List<Map<String, dynamic>> started = [];
   final List<String> idempotencyKeys = [];
@@ -327,12 +331,20 @@ class _FakePaymentsApi extends PaymentsApi {
       'readableCode': null,
       'redirectUrl': 'https://uatswitch.fib.iq/pay/x',
     },
+    if (methodsUsed.isNotEmpty &&
+        methodsUsed.last == CheckoutPaymentMethod.zaincash) ...{
+      'method': 'zaincash',
+      'qrCode': null,
+      'readableCode': null,
+      'redirectUrl': 'https://pg-uat.zaincash.iq/transaction/pay?id=x',
+    },
   });
 
   @override
   Future<PaymentMethodsInfo> methods() async => PaymentMethodsInfo(
     fibAvailable: fibAvailable,
     cardAvailable: cardAvailable,
+    zaincashAvailable: zaincashAvailable,
   );
 
   @override
@@ -637,6 +649,53 @@ void main() {
     },
   );
 
+  testWidgets(
+    'zaincash: chosen before review → ZainCash page screen → paid → order placed',
+    (tester) async {
+      final orders = _FakeOrdersApi(previewServiceFee: 500);
+      final payments = _FakePaymentsApi();
+      final container = await _pumpCart(
+        tester,
+        orders: orders,
+        payments: payments,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('pay-zaincash')));
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.done_all_rounded));
+      await _pumpFor(tester, const Duration(milliseconds: 800));
+      expect(find.textContaining('زين كاش'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('review-confirm')));
+      await _pumpFor(tester, const Duration(seconds: 1));
+
+      expect(payments.methodsUsed, [CheckoutPaymentMethod.zaincash]);
+      expect(payments.started.single.containsKey('totalAmount'), isFalse);
+      expect(orders.createCalls, 0);
+      expect(find.text('الدفع عبر زين كاش'), findsOneWidget);
+      expect(find.text('افتح صفحة زين كاش'), findsOneWidget);
+      expect(find.byKey(const ValueKey('fib-qr')), findsNothing);
+
+      payments.nextStatus = 'order_created';
+      await _pumpFor(tester, const Duration(milliseconds: 3200));
+      expect(find.byKey(const ValueKey('fib-success')), findsOneWidget);
+      await _pumpFor(tester, const Duration(seconds: 1));
+      expect(container.read(cartControllerProvider).items, isEmpty);
+    },
+  );
+
+  testWidgets('zaincash unavailable on the server → option disabled', (
+    tester,
+  ) async {
+    final orders = _FakeOrdersApi(previewServiceFee: 500);
+    final payments = _FakePaymentsApi(zaincashAvailable: false);
+    await _pumpCart(tester, orders: orders, payments: payments);
+    await tester.tap(find.byKey(const ValueKey('pay-zaincash')));
+    await tester.pump();
+    await _openReviewAndConfirm(tester);
+    expect(payments.methodsUsed, isEmpty);
+    expect(orders.createCalls, 1, reason: 'stayed on cash');
+  });
+
   testWidgets('card unavailable on the server → option disabled', (
     tester,
   ) async {
@@ -663,6 +722,8 @@ void main() {
     expect(paymentMethodLabel('fib'), 'مدفوع إلكترونياً (FIB)');
     expect(paymentMethodLabel('cash_on_delivery'), 'نقداً عند الاستلام');
     expect(isPrepaidPaymentMethod('fib'), isTrue);
+    expect(isPrepaidPaymentMethod('zaincash'), isTrue);
+    expect(paymentMethodLabel('zaincash'), 'مدفوع إلكترونياً (زين كاش)');
     expect(isPrepaidPaymentMethod('cash_on_delivery'), isFalse);
     expect(isPrepaidPaymentMethod(null, prepaidFlag: true), isTrue);
     expect(

@@ -6,7 +6,7 @@ import { newGatewayOrderId } from "./fib-card.client.js";
 import { FibError } from "./fib.client.js";
 
 /**
- * Electronic checkout (FIB) — the money-safety rules:
+ * Electronic checkout (FIB, FIB card, ZainCash) — the money-safety rules:
  *
  *  1. The amount is ALWAYS computed by the server (order preview), never sent
  *     by the app. Only whole IQD amounts can be paid electronically.
@@ -23,15 +23,15 @@ import { FibError } from "./fib.client.js";
  *     an ops alert. Money is never silently lost or double-charged.
  */
 
-export const PAYMENT_METHODS = ["cash_on_delivery", "fib", "card"];
+export const PAYMENT_METHODS = ["cash_on_delivery", "fib", "card", "zaincash"];
 const REFUND_WINDOW_MS = 23.5 * 60 * 60 * 1000; // FIB allows refunds within 24h of payment
 const FIB_UNCERTAIN_AFTER_MS = 40 * 60 * 1000;
 /** The card gateway has no expiry of its own: we close an unpaid card payment after this. */
 const CARD_WINDOW_MS = 30 * 60 * 1000;
 /** …and keep watching a closed card payment this long in case it completes late. */
 const CARD_LATE_WATCH_MS = 3 * 60 * 60 * 1000;
-const PROVIDER_BY_METHOD = { fib: "fib", card: "fib_card" };
-const METHOD_BY_PROVIDER = { fib: "fib", fib_card: "card" };
+const PROVIDER_BY_METHOD = { fib: "fib", card: "fib_card", zaincash: "zaincash" };
+const METHOD_BY_PROVIDER = { fib: "fib", fib_card: "card", zaincash: "zaincash" };
 const CANCELLED_STATUSES = new Set([
   "cancelled",
   "cancelled_by_customer",
@@ -124,20 +124,35 @@ export function checkoutView(row, { children = null } = {}) {
  *   log?: { warn: Function, error: Function },
  * }} deps
  */
-export function createPaymentsService({ repo, fib, card = null, orders, notify = async () => {}, now = () => Date.now(), log = console }) {
+export function createPaymentsService({
+  repo,
+  fib,
+  card = null,
+  zaincash = null,
+  orders,
+  notify = async () => {},
+  now = () => Date.now(),
+  log = console,
+}) {
   const notifySafe = (n) => Promise.resolve().then(() => notify(n)).catch((e) => log.warn?.("[payments] notify failed:", e?.message || e));
 
-  // ---- one face over both providers ----------------------------------------
+  // ---- one face over all providers -----------------------------------------
   const isCard = (row) => row?.provider === "fib_card";
-  const clientFor = (provider) => (provider === "fib_card" ? card : fib);
+  const isZaincash = (row) => row?.provider === "zaincash";
+  const clientFor = (provider) => (provider === "fib_card" ? card : provider === "zaincash" ? zaincash : fib);
   const providerStatus = (row) =>
     isCard(row)
       ? card.getStatus({ orderId: row.provider_order_ref, paymentId: row.provider_payment_id })
-      : fib.getStatus(row.provider_payment_id);
-  // The card gateway can't cancel a hosted payment: closing it locally is enough
-  // (a late success is caught by the sweeper and sent to manual refund).
-  const providerCancel = (row) => (isCard(row) || !row?.provider_payment_id ? Promise.resolve() : fib.cancel(row.provider_payment_id));
-  const methodLabel = (row) => (isCard(row) ? "بالبطاقة" : "عبر FIB");
+      : clientFor(row.provider).getStatus(row.provider_payment_id);
+  // The card gateway and ZainCash can't cancel a hosted payment: closing it
+  // locally is enough (a late success is caught by the sweeper and refunded).
+  const providerCancel = (row) =>
+    isCard(row) || isZaincash(row) || !row?.provider_payment_id ? Promise.resolve() : fib.cancel(row.provider_payment_id);
+  const providerRefund = (row) => clientFor(row.provider).refund(row.provider_payment_id, row.refund_reason || undefined);
+  const methodLabel = (row) => (isCard(row) ? "بالبطاقة" : isZaincash(row) ? "عبر زين كاش" : "عبر FIB");
+  const methodLabelEn = (row) => (isCard(row) ? " by card" : isZaincash(row) ? " via ZainCash" : " via FIB");
+  const refundTarget = (row) => (isZaincash(row) ? "لمحفظتك بزين كاش" : "لحسابك بـ FIB");
+  const refundTargetEn = (row) => (isZaincash(row) ? "your ZainCash wallet" : "your FIB account");
 
   function availableMethods() {
     return {
@@ -145,6 +160,7 @@ export function createPaymentsService({ repo, fib, card = null, orders, notify =
         { key: "cash_on_delivery", available: true },
         { key: "fib", available: fib?.enabled === true, environment: fib?.environment || null },
         { key: "card", available: card?.enabled === true, environment: card?.environment || null },
+        { key: "zaincash", available: zaincash?.enabled === true, environment: zaincash?.environment || null },
       ],
     };
   }
@@ -218,6 +234,24 @@ export function createPaymentsService({ repo, fib, card = null, orders, notify =
           redirectUrl: providerCreated.redirectUrl,
           providerStatus: "UNPAID",
           validUntil: new Date(now() + CARD_WINDOW_MS),
+        });
+      } else if (provider === "zaincash") {
+        // Our reference at ZainCash: its externalReferenceId (UUID, unique per attempt).
+        providerOrderRef = crypto.randomUUID();
+        const returnUrl = `${base}/api/payments/zaincash/return/${row.public_id}`;
+        providerCreated = await zaincash.initiate({
+          orderId: row.public_id,
+          amountIqd,
+          externalReferenceId: providerOrderRef,
+          successUrl: `${returnUrl}?result=success`,
+          failureUrl: `${returnUrl}?result=failure`,
+        });
+        ready = await repo.updateFields(row.id, {
+          providerPaymentId: providerCreated.paymentId,
+          providerOrderRef,
+          redirectUrl: providerCreated.redirectUrl,
+          providerStatus: "UNPAID",
+          validUntil: providerCreated.validUntil || new Date(now() + 15 * 60 * 1000),
         });
       } else {
         providerCreated = await fib.createPayment({
@@ -394,13 +428,13 @@ export function createPaymentsService({ repo, fib, card = null, orders, notify =
       await repo.updateOrderGroupPaymentStatus(pending.order_group_id, "refund_pending").catch(() => {});
     }
     try {
-      await fib.refund(pending.provider_payment_id);
+      await providerRefund(pending);
     } catch (error) {
       if (error instanceof FibError && !error.retryable && error.httpStatus && error.httpStatus < 500) {
         const review = await needsReview(
           pending,
           "REFUND_REJECTED",
-          `FIB رفض الاسترجاع (${reason})`,
+          `${isZaincash(pending) ? "زين كاش" : "FIB"} رفض الاسترجاع (${reason})`,
           { providerCode: error.providerCode },
           ["refund_pending"]
         );
@@ -468,7 +502,7 @@ export function createPaymentsService({ repo, fib, card = null, orders, notify =
       type: "order_payment_confirmed",
       title: "✅ تم الدفع وطلبك صار عند المتجر",
       body: `استلمنا ${Number(claimed.amount_iqd).toLocaleString("en-US")} د.ع ${methodLabel(claimed)} وطلبك قيد التنفيذ.`,
-      textEn: { title: "✅ Payment received — your order is placed", body: `We received ${claimed.amount_iqd} IQD${isCard(claimed) ? " by card" : " via FIB"}. Your order is on its way to the store.` },
+      textEn: { title: "✅ Payment received — your order is placed", body: `We received ${claimed.amount_iqd} IQD${methodLabelEn(claimed)}. Your order is on its way to the store.` },
       orderId: firstOrderId,
       payload: { orderGroupId: groupId, paymentId: claimed.public_id, target: "order_details" },
     });
@@ -572,10 +606,19 @@ export function createPaymentsService({ repo, fib, card = null, orders, notify =
           throw error;
         }
         if (st.status === "PAID") {
-          if (st.currency && st.currency !== "IQD") {
+          if (isZaincash(row) && String(st.paymentId || "") !== String(row.provider_payment_id || "")) {
+            return needsReview(row, "TRANSACTION_ID_MISMATCH", "معرّف عملية زين كاش لا يطابق الدفعة", { received: st.paymentId || null });
+          }
+          if (isZaincash(row) && String(st.externalReferenceId || "") !== String(row.provider_order_ref || "")) {
+            return needsReview(row, "EXTERNAL_REFERENCE_MISMATCH", "مرجع زين كاش لا يطابق الدفعة", { received: st.externalReferenceId || null });
+          }
+          if (isZaincash(row) && String(st.orderId || "") !== String(row.public_id || "")) {
+            return needsReview(row, "PROVIDER_ORDER_ID_MISMATCH", "رقم الطلب عند زين كاش لا يطابق الدفعة", { received: st.orderId || null });
+          }
+          if (!st.currency || st.currency !== "IQD") {
             return needsReview(row, "CURRENCY_MISMATCH", `عملة الدفع ${st.currency} مو IQD`, { currency: st.currency });
           }
-          if (st.amountIqd !== null && Number(st.amountIqd) !== Number(row.amount_iqd)) {
+          if (!Number.isFinite(Number(st.amountIqd)) || Number(st.amountIqd) !== Number(row.amount_iqd)) {
             return needsReview(row, "AMOUNT_MISMATCH", `المبلغ المدفوع (${st.amountIqd}) يختلف عن المطلوب (${row.amount_iqd})`, { paid: st.amountIqd });
           }
           if (row.status === "cancelled") {
@@ -606,7 +649,7 @@ export function createPaymentsService({ repo, fib, card = null, orders, notify =
           return needsReview(row, "UNEXPECTED_REFUND", "FIB يقول الدفعة مسترجعة قبل ما نسوي طلب", { providerStatus: st.status });
         }
         if (st.status === "NOT_FOUND") {
-          return needsReview(row, "PAYMENT_NOT_FOUND", "الدفعة مو موجودة عند FIB");
+          return needsReview(row, "PAYMENT_NOT_FOUND", "الدفعة مو موجودة عند مزود الدفع");
         }
         if (isCard(row) && row.status === "awaiting_payment") {
           // The card gateway never expires a payment itself (a failed attempt
@@ -699,8 +742,8 @@ export function createPaymentsService({ repo, fib, card = null, orders, notify =
               userId: row.customer_user_id,
               type: "order_payment_refunded",
               title: "↩️ رجّعنالك فلوسك",
-              body: `رجعنا ${Number(row.amount_iqd).toLocaleString("en-US")} د.ع لحسابك بـ FIB لأن الطلب ما اكتمل.`,
-              textEn: { title: "↩️ Your money was refunded", body: `${row.amount_iqd} IQD was returned to your FIB account because the order didn't go through.` },
+              body: `رجعنا ${Number(row.amount_iqd).toLocaleString("en-US")} د.ع ${refundTarget(row)} لأن الطلب ما اكتمل.`,
+              textEn: { title: "↩️ Your money was refunded", body: `${row.amount_iqd} IQD was returned to ${refundTargetEn(row)} because the order didn't go through.` },
               payload: { paymentId: row.public_id, reason: row.refund_reason, target: "orders" },
             });
           }
@@ -722,7 +765,7 @@ export function createPaymentsService({ repo, fib, card = null, orders, notify =
             }
             return review;
           }
-          await fib.refund(row.provider_payment_id).catch(() => {});
+          await providerRefund(row).catch(() => {});
         }
         return repo.getById(row.id);
       }
@@ -733,6 +776,17 @@ export function createPaymentsService({ repo, fib, card = null, orders, notify =
       default:
         return row; // declined / refunded / needs_review: final
     }
+  }
+
+  /**
+   * ZainCash redirect / webhook: only a hint to re-check (by our public id or
+   * by ZainCash's transaction id). The inquiry API decides what happened.
+   */
+  async function handleZaincashHint({ publicId = null, transactionId = null } = {}) {
+    const row = publicId ? await repo.getByPublicId(publicId) : transactionId ? await repo.getByProviderPaymentId(transactionId) : null;
+    if (!row || !isZaincash(row)) return null;
+    if (transactionId && String(row.provider_payment_id || "") !== String(transactionId)) return null;
+    return syncCheckout(row.id);
   }
 
   /** Background pass over everything that still needs attention. */
@@ -756,6 +810,7 @@ export function createPaymentsService({ repo, fib, card = null, orders, notify =
     getCheckout,
     cancelCheckout,
     handleCallback,
+    handleZaincashHint,
     syncCheckout,
     sweep,
   };

@@ -6,6 +6,8 @@ import '../../../core/network/api_error_mapper.dart';
 import '../models/social_models.dart';
 import '../state/social_controller.dart';
 import 'social_story_quick_viewer.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class SocialStoryViewerScreen extends ConsumerStatefulWidget {
   const SocialStoryViewerScreen({super.key, required this.storyId});
@@ -95,6 +97,7 @@ class _SocialStoryViewerScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     _openIfReady();
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.socialStoryViewerTitle)),

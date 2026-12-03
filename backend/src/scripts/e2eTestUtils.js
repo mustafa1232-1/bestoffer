@@ -127,10 +127,39 @@ async function performRequest(baseUrl, actor, method, path, { body = undefined, 
 }
 
 export async function request(baseUrl, actor, method, path, body) {
-  return performRequest(baseUrl, actor, method, path, {
+  const response = await performRequest(baseUrl, actor, method, path, {
     body: withDefaultRegistrationLocation(path, body),
     isJson: true,
   });
+  if (
+    String(method || "").toUpperCase() === "POST" &&
+    String(path || "").toLowerCase() === "/api/auth/register" &&
+    response.status === 201 &&
+    actor?.platform === "e2e"
+  ) {
+    const userId = readId(response.data?.user);
+    const fullName = String(body?.fullName || "").trim();
+    if (!userId || !fullName) {
+      throw new Error("E2E_CUSTOMER_VERIFICATION_SCOPE_REQUIRED");
+    }
+    const verified = await q(
+      `UPDATE app_user
+       SET phone_verified_at = COALESCE(phone_verified_at, NOW()),
+           phone_verification_version = GREATEST(
+             COALESCE(phone_verification_version, 0),
+             $3::int
+           )
+       WHERE id = $1
+         AND full_name = $2
+         AND role = 'user'
+       RETURNING id`,
+      [userId, fullName, Number(env.otpUserVerificationVersion || 1)],
+    );
+    if (verified.rowCount !== 1) {
+      throw new Error("E2E_CUSTOMER_VERIFICATION_SCOPE_MISMATCH");
+    }
+  }
+  return response;
 }
 
 export async function requestMultipart(baseUrl, actor, method, path, formData) {

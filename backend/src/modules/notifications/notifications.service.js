@@ -49,13 +49,13 @@ export async function sendPhoneVerificationReminder({
     userIds.map((userId) => ({
       userId,
       type: "account.phone_verification.required",
-      title: "أكّد رقم هاتفك",
-      body: "أكّد رقم حسابك مرة واحدة عبر واتساب لحماية حسابك واستخدام الطلبات.",
+      title: "أكّد حسابك الآن",
+      body: "يمكنك الآن تأكيد حسابك من القائمة الجانبية في مسلكي: افتح القائمة واضغط «تأكيد الحساب»، ثم اختر واتساب أو SMS وأدخل رمز OTP. لا تشارك الرمز مع أي شخص.",
       payload: {
         target: "phone_verification",
         targetModule: "customer",
         roleScope: "customer",
-        appSurface: "customer",
+        appSurface: "user",
         reminderKey,
         requiresAction: true,
       },

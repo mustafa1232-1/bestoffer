@@ -35,6 +35,48 @@ class NotificationTypeRegistry {
         expectedPayloadKeys: {'requestId'},
       );
     }
+    if (normalizedTarget == 'domino_event' ||
+        normalizedType == 'domino_event') {
+      return const NotificationRouteSpec(
+        targetModule: 'customer',
+        targetScreen: 'domino_event',
+        fallbackScreen: 'customer_notifications',
+        allowedRoleScopes: {'user', 'customer'},
+        expectedPayloadKeys: {'eventId'},
+      );
+    }
+    if (normalizedType == 'game_tournament' ||
+        normalizedTarget.startsWith('game_tournament')) {
+      return NotificationRouteSpec(
+        targetModule: 'customer',
+        targetScreen: normalizedTarget.startsWith('game_tournament')
+            ? normalizedTarget
+            : 'game_tournament',
+        fallbackScreen: 'customer_notifications',
+        allowedRoleScopes: const {'user', 'customer'},
+        expectedPayloadKeys: const {},
+      );
+    }
+    if (normalizedTarget == 'chathab_event' ||
+        normalizedType == 'chathab_event') {
+      return const NotificationRouteSpec(
+        targetModule: 'customer',
+        targetScreen: 'chathab_event',
+        fallbackScreen: 'customer_notifications',
+        allowedRoleScopes: {'user', 'customer'},
+        expectedPayloadKeys: {'eventId'},
+      );
+    }
+    if (normalizedTarget == 'domino_invite' ||
+        normalizedType == 'domino_invite') {
+      return const NotificationRouteSpec(
+        targetModule: 'customer',
+        targetScreen: 'domino_invite',
+        fallbackScreen: 'customer_notifications',
+        allowedRoleScopes: {'user', 'customer'},
+        expectedPayloadKeys: {'roomId'},
+      );
+    }
     if (normalizedTarget == 'customer_emergency_request') {
       return const NotificationRouteSpec(
         targetModule: 'customer',
@@ -77,6 +119,17 @@ class NotificationTypeRegistry {
         fallbackScreen: 'courier_notifications',
         allowedRoleScopes: {'courier', 'delivery'},
         expectedPayloadKeys: {'orderId'},
+      );
+    }
+
+    if (normalizedTarget == 'admin_live_carts' ||
+        normalizedType.startsWith('admin_live_cart_')) {
+      return const NotificationRouteSpec(
+        targetModule: 'admin',
+        targetScreen: 'admin_live_carts',
+        fallbackScreen: 'admin_live_carts',
+        allowedRoleScopes: {'admin', 'deputy_admin', 'staff'},
+        expectedPayloadKeys: {'liveCartId'},
       );
     }
 

@@ -122,10 +122,11 @@ class AuthApi {
   Future<Map<String, dynamic>> requestOtp({
     required String phone,
     String purpose = 'register',
+    String channel = 'sms',
   }) async {
     final response = await dio.post(
       '/api/auth/otp/request',
-      data: {'phone': phone, 'purpose': purpose},
+      data: {'phone': phone, 'purpose': purpose, 'channel': channel},
       options: _anonymousAuthOptions,
     );
     return Map<String, dynamic>.from(response.data as Map);
@@ -289,7 +290,11 @@ class AuthApi {
       if (rawUser is Map) {
         final user = Map<String, dynamic>.from(rawUser);
         user['phoneVerified'] = status['verified'] == true;
-        user['phoneVerificationRequired'] = status['required'] == true;
+        // `required` means the policy is enabled for customer accounts. It
+        // does not mean a successfully verified user must verify again.
+        user['phoneVerificationRequired'] =
+            status['needsVerification'] == true ||
+            (status['required'] == true && status['verified'] != true);
         user['phoneVerificationVersion'] = status['version'] ?? 0;
         data['user'] = user;
       }

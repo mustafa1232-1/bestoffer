@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_error_mapper.dart';
 import '../data/auth_api.dart';
+import '../domain/auth_input_normalizer.dart';
+import 'otp_delivery_channel.dart';
 
 Future<bool> showOtpPinResetDialog({
   required BuildContext context,
@@ -40,6 +42,7 @@ class _OtpPinResetDialogState extends State<_OtpPinResetDialog> {
   String? _error;
   bool _busy = false;
   int _retrySeconds = 0;
+  OtpDeliveryChannel _channel = OtpDeliveryChannel.whatsapp;
 
   @override
   void initState() {
@@ -72,9 +75,11 @@ class _OtpPinResetDialogState extends State<_OtpPinResetDialog> {
   }
 
   Future<void> _sendOtp() async {
+    if (_busy) return;
     final phone = _phoneCtrl.text.trim();
-    if (!RegExp(r'^(?:\+?964|0)?7\d{9}$').hasMatch(phone.replaceAll(' ', ''))) {
-      setState(() => _error = 'أدخل رقم هاتف عراقي صحيح.');
+    final phoneIssue = validateIraqiPhoneForAuth(phone);
+    if (phoneIssue != null) {
+      setState(() => _error = iraqiPhoneValidationMessageAr(phoneIssue));
       return;
     }
     setState(() {
@@ -85,6 +90,7 @@ class _OtpPinResetDialogState extends State<_OtpPinResetDialog> {
       final result = await widget.api.requestOtp(
         phone: phone,
         purpose: 'pin_reset',
+        channel: _channel.apiValue,
       );
       if (!mounted) return;
       setState(() {
@@ -97,15 +103,19 @@ class _OtpPinResetDialogState extends State<_OtpPinResetDialog> {
         setState(() {
           _error = mapAnyError(
             error,
-            fallback: 'تعذر إرسال الرمز عبر واتساب. حاول مرة أخرى.',
-            customMessages: const {
+            fallback:
+                'تعذر إرسال الرمز ${_channel.destinationLabel}. حاول مرة أخرى.',
+            customMessages: {
               'OTP_PROVIDER_BALANCE_LOW':
                   'خدمة التحقق غير متاحة مؤقتًا. يرجى التواصل مع الدعم.',
               'OTP_WHATSAPP_UNAVAILABLE':
-                  'رقم واتساب الخاص بالخدمة غير متصل حاليًا. حاول لاحقًا.',
+                  'خدمة إرسال الرمز غير متاحة حاليًا. حاول لاحقًا.',
+              'OTP_DELIVERY_UNAVAILABLE':
+                  'خدمة ${_channel.label} غير متاحة حاليًا. حاول لاحقًا.',
               'OTP_RATE_LIMITED':
                   'تم طلب الرمز عدة مرات. انتظر قليلًا ثم أعد المحاولة.',
-              'OTP_PHONE_OR_CHANNEL_INVALID': 'رقم الهاتف غير صالح لواتساب.',
+              'OTP_PHONE_OR_CHANNEL_INVALID':
+                  'رقم الهاتف غير صالح للإرسال ${_channel.destinationLabel}.',
             },
           );
         });
@@ -116,6 +126,11 @@ class _OtpPinResetDialogState extends State<_OtpPinResetDialog> {
   }
 
   Future<void> _verifyOtp() async {
+    if (_busy) return;
+    if (_requestId == null || _requestId!.isEmpty) {
+      setState(() => _error = 'أرسل رمز OTP أولاً.');
+      return;
+    }
     final code = _codeCtrl.text.trim();
     if (!RegExp(r'^\d{6}$').hasMatch(code)) {
       setState(() => _error = 'أدخل رمز OTP المكون من 6 أرقام.');
@@ -201,7 +216,7 @@ class _OtpPinResetDialogState extends State<_OtpPinResetDialog> {
         choosingPin
             ? 'اختر رمزًا جديدًا'
             : awaitingOtp
-            ? 'أدخل رمز واتساب'
+            ? 'أدخل رمز SMS'
             : 'نسيت الرمز الخاص بي',
       ),
       content: SingleChildScrollView(
@@ -210,17 +225,30 @@ class _OtpPinResetDialogState extends State<_OtpPinResetDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (!awaitingOtp && !choosingPin)
-              TextField(
-                controller: _phoneCtrl,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'رقم الهاتف',
-                  hintText: '07XXXXXXXXX',
-                  border: OutlineInputBorder(),
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'رقم الهاتف',
+                      hintText: '07XXXXXXXXX',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  OtpDeliveryChannelSelector(
+                    value: _channel,
+                    enabled: !_busy,
+                    onChanged: (value) => setState(() => _channel = value),
+                  ),
+                ],
               ),
             if (awaitingOtp) ...[
-              Text('أرسلنا رمز التحقق إلى واتساب ${_phoneCtrl.text.trim()}'),
+              Text(
+                'أرسلنا رمز التحقق ${_channel.destinationLabel} إلى ${_phoneCtrl.text.trim()}',
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: _codeCtrl,

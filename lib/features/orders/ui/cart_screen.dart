@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_feature_flags.dart';
 import '../../../core/network/api_error_mapper.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency.dart';
 import '../../../core/utils/product_offer_pricing.dart';
@@ -18,6 +19,7 @@ import '../../support/models/support_context.dart';
 import '../../support/ui/support_request_sheet.dart';
 import '../state/cart_controller.dart';
 import '../state/delivery_address_controller.dart';
+import '../state/live_cart_sync.dart';
 import '../state/orders_controller.dart';
 import 'delivery_addresses_screen.dart';
 import 'widgets/order_item_widgets.dart';
@@ -52,6 +54,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   CheckoutPaymentMethod _paymentMethod = CheckoutPaymentMethod.cash;
   bool _fibAvailable = false;
   bool _cardAvailable = false;
+  bool _zaincashAvailable = false;
 
   /// An unfinished FIB payment from before (app closed mid-payment).
   PaymentCheckout? _pendingPayment;
@@ -68,6 +71,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       noteCtrl.selection = TextSelection.collapsed(offset: draftNote.length);
     }
     noteCtrl.addListener(_persistDraftNote);
+    ref.read(liveCartSyncProvider).cartOpened();
     Future.microtask(() async {
       if (!mounted) return;
       await ref.read(deliveryAddressControllerProvider.notifier).bootstrap();
@@ -90,6 +94,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         setState(() {
           _fibAvailable = info.fibAvailable;
           _cardAvailable = info.cardAvailable;
+          _zaincashAvailable = info.zaincashAvailable;
         });
       }
     } catch (_) {
@@ -97,6 +102,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         setState(() {
           _fibAvailable = false;
           _cardAvailable = false;
+          _zaincashAvailable = false;
         });
       }
     }
@@ -112,7 +118,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         await ref.read(ordersControllerProvider.notifier).loadMyOrders();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('دفعتك بـ FIB تأكدت وطلبك انرسل ✅')),
+          const SnackBar(content: Text('دفعتك تأكدت وطلبك انرسل ✅')),
         );
       } else if (pending.isLive || pending.needsReview) {
         setState(() => _pendingPayment = pending);
@@ -225,7 +231,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         _couponDiscount = 0;
         _couponNeedsPhoneVerification = needsPhoneVerification;
         _couponError = needsPhoneVerification
-            ? 'لتطبيق الكوبون، أكّد رقم هاتف حسابك مرة واحدة عبر واتساب.'
+            ? 'لتطبيق الكوبون، أكّد رقم هاتف حسابك مرة واحدة برسالة SMS.'
             : mapAnyError(
                 e,
                 fallback: 'الكوبون غير صالح',
@@ -603,6 +609,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       CheckoutPaymentMethod.fib =>
                         Icons.account_balance_rounded,
                       CheckoutPaymentMethod.card => Icons.credit_card_rounded,
+                      CheckoutPaymentMethod.zaincash =>
+                        Icons.account_balance_wallet_rounded,
                       CheckoutPaymentMethod.cash => Icons.payments_rounded,
                     }, size: 18),
                     const SizedBox(width: 6),
@@ -611,6 +619,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         'طريقة الدفع: ${switch (_paymentMethod) {
                           CheckoutPaymentMethod.fib => 'دفع إلكتروني عبر FIB (قبل إرسال الطلب)',
                           CheckoutPaymentMethod.card => 'بطاقة بنكية (قبل إرسال الطلب)',
+                          CheckoutPaymentMethod.zaincash => 'دفع إلكتروني عبر زين كاش (قبل إرسال الطلب)',
                           CheckoutPaymentMethod.cash => paymentMethodLabel('cash_on_delivery'),
                         }}',
                         key: const ValueKey('review-payment-method'),
@@ -689,9 +698,11 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       );
       final preview = await ref.read(ordersApiProvider).previewOrder(payload);
       if (!mounted) return;
+      ref.read(liveCartSyncProvider).reachedCheckout();
       final confirmed = await _showFinalReviewSheet(preview);
       if (!mounted || !confirmed) return;
       if (AppFeatureFlags.electronicPayments &&
+          !onlinePaymentsHidden &&
           _paymentMethod != CheckoutPaymentMethod.cash) {
         // Pay first; the server places the order only after FIB confirms.
         await _payWithFib(payload, method: _paymentMethod);
@@ -926,7 +937,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                           ),
                                           const SizedBox(height: 4),
                                           Text(
-                                            'سنرسل رمز OTP إلى رقم هاتف حسابك عبر واتساب. التأكيد مطلوب مرة واحدة فقط.',
+                                            'سنرسل رمز OTP إلى رقم هاتف حسابك برسالة SMS. التأكيد مطلوب مرة واحدة فقط.',
                                             style: TextStyle(
                                               color: Theme.of(context)
                                                   .colorScheme
@@ -945,9 +956,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                   ),
                                   onPressed: _verifyPhoneForCheckout,
                                   icon: const Icon(Icons.chat_rounded),
-                                  label: const Text(
-                                    'تأكيد رقم الهاتف عبر واتساب',
-                                  ),
+                                  label: const Text('تأكيد رقم الهاتف عبر SMS'),
                                 ),
                               ],
                             ),
@@ -1527,13 +1536,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         ),
                       ),
                     ),
-                    if (AppFeatureFlags.electronicPayments) ...[
+                    if (AppFeatureFlags.electronicPayments &&
+                        !onlinePaymentsHidden) ...[
                       const SizedBox(height: 10),
                       PaymentMethodSelector(
                         key: const ValueKey('cart-payment-method'),
                         selected: _paymentMethod,
                         fibAvailable: _fibAvailable,
                         cardAvailable: _cardAvailable,
+                        zaincashAvailable: _zaincashAvailable,
                         onChanged: (method) =>
                             setState(() => _paymentMethod = method),
                       ),

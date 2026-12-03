@@ -25,6 +25,28 @@ export function normalizePhone(value) {
   return normalizeDigits(value).replace(/[^\d]/g, "");
 }
 
+export function normalizeIraqiMobilePhone(value) {
+  let digits = normalizePhone(value);
+  if (digits.startsWith("00964")) digits = digits.slice(5);
+  else if (digits.startsWith("964")) digits = digits.slice(3);
+  // Users commonly paste the local trunk zero after +964. Accept it, even
+  // though the official international form omits it.
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  return /^7\d{9}$/.test(digits) ? `0${digits}` : null;
+}
+
+export function iraqiMobilePhoneError(value) {
+  let digits = normalizePhone(value);
+  if (!digits) return "PHONE_REQUIRED";
+  if (digits.startsWith("00964")) digits = digits.slice(5);
+  else if (digits.startsWith("964")) digits = digits.slice(3);
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  if (digits.length < 10) return "PHONE_NUMBER_INCOMPLETE";
+  if (digits.length > 10) return "PHONE_NUMBER_TOO_LONG";
+  if (!digits.startsWith("7")) return "PHONE_NUMBER_INVALID_PREFIX";
+  return /^7\d{9}$/.test(digits) ? null : "INVALID_PHONE";
+}
+
 /**
  * Normalize a PIN: same as normalizePhone but semantically for PIN codes.
  * @param {string} value

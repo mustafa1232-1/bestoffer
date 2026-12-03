@@ -232,6 +232,42 @@ class AdminApi {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
+  Future<Map<String, dynamic>> liveCarts({
+    String scope = 'active',
+    String? stage,
+    int limit = 50,
+  }) async {
+    final response = await dio.get(
+      '/api/admin/live-carts',
+      queryParameters: {'scope': scope, 'stage': ?stage, 'limit': limit},
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> liveCart(int cartId) async {
+    final response = await dio.get('/api/admin/live-carts/$cartId');
+    return Map<String, dynamic>.from((response.data as Map)['cart'] as Map);
+  }
+
+  Future<Map<String, dynamic>> setLiveCartHandling(
+    int cartId, {
+    required bool handled,
+  }) async {
+    final response = await dio.post(
+      '/api/admin/live-carts/$cartId/handling',
+      data: {'handled': handled},
+    );
+    return Map<String, dynamic>.from((response.data as Map)['cart'] as Map);
+  }
+
+  Future<Map<String, dynamic>> liveCartStats({int days = 14}) async {
+    final response = await dio.get(
+      '/api/admin/live-carts/stats',
+      queryParameters: {'days': days},
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
   Future<Map<String, dynamic>> monitoringDeliveryCouriers({
     String? status,
     String? search,

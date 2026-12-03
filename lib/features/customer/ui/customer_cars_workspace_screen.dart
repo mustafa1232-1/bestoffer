@@ -5,12 +5,14 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/network/api_error_mapper.dart';
 import '../../paid_upgrades/ui/paid_upgrades_home_screen.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import '../../social/ui/social_chat_threads_screen.dart';
 import '../data/cars_api.dart';
 import '../models/car_listing_model.dart';
 import 'customer_car_listing_details_screen.dart';
 import 'customer_car_listing_editor_screen.dart';
 import 'widgets/customer_car_listing_card.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class CustomerCarsWorkspaceScreen extends ConsumerStatefulWidget {
   const CustomerCarsWorkspaceScreen({super.key});
@@ -106,6 +108,7 @@ class _CustomerCarsWorkspaceScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (carsHidden) return const StorePolicyUnavailableScreen();
     final l10n = context.l10n;
     final workspace = _workspace;
     return Scaffold(
@@ -130,7 +133,9 @@ class _CustomerCarsWorkspaceScreenState
           ),
         ],
       ),
-      floatingActionButton: workspace == null
+      floatingActionButton:
+          workspace == null ||
+              (paidUpgradesHidden && !workspace.carSellerMonthly)
           ? null
           : FloatingActionButton.extended(
               heroTag: null,
@@ -164,7 +169,9 @@ class _CustomerCarsWorkspaceScreenState
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                   children: [
-                    if (workspace != null && !workspace.carSellerMonthly)
+                    if (workspace != null &&
+                        !workspace.carSellerMonthly &&
+                        !paidUpgradesHidden)
                       _PlanInactiveBanner(onOpenUpgrade: _openUpgrade),
                     if (workspace != null)
                       _WorkspaceSummary(workspace: workspace),

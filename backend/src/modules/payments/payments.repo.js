@@ -87,6 +87,11 @@ export async function getByPublicId(publicId) {
   return r.rows[0] || null;
 }
 
+export async function getByProviderPaymentId(providerPaymentId) {
+  const r = await q(`SELECT * FROM payment_checkout WHERE provider_payment_id = $1`, [String(providerPaymentId)]);
+  return r.rows[0] || null;
+}
+
 /**
  * Atomically moves the checkout from one of [from] to [to] (plus fields).
  * Returns the updated row, or null when it was not in a [from] status anymore.

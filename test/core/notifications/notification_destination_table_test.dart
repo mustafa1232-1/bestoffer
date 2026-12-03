@@ -4,6 +4,7 @@ import 'package:maslaki/core/notifications/local_notification_service.dart';
 import 'package:maslaki/core/notifications/notification_navigation.dart';
 import 'package:maslaki/core/notifications/push_notification_service.dart';
 import 'package:maslaki/core/platform/app_flavor.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import 'package:maslaki/features/auth/models/user_model.dart';
 import 'package:maslaki/features/auth/state/auth_controller.dart';
 import 'package:maslaki/features/notifications/models/app_notification_model.dart';
@@ -86,6 +87,8 @@ void _expectRoute(
 }
 
 void main() {
+  tearDown(() => debugSwitchedOffFeaturesOverride = null);
+
   group('Customer app routing table', () {
     final customer = _auth('user');
 
@@ -109,6 +112,114 @@ void main() {
         id: 77,
       );
     });
+
+    test('a domino invite opens that table, in the customer app only', () {
+      for (final target in [null, 'domino_invite', 'notifications']) {
+        _expectRoute(
+          customer,
+          _payload(type: 'domino_invite', target: target, entityId: 12),
+          NotificationScreen.dominoInvite,
+          id: 12,
+        );
+      }
+      for (final role in ['owner', 'delivery', 'taxi_captain', 'admin']) {
+        final out = NotificationNavigation.resolveDestination(
+          auth: _auth(role),
+          payload: _payload(
+            type: 'domino_invite',
+            target: 'domino_invite',
+            roleScope: 'customer',
+            targetModule: 'customer',
+            entityId: 12,
+          ),
+        );
+        expect(out?.screen, isNot(NotificationScreen.dominoInvite));
+      }
+      final tap = NotificationNavigation.payloadFromModel(
+        AppNotificationModel.fromJson(const {
+          'id': 4,
+          'type': 'domino_invite',
+          'title': 'دعوة',
+          'payload': {'roomId': 12, 'code': 'ABCDEF'},
+        }),
+      );
+      expect(tap.entityId, 12);
+      _expectRoute(customer, tap, NotificationScreen.dominoInvite, id: 12);
+    });
+
+    test(
+      'a domino tournament notice opens that tournament, customers only',
+      () {
+        for (final target in [null, 'domino_event']) {
+          _expectRoute(
+            customer,
+            _payload(type: 'domino_event', target: target, entityId: 7),
+            NotificationScreen.dominoEvent,
+            id: 7,
+          );
+        }
+        for (final role in ['owner', 'delivery', 'admin']) {
+          final out = NotificationNavigation.resolveDestination(
+            auth: _auth(role),
+            payload: _payload(
+              type: 'domino_event',
+              target: 'domino_event',
+              roleScope: 'customer',
+              targetModule: 'customer',
+              entityId: 7,
+            ),
+          );
+          expect(out?.screen, isNot(NotificationScreen.dominoEvent));
+        }
+        final tap = NotificationNavigation.payloadFromModel(
+          AppNotificationModel.fromJson(const {
+            'id': 5,
+            'type': 'domino_event',
+            'title': 'بطولة',
+            'payload': {'eventId': 7, 'target': 'domino_event'},
+          }),
+        );
+        expect(tap.entityId, 7);
+        _expectRoute(customer, tap, NotificationScreen.dominoEvent, id: 7);
+      },
+    );
+
+    test(
+      'a chathab tournament notice opens that tournament, customers only',
+      () {
+        for (final target in [null, 'chathab_event']) {
+          _expectRoute(
+            customer,
+            _payload(type: 'chathab_event', target: target, entityId: 9),
+            NotificationScreen.chathabEvent,
+            id: 9,
+          );
+        }
+        for (final role in ['owner', 'delivery', 'admin']) {
+          final out = NotificationNavigation.resolveDestination(
+            auth: _auth(role),
+            payload: _payload(
+              type: 'chathab_event',
+              target: 'chathab_event',
+              roleScope: 'customer',
+              targetModule: 'customer',
+              entityId: 9,
+            ),
+          );
+          expect(out?.screen, isNot(NotificationScreen.chathabEvent));
+        }
+        final tap = NotificationNavigation.payloadFromModel(
+          AppNotificationModel.fromJson(const {
+            'id': 6,
+            'type': 'chathab_event',
+            'title': 'بطولة چاي وچذب',
+            'payload': {'eventId': 9, 'target': 'chathab_event'},
+          }),
+        );
+        expect(tap.entityId, 9);
+        _expectRoute(customer, tap, NotificationScreen.chathabEvent, id: 9);
+      },
+    );
 
     test('a message opens that conversation', () {
       _expectRoute(
@@ -193,6 +304,7 @@ void main() {
     });
 
     test('social content opens the post', () {
+      debugSwitchedOffFeaturesOverride = true;
       _expectRoute(
         customer,
         _payload(type: 'social.post.like', target: 'social_post', postId: 4),
@@ -200,6 +312,28 @@ void main() {
         id: 4,
       );
     });
+
+    test(
+      'with the social network off, posts are unavailable but chats open',
+      () {
+        _expectRoute(
+          customer,
+          _payload(type: 'social.post.like', target: 'social_post', postId: 4),
+          NotificationScreen.sectionUnavailable,
+        );
+        _expectRoute(
+          customer,
+          _payload(
+            type: 'social.chat.message',
+            target: 'social_chat',
+            appSurface: 'user',
+            threadId: 5,
+          ),
+          NotificationScreen.socialChat,
+          id: 5,
+        );
+      },
+    );
   });
 
   group('Store app routing table', () {

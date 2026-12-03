@@ -226,7 +226,66 @@ DioException rejection(int status, String code) => DioException(
   type: DioExceptionType.badResponse,
 );
 
+class _CountingApi extends KnowledgeFakeApi {
+  int calls = 0;
+  Object? failWith;
+  @override
+  Future<Map<String, dynamic>> knowledgeMatch(int matchId) {
+    calls++;
+    if (failWith != null) return Future.error(failWith!);
+    return super.knowledgeMatch(matchId);
+  }
+}
+
 void main() {
+  testWidgets('a failing server past the deadline is not hammered', (t) async {
+    final api = _CountingApi();
+    (api.value['round'] as Map)['deadlineAt'] = DateTime.now()
+        .toUtc()
+        .subtract(const Duration(seconds: 5))
+        .toIso8601String();
+    final c = KnowledgeMatchController(
+      api: api,
+      matchId: 1,
+      store: MemoryKnowledgeStore(),
+    );
+    unawaited(c.start());
+    await t.pump(const Duration(milliseconds: 10));
+    api.failWith = rejection(503, 'SERVER_ERROR');
+    final before = api.calls;
+    for (var i = 0; i < 300; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    // 30 seconds: backed off (was about 150 requests).
+    expect(api.calls - before, lessThan(10));
+    expect(api.calls, greaterThan(before));
+    c.dispose();
+  });
+
+  testWidgets('a late round slows down instead of polling every 200ms', (
+    t,
+  ) async {
+    final api = _CountingApi();
+    (api.value['round'] as Map)['deadlineAt'] = DateTime.now()
+        .toUtc()
+        .subtract(const Duration(seconds: 5))
+        .toIso8601String();
+    final c = KnowledgeMatchController(
+      api: api,
+      matchId: 1,
+      store: MemoryKnowledgeStore(),
+    );
+    unawaited(c.start());
+    await t.pump(const Duration(milliseconds: 10));
+    final before = api.calls;
+    for (var i = 0; i < 200; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(api.calls - before, lessThan(20));
+    expect(api.calls - before, greaterThan(4));
+    c.dispose();
+  });
+
   test('the on-device reaction time is measured and sent with the answer', () async {
     final api = KnowledgeFakeApi();
     final c = KnowledgeMatchController(

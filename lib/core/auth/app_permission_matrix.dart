@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/state/auth_controller.dart';
+import '../platform/ios_store_policy.dart';
 
 enum AppCapability {
   customerHome,
@@ -69,6 +70,21 @@ class AppPermissionMatrix {
 
   bool can(AppCapability capability) {
     if (isSuperAdmin) return true;
+    // Features switched off by the store policy (see ios_store_policy.dart).
+    // Private chats (socialChats) stay for buyer/seller contact.
+    switch (capability) {
+      case AppCapability.socialFeed:
+      case AppCapability.socialCommunityScopes:
+        if (socialNetworkHidden) return false;
+      case AppCapability.customerPaidUpgrades:
+        if (paidUpgradesHidden) return false;
+      case AppCapability.customerCars:
+        if (carsHidden) return false;
+      case AppCapability.customerRealEstate:
+        if (realEstateHidden) return false;
+      default:
+        break;
+    }
 
     switch (capability) {
       case AppCapability.customerHome:

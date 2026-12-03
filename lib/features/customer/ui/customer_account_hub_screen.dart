@@ -6,6 +6,7 @@ import 'package:core_design_system/core_design_system.dart';
 import '../../../core/auth/auth_guard.dart';
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/i18n/locale_text.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/utils/parsers.dart';
 import '../../../core/widgets/maslaki_user_drawer.dart';
 import '../../../pages/map_page.dart';
@@ -94,6 +95,11 @@ class CustomerAccountHubScreen extends ConsumerWidget {
         return;
       }
       if (userId == null || userId <= 0) return;
+      if (socialNetworkHidden) {
+        // iOS build has no social profiles; open account details instead.
+        await open(const SettingsAccountScreen());
+        return;
+      }
       await open(
         SocialProfileScreen(userId: userId, initialName: user?.fullName),
       );
@@ -461,6 +467,7 @@ class CustomerAccountHubScreen extends ConsumerWidget {
                       leadingIcon: Icons.discount_outlined,
                       onTap: () => open(const CustomerCouponsHubScreen()),
                     ),
+                    if (!pharmacyHidden) ...[
                     const SizedBox(height: MaslakiSpacing.sm),
                     MaslakiListRowCard(
                       title: context.l10n.pharmacyConversationsTitle,
@@ -472,6 +479,7 @@ class CustomerAccountHubScreen extends ConsumerWidget {
                       onTap: () =>
                           open(const CustomerPharmacyConversationsScreen()),
                     ),
+                    ],
                     const SizedBox(height: MaslakiSpacing.sm),
                     MaslakiListRowCard(
                       title: context.lt(
@@ -488,6 +496,7 @@ class CustomerAccountHubScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (!paidUpgradesHidden) ...[
               const SizedBox(height: MaslakiSpacing.lg),
               MaslakiOfferBanner(
                 title: context.lt(
@@ -504,6 +513,7 @@ class CustomerAccountHubScreen extends ConsumerWidget {
                 ),
                 onTap: () => open(const PaidUpgradesHomeScreen()),
               ),
+              ],
               const SizedBox(height: MaslakiSpacing.lg),
               MaslakiCard(
                 child: Column(
@@ -533,6 +543,7 @@ class CustomerAccountHubScreen extends ConsumerWidget {
                       leadingIcon: Icons.settings_outlined,
                       onTap: () => open(const SettingsScreen()),
                     ),
+                    if (!socialNetworkHidden) ...[
                     const SizedBox(height: MaslakiSpacing.sm),
                     MaslakiListRowCard(
                       title: context.lt(
@@ -546,6 +557,7 @@ class CustomerAccountHubScreen extends ConsumerWidget {
                       leadingIcon: Icons.person_outline_rounded,
                       onTap: openProfile,
                     ),
+                    ],
                     const SizedBox(height: MaslakiSpacing.sm),
                     MaslakiListRowCard(
                       title: context.l10n.commonLogout,

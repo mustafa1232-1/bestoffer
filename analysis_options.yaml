@@ -10,6 +10,12 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  # Flutter 3.50 temporarily deprecates the legacy Material import while the
+  # ecosystem migrates to package:material_ui. Keep real errors and warnings
+  # visible without flooding VS Code with the same migration notice in every
+  # application and test file.
+  errors:
+    deprecated_member_use: ignore
   exclude:
     - apps/**
     - packages/**

@@ -1,4 +1,5 @@
 import { normalizeMimoText } from "./mimo.normalize.js";
+import { MIMO_CUSTOMER_APP_MAP } from "./mimo.app-map.js";
 
 /**
  * How Maslaki works — the facts Mimo uses to guide users and troubleshoot.
@@ -30,6 +31,7 @@ export const ORDER_STATUS_GUIDE = {
 };
 
 export const APP_GUIDE = [
+  ...MIMO_CUSTOMER_APP_MAP,
   {
     id: "order_how",
     topic: "orders",
@@ -88,13 +90,13 @@ export const APP_GUIDE = [
     id: "pin_reset",
     topic: "account",
     keys: ["نسيت", "الرمز", "رمز", "pin", "password", "باسورد", "ما اگدر ادخل", "تسجيل الدخول", "login"],
-    text: "إذا نسيت الرمز: بشاشة الدخول اكتب رقمك ودوس «نسيت الرمز الخاص بي» — الطلب يوصل للإدارة وترسلك رمز مؤقت، وأول ما تدخل بيه يطلب منك تغيّره. إذا انقفل الحساب من كثرة المحاولات انتظر شوية وجرب.",
+    text: "إذا نسيت الرمز: من شاشة الدخول دوس «نسيت الرمز الخاص بي»، اكتب رقم الهاتف المرتبط بالحساب، ثم أدخل OTP المرسل على واتساب. بعد نجاح التحقق اختار رمزاً سرياً جديداً. لا تعطي OTP أو رمزك لأي شخص، وإذا ما عندك الرقم القديم تواصل ويه الدعم.",
   },
   {
     id: "account_misc",
     topic: "account",
     keys: ["لغة", "اللغة", "حذف الحساب", "احذف", "اشعارات", "notifications", "delete account", "language"],
-    text: "من «الحساب» ← الإعدادات: تغيّر اللغة، الإشعارات، المظهر، وتشغيل/إطفاء ميمو. حذف الحساب من إعدادات الحساب (نهائي).",
+    text: "من «الحساب» ← الإعدادات: تغيّر اللغة، الإشعارات، المظهر، وتشغيل/إطفاء ميمو. تغيير الرمز وحذف الحساب يحتاجان تحقق OTP. حذف الحساب قابل للاسترجاع خلال 7 أيام، وبعدها يصير الحذف نهائياً.",
   },
   {
     id: "mimo_memory_privacy",
@@ -112,7 +114,7 @@ export const APP_GUIDE = [
     id: "location_signup",
     topic: "account",
     keys: ["شغل الموقع", "الموقع شغال", "إنشاء حساب", "انشاء حساب", "صلاحية الموقع", "precise location", "location permission"],
-    text: "إذا التسجيل يطلب تشغيل الموقع وهو شغال: افتح إعدادات الهاتف ← مسلكي ← الموقع، فعّل السماح أثناء الاستخدام والموقع الدقيق إذا موجود، ثم ارجع للتطبيق وأعد المحاولة. إذا استمرت المشكلة أرسل للدعم نوع الجهاز وإصدار التطبيق.",
+    text: "إنشاء الحساب ما يحتاج تشغيل الموقع. الموقع يُطلب فقط عند اختيار عنوان أو طلب خدمة تعتمد على المكان مثل التوصيل والتكسي؛ وقتها فعّل السماح أثناء الاستخدام والموقع الدقيق حتى يتحدد مكانك بصورة صحيحة. إذا ظهر طلب الموقع أثناء التسجيل، حدّث التطبيق لآخر نسخة؛ وإذا استمر أرسل للدعم نوع الجهاز وإصدار التطبيق.",
   },
   {
     id: "taxi_how",
@@ -247,8 +249,13 @@ export function findGuide(query, { limit = 3 } = {}) {
   // Describing a problem? Prefer the troubleshooting entries.
   const isProblem = /(ما يشتغل|ما يفتح|ما توصل|ما يوصل|مشكلة|خلل|عطل|يعلگ|يعلق|ما اگدر|ما أگدر|not working|doesn't|can't|problem)/i.test(q);
   const scored = APP_GUIDE.map((g) => {
-    const keyScore = [...new Set(g.keys.map((key) => normalizeMimoText(key)))].reduce((s, normalizedKey) => {
-      return q.includes(normalizedKey) ? s + normalizedKey.length : s;
+    // Prefer the most specific matching phrase. Summing overlapping aliases
+    // (e.g. "طلب", "اطلب", "شلون اطلب") made broad articles outrank an
+    // exact destination such as "شلون اطلب تكسي".
+    const keyScore = [...new Set(g.keys.map((key) => normalizeMimoText(key)))].reduce((best, normalizedKey) => {
+      return q.includes(normalizedKey)
+        ? Math.max(best, normalizedKey.length)
+        : best;
     }, 0);
     return {
       g,
@@ -272,6 +279,10 @@ const GUIDE_SECTION = Object.freeze({
   pharmacy: "pharmacy",
 });
 
+const GUIDE_ID_SECTION = Object.freeze({
+  cart_direct_entry: "cart",
+});
+
 /**
  * Answers stable Maslaki how-to/troubleshooting questions without spending an
  * AI call. Live account state and mutations are deliberately excluded.
@@ -279,7 +290,7 @@ const GUIDE_SECTION = Object.freeze({
 export function resolveMimoGuideLocally(query) {
   const normalized = normalizeMimoText(query);
   if (!normalized) return null;
-  const asksProcedure = /(?:شلون|كيف|طريقه|طريقة|منين|وين الكه|وين القى|ما يشتغل|ما يفتح|ما توصل|مشكله|مشكلة|بطيء|يعلق|يعلگ|استخدم|استعمال|تفعيل|صلاحيات|اشعارات|إشعارات|تحديث|كاش|حذف الحساب)/u.test(normalized);
+  const asksProcedure = /(?:شلون|كيف|طريقه|طريقة|منين|وين الكه|وين القى|ما يشتغل|ما يفتح|ما توصل|مشكله|مشكلة|بطيء|يعلق|يعلگ|استخدم|استعمال|تفعيل|صلاحيات|اشعارات|إشعارات|تحديث|كاش|حذف الحساب|افتح|وديني)/u.test(normalized);
   if (!asksProcedure) return null;
 
   // These need authenticated live tools or an explicit confirmation, never a
@@ -290,13 +301,14 @@ export function resolveMimoGuideLocally(query) {
   const guides = findGuide(query, { limit: 2 });
   if (!guides.length) return null;
   const primary = guides[0];
+  const targetSection = GUIDE_ID_SECTION[primary.id] || GUIDE_SECTION[primary.topic];
   return {
     text: guides.map((item) => item.how).join("\n"),
     topic: primary.topic,
     guideIds: guides.map((item) => item.id),
     ui: [
-      ...(GUIDE_SECTION[primary.topic]
-        ? [{ type: "open_section", section: GUIDE_SECTION[primary.topic] }]
+      ...(targetSection
+        ? [{ type: "open_section", section: targetSection }]
         : []),
       { type: "mood", mood: "thinking" },
     ],

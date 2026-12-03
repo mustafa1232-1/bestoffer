@@ -13,7 +13,7 @@ function supportDeps(overrides = {}) {
   const deps = {
     calls,
     async account() {
-      return { id: 7, full_name: "مصطفى", is_account_disabled: false, locked_until: null };
+      return { id: 7, full_name: "مصطفى", is_account_disabled: false, locked_until: null, phone_verified_at: "2026-01-01", account_deleted: false };
     },
     async recentOrders() {
       return [
@@ -25,7 +25,7 @@ function supportDeps(overrides = {}) {
       return null;
     },
     async counts() {
-      return { addresses: 1, pushTokens: 0 };
+      return { addresses: 1, defaultAddresses: 1, pushTokens: 0 };
     },
     async myTickets() {
       return [];
@@ -70,6 +70,27 @@ test("diagnose spots a stuck order and missing push registration", async () => {
   assert.ok(out.findings.some((f) => /901 still waiting for the store after 35/.test(f)));
   assert.ok(out.findings.some((f) => /push notifications/.test(f)));
   assert.equal(out.device.platform, "android");
+});
+
+test("diagnose explains checkout blockers from verified live state", async () => {
+  const deps = supportDeps({
+    async account() {
+      return { id: 7, is_account_disabled: false, locked_until: null, phone_verified_at: null, account_deleted: false };
+    },
+    async counts() {
+      return { addresses: 2, defaultAddresses: 0, pushTokens: 1 };
+    },
+  });
+  const out = await diagnose(deps, 7, {
+    area: "orders",
+    clientInfo: { online: true, cart: { items: 0 } },
+    now: NOW,
+  });
+  assert.equal(out.account.phoneVerified, false);
+  assert.equal(out.device.cartItems, 0);
+  assert.ok(out.findings.some((item) => /Phone number is not verified/u.test(item)));
+  assert.ok(out.findings.some((item) => /none is set as default/u.test(item)));
+  assert.ok(out.findings.some((item) => /empty cart/u.test(item)));
 });
 
 test("escalation needs the user's OK", () => {
@@ -184,6 +205,31 @@ test("app guide answers how-to questions with the real rules", () => {
   assert.match(findGuide("الطرف الثاني ما يسمعني بالمكالمة")[0].how, /صلاحية الميكروفون/u);
 });
 
+test("complete customer app map explains real navigation paths", () => {
+  const cases = [
+    ["شلون أضيف منتج للسلة؟", "add_to_cart", /إضافة إلى السلة/u],
+    ["وين أغير رقم هاتفي؟", "account_change_phone", /الرقم القديم/u],
+    ["شلون أنشر ريل؟", "social_create_reel", /راجع النتيجة/u],
+    ["وين أقدم على وظيفة؟", "jobs_apply", /طلباتي/u],
+    ["شلون أطلب تكسي؟", "taxi_entry_map", /نقطة الانطلاق/u],
+    ["وين أغير الثيم؟", "settings_appearance", /المظهر/u],
+    ["شلون أبيع سيارتي؟", "cars_publish", /معلومات السيارة/u],
+    ["كيف أمسح الكاش؟", "settings_cache", /الملفات المؤقتة/u],
+    ["شو مداكدر اطلب؟", "checkout_cannot_order", /رقم الهاتف موثّق/u],
+    ["هل هناك دفع المترووي؟", "payment_methods_live", /تُعرض من السيرفر/u],
+    ["سجلت بدون رمز إحالة", "referral_after_signup", /أثناء إنشاء الحساب/u],
+    ["شنو تكدر تسوي؟", "mimo_identity_capabilities", /البيانات الحية/u],
+    ["حولي اللغة عربي", "mimo_language_reply", /جاوبني بالعراقي/u],
+    ["وين السلة؟", "cart_direct_entry", /مراجعة نهائية/u],
+  ];
+  for (const [question, id, answerPattern] of cases) {
+    const result = findGuide(question, { limit: 1 })[0];
+    assert.equal(result?.id, id, question);
+    assert.match(result?.how || "", answerPattern, question);
+  }
+  assert.ok(validateMimoAppGuide().entries >= 80);
+});
+
 test("app guide is immutable, unique and contains no embedded credentials", () => {
   const report = validateMimoAppGuide();
   assert.ok(report.entries >= 25);
@@ -220,6 +266,11 @@ test("stable app procedures resolve locally while live customer actions do not",
   assert.match(fees?.text || "", /500 د\.ع لكل متجر إضافي/u);
   const location = resolveMimoGuideLocally("الموقع شغال بس ما اكدر انشئ حساب شلون اصلحه؟");
   assert.match(location?.text || "", /الموقع الدقيق/u);
+
+  const cart = resolveMimoGuideLocally("افتح السلة");
+  assert.ok(cart?.ui.some((item) => item.type === "open_section" && item.section === "cart"));
+  const community = resolveMimoGuideLocally("وديني للمجتمع");
+  assert.ok(community?.ui.some((item) => item.type === "open_section" && item.section === "community"));
 
   assert.equal(resolveMimoGuideLocally("شلون الغي طلبي الحالي؟"), null);
   assert.equal(resolveMimoGuideLocally("وين وصل طلبي؟"), null);

@@ -46,7 +46,7 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
           data['otpFallbackAllowed'] == true &&
           mounted) {
         setState(
-          () => _message = 'لا توجد جلسة نشطة على الجهاز القديم؛ يمكنك المتابعة عبر واتساب OTP.',
+          () => _message = 'لا توجد جلسة نشطة على الجهاز القديم؛ يمكنك المتابعة عبر SMS OTP.',
         );
       }
       if (status == 'approved') await _complete();
@@ -128,7 +128,7 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
                 const Icon(Icons.devices_rounded, size: 72),
                 const SizedBox(height: 18),
                 const Text(
-                  'وافق من جهازك القديم لإكمال تسجيل الدخول، أو استخدم واتساب إذا لم يعد الجهاز متاحاً.',
+                  'وافق من جهازك القديم لإكمال تسجيل الدخول، أو استخدم SMS إذا لم يعد الجهاز متاحاً.',
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
@@ -140,7 +140,7 @@ class _DeviceApprovalScreenState extends ConsumerState<DeviceApprovalScreen> {
                 const SizedBox(height: 20),
                 OutlinedButton(
                   onPressed: _busy ? null : _useOtp,
-                  child: const Text('لا أملك جهازي القديم — استخدم واتساب OTP'),
+                  child: const Text('لا أملك جهازي القديم — استخدم SMS OTP'),
                 ),
               ],
             ),

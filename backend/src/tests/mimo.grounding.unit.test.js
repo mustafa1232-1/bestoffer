@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { groundMimoVisibleAnswer, ungroundedLiveNumbers } from "../modules/mimo/mimo.grounding.js";
+import { groundMimoVisibleAnswer, hasUngroundedActionCompletion, ungroundedLiveNumbers } from "../modules/mimo/mimo.grounding.js";
 import { MIMO_INTENTS } from "../modules/mimo/mimo.intent.js";
 
 test("live prices, ratings and ETA numbers must exist in tool evidence", () => {
@@ -51,4 +51,25 @@ test("unsupported live numbers become an honest no-guess answer", () => {
   assert.deepEqual(result.violations, ["15"]);
   assert.doesNotMatch(result.text, /15/);
   assert.match(result.text, /بدون تخمين/);
+});
+
+test("Mimo cannot claim a sensitive action succeeded without tool evidence", () => {
+  assert.equal(hasUngroundedActionCompletion({
+    answer: "تم إلغاء طلبك بنجاح",
+    evidence: '{"order_id":350,"status":"pending"}',
+  }), true);
+  assert.equal(hasUngroundedActionCompletion({
+    answer: "تم إلغاء طلبك بنجاح",
+    evidence: '{"order_id":350,"cancelled":true}',
+  }), false);
+  const blocked = groundMimoVisibleAnswer({
+    question: "الغي طلبي",
+    answer: "تم إلغاء الطلب",
+    evidence: '{"error":"STORE_ALREADY_PREPARING"}',
+    intent: MIMO_INTENTS.ORDER_STATUS_ETA,
+    lang: "ar",
+  });
+  assert.equal(blocked.actionViolation, true);
+  assert.doesNotMatch(blocked.text, /تم إلغاء/u);
+  assert.match(blocked.text, /ما أگدر أأكد/u);
 });

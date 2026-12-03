@@ -1,6 +1,7 @@
 // ignore_for_file: prefer_const_constructors, duplicate_ignore
 
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -95,7 +96,7 @@ class _MerchantProductsScreenState
   _ProductViewMode productViewMode = _ProductViewMode.list;
   static const String _viewModePrefsKey = 'merchant_products_view_mode';
   // Legacy single-store cart replacement, kept disabled; multi-store carts
-  // (up to 3 merchants) are the current behavior.
+  // (up to 6 merchants) are the current behavior.
   final bool _legacySingleStoreReplacementEnabled = false;
 
   bool get _canCustomerActions {
@@ -876,9 +877,8 @@ class _MerchantProductsScreenState
 
   Future<void> _openCart() async {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const CartScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const CartScreen()));
   }
 
   List<ProductModel> _buildSimilarProducts(
@@ -1093,7 +1093,7 @@ class _MerchantProductsScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('لا يمكن إضافة متجر رابع. الحد الأقصى للسلة 3 متاجر.'),
+          content: Text('يمكنك الطلب من 6 متاجر كحد أقصى في السلة الواحدة.'),
         ),
       );
       return;
@@ -1122,9 +1122,8 @@ class _MerchantProductsScreenState
 
     ref.listen<OrdersState>(ordersControllerProvider, (prev, next) {
       if (next.error != null && next.error != prev?.error && mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(next.error!)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(next.error!)));
       }
     });
 

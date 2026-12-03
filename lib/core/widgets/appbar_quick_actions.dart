@@ -35,6 +35,10 @@ class AppBarQuickActions extends ConsumerWidget {
     final matrix = ref.watch(appPermissionMatrixProvider);
     final auth = ref.watch(authControllerProvider);
     final canUseSocial = matrix.can(AppCapability.socialChats);
+    // Friend requests and the social profile belong to the social network,
+    // which the iOS build leaves out; private chats stay.
+    final canUseSocialNetwork =
+        canUseSocial && matrix.can(AppCapability.socialFeed);
     final user = auth.user;
 
     if (compact) {
@@ -70,7 +74,7 @@ class AppBarQuickActions extends ConsumerWidget {
                   break;
                 case _QuickAction.profile:
                   if (user == null) return;
-                  if (canUseSocial) {
+                  if (canUseSocialNetwork) {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => SocialProfileScreen(
@@ -98,7 +102,7 @@ class AppBarQuickActions extends ConsumerWidget {
                   title: Text(context.lt(ar: 'الدعم / مشكلة', en: 'Support')),
                 ),
               ),
-              if (includeFriendRequests && canUseSocial)
+              if (includeFriendRequests && canUseSocialNetwork)
                 PopupMenuItem<_QuickAction>(
                   value: _QuickAction.friendRequests,
                   child: ListTile(
@@ -143,7 +147,7 @@ class AppBarQuickActions extends ConsumerWidget {
           ),
           icon: const Icon(Icons.support_agent_rounded),
         ),
-        if (includeFriendRequests && canUseSocial)
+        if (includeFriendRequests && canUseSocialNetwork)
           IconButton(
             tooltip: l10n.socialBasmayaFriendRequests,
             onPressed: () {
@@ -174,7 +178,7 @@ class AppBarQuickActions extends ConsumerWidget {
           IconButton(
             tooltip: l10n.socialBasmayaProfile,
             onPressed: () {
-              if (canUseSocial) {
+              if (canUseSocialNetwork) {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => SocialProfileScreen(

@@ -12,6 +12,9 @@ test("Mimo foundation is stable, broad and has no duplicate questions", () => {
   assert.ok(MIMO_FOUNDATION_KNOWLEDGE.some((entry) => entry.topic === "iraq"));
   assert.ok(MIMO_FOUNDATION_KNOWLEDGE.some((entry) => entry.topic === "security"));
   assert.ok(MIMO_FOUNDATION_KNOWLEDGE.some((entry) => entry.topic === "digital_literacy"));
+  assert.ok(MIMO_FOUNDATION_KNOWLEDGE.some((entry) => entry.topic === "basmaya"));
+  assert.ok(MIMO_FOUNDATION_KNOWLEDGE.some((entry) => entry.topic === "iraq_culture"));
+  assert.ok(MIMO_FOUNDATION_KNOWLEDGE.some((entry) => entry.topic === "cars_safety"));
   assert.equal(Object.isFrozen(MIMO_FOUNDATION_KNOWLEDGE), true);
   assert.ok(MIMO_FOUNDATION_KNOWLEDGE.every((entry) =>
     Object.isFrozen(entry) && Object.isFrozen(entry.questions)));
@@ -83,6 +86,25 @@ test("foundation answers Iraqi paraphrases locally without an AI provider", () =
   assert.match(resolveMimoFoundation("ليش المشروع يربح وما عنده كاش؟")?.text || "", /توقيته/u);
   assert.equal(resolveMimoFoundation("منو احسن مطعم قريب؟"), null);
   assert.equal(resolveMimoFoundation("شكد سعر الدولار اليوم؟"), null);
+});
+
+test("expanded Iraqi, Basmaya and car knowledge works offline", () => {
+  assert.match(resolveMimoFoundation("بسماية وين مكانها؟")?.text || "", /جنوب شرق بغداد/u);
+  assert.match(resolveMimoFoundation("ليش يسموه العراق بلاد الرافدين؟")?.text || "", /دجلة والفرات/u);
+  assert.match(resolveMimoFoundation("السيارة ارتفعت حرارتها شسوي؟")?.text || "", /لا تفتح غطاء الرديتر/u);
+  assert.match(resolveMimoFoundation("ضغط التواير شكد يكون؟")?.text || "", /ملصق باب السائق/u);
+  assert.match(resolveMimoFoundation("ثقافة العراقيين كلها وحدة؟")?.text || "", /متنوع/u);
+});
+
+test("practical technology, reasoning and Iraqi culture knowledge works offline", () => {
+  assert.match(resolveMimoFoundation("شنو الـ API؟")?.text || "", /واجهة منظمة/u);
+  assert.match(resolveMimoFoundation("ليش الذكاء الاصطناعي يختلق جواب؟")?.text || "", /غير صحيح/u);
+  assert.match(resolveMimoFoundation("شارع المتنبي ليش مشهور؟")?.text || "", /مكتبات/u);
+  assert.match(resolveMimoFoundation("شنو الشناشيل؟")?.text || "", /خشبية/u);
+  assert.match(resolveMimoFoundation("شنو الفرق بين APK و AAB؟")?.text || "", /حزمة نشر/u);
+  assert.match(resolveMimoFoundation("شنو مشكلة N+1؟")?.text || "", /استعلام/u);
+  assert.match(resolveMimoFoundation("شنو CDN؟")?.text || "", /خوادم موزعة/u);
+  assert.match(resolveMimoFoundation("شنو طاق كسرى؟")?.text || "", /قوسه الآجري/u);
 });
 
 test("foundation seeding stores reviewed global answers without expiry", async () => {

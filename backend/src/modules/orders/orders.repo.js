@@ -10,6 +10,7 @@ import { insertOpsAuditLog } from "../../ops/auditLog.js";
 import {
   calcDiscount,
   validateCouponByIdOrCode,
+  listCouponExcludedMerchantIds,
 } from "../coupons/coupons.repo.js";
 import { applyMerchantOfferPricing } from "../owner/merchant-offers.logic.js";
 import {
@@ -2527,15 +2528,48 @@ async function applyGroupCouponToDrafts({
 }) {
   if (!couponId && !couponCode) return null;
 
-  const eligibleTotal = roundMoney(
+  const cartSubtotal = roundMoney(
     draftedStores.reduce(
       (sum, entry) =>
         sum + Number(entry.draft.pricing.subtotalAfterProductDiscounts || 0),
       0,
     ),
   );
-  const result = await validateCouponByIdOrCode(
+  let result = await validateCouponByIdOrCode(
     { couponId, code: couponCode },
+    {
+      customerId: Number(customer.id),
+      merchantId: null,
+      orderTotal: cartSubtotal,
+    },
+  );
+  if (!result?.coupon) {
+    const error = new Error(result?.reasonCode || "COUPON_INVALID_OR_EXPIRED");
+    error.status = 400;
+    throw error;
+  }
+
+  const coupon = result.coupon;
+  const excludedMerchantIds = new Set(
+    await listCouponExcludedMerchantIds(coupon.id),
+  );
+  const eligibleEntries = draftedStores.filter(
+    (entry) => !excludedMerchantIds.has(Number(entry.draft.merchant.id)),
+  );
+  if (eligibleEntries.length === 0) {
+    const error = new Error("COUPON_NOT_TARGETED");
+    error.status = 400;
+    throw error;
+  }
+  const eligibleTotal = roundMoney(
+    eligibleEntries.reduce(
+      (sum, entry) =>
+        sum + Number(entry.draft.pricing.subtotalAfterProductDiscounts || 0),
+      0,
+    ),
+  );
+  result = await validateCouponByIdOrCode(
+    { couponId: coupon.id },
     {
       customerId: Number(customer.id),
       merchantId: null,
@@ -2547,16 +2581,14 @@ async function applyGroupCouponToDrafts({
     error.status = 400;
     throw error;
   }
-
-  const coupon = result.coupon;
   const totalDiscount = roundMoney(calcDiscount(coupon, eligibleTotal));
   let allocated = 0;
-  for (let index = 0; index < draftedStores.length; index += 1) {
-    const entry = draftedStores[index];
+  for (let index = 0; index < eligibleEntries.length; index += 1) {
+    const entry = eligibleEntries[index];
     const subtotal = roundMoney(
       entry.draft.pricing.subtotalAfterProductDiscounts || 0,
     );
-    const isLast = index === draftedStores.length - 1;
+    const isLast = index === eligibleEntries.length - 1;
     const share = isLast
       ? roundMoney(totalDiscount - allocated)
       : roundMoney(
@@ -3324,7 +3356,7 @@ export async function previewOrderGroup({
   if (!Array.isArray(storeOrders) || storeOrders.length === 0) {
     throw new AppError("ORDER_ITEMS_REQUIRED", { status: 400 });
   }
-  if (storeOrders.length > 3) {
+  if (storeOrders.length > 6) {
     throw new AppError("MAX_STORES_PER_ORDER_EXCEEDED", { status: 400 });
   }
 
@@ -3406,7 +3438,7 @@ export async function previewOrderGroup({
     return {
       mode: stores.length > 1 ? "multi_store" : "single_store",
       storesCount: stores.length,
-      maxStoresAllowed: 3,
+      maxStoresAllowed: 6,
       note: note || null,
       paymentMethod: paymentMethod || "cash_on_delivery",
       customerAddress: {
@@ -3445,8 +3477,19 @@ export async function createOrderGroupWithItems({
   if (!Array.isArray(storeOrders) || storeOrders.length === 0) {
     throw new AppError("ORDER_ITEMS_REQUIRED", { status: 400 });
   }
-  if (storeOrders.length > 3) {
+  if (storeOrders.length > 6) {
     throw new AppError("MAX_STORES_PER_ORDER_EXCEEDED", { status: 400 });
+  }
+  // Hard rule: an order that is not cash on delivery reaches the store ONLY
+  // as 'paid' and ONLY for an electronic payment the provider confirmed.
+  const methodKey = String(paymentMethod || "").trim().toLowerCase();
+  // Exact match: "zaincash" contains "cash" but is an electronic method.
+  const isCashMethod = !methodKey || methodKey === "cash_on_delivery" || methodKey === "cash";
+  const isPaid = paymentStatus === "paid";
+  if (!isCashMethod || isPaid || paymentCheckoutId != null) {
+    if (isCashMethod || !isPaid || paymentCheckoutId == null || expectedTotalAmountIqd == null) {
+      throw new AppError("ORDER_PAYMENT_NOT_CONFIRMED", { status: 409 });
+    }
   }
 
   const client = await pool.connect();
@@ -3454,6 +3497,27 @@ export async function createOrderGroupWithItems({
     deliveryAddress?.block?.trim() || customer.block || null;
   try {
     await client.query("BEGIN");
+    if (paymentCheckoutId != null) {
+      // Checked in the same transaction as the insert: the checkout must be the
+      // one being fulfilled right now, confirmed PAID by the provider, for this
+      // customer, with exactly this amount.
+      const checkout = (
+        await client.query(
+          `SELECT status, provider_status, amount_iqd, customer_user_id
+             FROM payment_checkout WHERE id = $1`,
+          [Number(paymentCheckoutId)],
+        )
+      ).rows[0];
+      if (
+        !checkout ||
+        checkout.status !== "creating_order" ||
+        String(checkout.provider_status || "").toUpperCase() !== "PAID" ||
+        Number(checkout.customer_user_id) !== Number(customer.id) ||
+        Number(checkout.amount_iqd) !== Number(expectedTotalAmountIqd)
+      ) {
+        throw new AppError("ORDER_PAYMENT_NOT_CONFIRMED", { status: 409 });
+      }
+    }
     const draftedStores = [];
     for (let index = 0; index < storeOrders.length; index += 1) {
       const storeOrder = storeOrders[index];

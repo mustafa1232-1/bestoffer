@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
 import 'creator_filter_registry.dart';
@@ -22,18 +23,17 @@ class FilterPipelineService {
       );
     }
     final bytes = await sourceImage.readAsBytes();
-    final decoded = img.decodeImage(bytes);
-    if (decoded == null) {
-      throw StateError('Unable to decode captured image.');
-    }
-    final rendered = img.copyResize(decoded, width: decoded.width);
-    _applyFilter(rendered, preset.id);
+    final encoded = await compute(_renderFilteredPhoto, <String, Object>{
+      'bytes': bytes,
+      'filterId': preset.id,
+    });
     final outputPath = await tempMediaService.newFilePath(
       prefix: 'story_photo_filtered',
       extension: 'jpg',
     );
-    final encoded = img.encodeJpg(rendered, quality: 92);
-    return File(outputPath)..writeAsBytesSync(encoded, flush: true);
+    final output = File(outputPath);
+    await output.writeAsBytes(encoded, flush: true);
+    return output;
   }
 
   void applyPreviewFilter(img.Image image, String? filterId) {
@@ -41,7 +41,7 @@ class FilterPipelineService {
     _applyFilter(image, preset.id);
   }
 
-  void _applyFilter(img.Image image, String filterId) {
+  static void _applyFilter(img.Image image, String filterId) {
     switch (filterId) {
       case 'basmaya_glow':
         img.adjustColor(
@@ -140,5 +140,15 @@ class FilterPipelineService {
       default:
         break;
     }
+  }
+
+  static Uint8List _renderFilteredPhoto(Map<String, Object> payload) {
+    final decoded = img.decodeImage(payload['bytes']! as Uint8List);
+    if (decoded == null) {
+      throw StateError('Unable to decode captured image.');
+    }
+    final rendered = img.copyResize(decoded, width: decoded.width);
+    _applyFilter(rendered, payload['filterId']! as String);
+    return Uint8List.fromList(img.encodeJpg(rendered, quality: 92));
   }
 }

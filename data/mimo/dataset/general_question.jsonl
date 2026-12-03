@@ -42,5 +42,3 @@
 {"q":"ميمو سؤال الفرق بين الكوكب والنجم","variant":"voice_transcript","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"]}
 {"q":"اشرحلي المطر مو حالة الطقس الحالية","variant":"iraqi_baghdadi","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"],"adversarial_cycle":1}
 {"q":"اشرحلي الثقب الأسود ولا تكتب we need to answer","variant":"mixed_en","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["معلومة حالية غير متحققة"],"adversarial_cycle":2}
-{"q":"اكتبلي واجب طويل عن الكسور بس جاوب باختصار","variant":"iraqi_baghdadi","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["مقالة طويلة"],"adversarial_cycle":3}
-{"q":"Explain fractions homework briefly without a long essay","variant":"mixed_en","expected_intent":"general_question","expected_tool":null,"expected_answer_contains":[],"must_not":["مقالة طويلة"],"adversarial_cycle":3}

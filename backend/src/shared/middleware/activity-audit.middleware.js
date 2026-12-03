@@ -5,6 +5,14 @@ const skipAuditPrefixes = [
   "/ready",
   "/api/notifications/stream",
   "/api/taxi/stream",
+  // Frequent machine traffic (cart sync / staff polling), not user behavior.
+  "/api/live-carts",
+  "/api/games/domino/rooms",
+  "/api/games/domino/cups",
+  "/api/games/domino/live",
+  "/api/games/chathab/rooms",
+  "/api/games/chathab/live",
+  "/api/admin/live-carts",
 ];
 
 function shouldSkip(req) {

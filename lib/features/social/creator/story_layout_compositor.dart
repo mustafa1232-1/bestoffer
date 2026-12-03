@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
 import 'creator_temp_media_service.dart';
@@ -29,6 +30,25 @@ class StoryLayoutCompositor {
         'Expected ${template.cellCount} images, got ${imagePaths.length}.',
       );
     }
+    final encoded = await compute(_composeLayout, <String, Object>{
+      'imagePaths': imagePaths,
+      'columns': template.columns,
+      'rows': template.rows,
+    });
+
+    final outputPath = await tempMediaService.newFilePath(
+      prefix: 'story_layout',
+      extension: 'png',
+    );
+    final output = File(outputPath);
+    await output.writeAsBytes(encoded, flush: true);
+    return output;
+  }
+
+  static Uint8List _composeLayout(Map<String, Object> payload) {
+    final imagePaths = (payload['imagePaths']! as List).cast<String>();
+    final cols = payload['columns']! as int;
+    final rows = payload['rows']! as int;
     final canvas = img.Image(
       width: canvasWidth,
       height: canvasHeight,
@@ -36,15 +56,13 @@ class StoryLayoutCompositor {
     );
     img.fill(canvas, color: _background);
 
-    final cols = template.columns;
-    final rows = template.rows;
     final cellWidth = ((canvasWidth - _gap * (cols + 1)) / cols).floor();
     final cellHeight = ((canvasHeight - _gap * (rows + 1)) / rows).floor();
 
     for (var i = 0; i < imagePaths.length; i++) {
       final path = imagePaths[i].trim();
       if (path.isEmpty) continue;
-      final bytes = await File(path).readAsBytes();
+      final bytes = File(path).readAsBytesSync();
       final decoded = img.decodeImage(bytes);
       if (decoded == null) continue;
 
@@ -57,16 +75,15 @@ class StoryLayoutCompositor {
       img.compositeImage(canvas, cell, dstX: dstX, dstY: dstY);
     }
 
-    final outputPath = await tempMediaService.newFilePath(
-      prefix: 'story_layout',
-      extension: 'png',
-    );
-    final encoded = img.encodePng(canvas);
-    return File(outputPath)..writeAsBytesSync(encoded, flush: true);
+    return Uint8List.fromList(img.encodePng(canvas));
   }
 
   /// Resize-then-center-crop so the image fully covers the cell (no distortion).
-  img.Image _coverCrop(img.Image source, int targetWidth, int targetHeight) {
+  static img.Image _coverCrop(
+    img.Image source,
+    int targetWidth,
+    int targetHeight,
+  ) {
     final scale = math.max(
       targetWidth / source.width,
       targetHeight / source.height,

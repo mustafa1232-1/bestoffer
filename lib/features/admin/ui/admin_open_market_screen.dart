@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/api_error_mapper.dart';
 import '../../auth/state/auth_controller.dart';
+import '../../open_market/data/open_market_value_parser.dart';
 import '../../social/state/social_controller.dart';
 import '../../social/ui/social_chat_quality_monitor_screen.dart';
 import '../../social/ui/social_chat_thread_screen.dart';
@@ -115,9 +116,7 @@ class _State extends ConsumerState<AdminOpenMarketScreen>
   }
 
   Future<void> message(Map<String, dynamic> row, {bool buyer = false}) async {
-    final id =
-        (row[buyer ? 'buyerUserId' : 'sellerUserId'] as num?)?.toInt() ??
-        (row['requesterUserId'] as num?)?.toInt();
+    final id = contactId(row, buyer: buyer);
     if (id == null) return;
     final thread = await ref
         .read(socialControllerProvider.notifier)
@@ -135,6 +134,17 @@ class _State extends ConsumerState<AdminOpenMarketScreen>
       ),
     );
   }
+
+  // PostgreSQL BIGINT identifiers can arrive as JSON strings. Never substitute
+  // an invalid identifier with zero or send an action to a different user.
+  int? recordId(Object? value) {
+    final id = openMarketInt(value);
+    return id != null && id > 0 ? id : null;
+  }
+
+  int? contactId(Map<String, dynamic> row, {bool buyer = false}) => buyer
+      ? recordId(row['buyerUserId'])
+      : recordId(row['sellerUserId']) ?? recordId(row['requesterUserId']);
 
   Future<void> call(dynamic phone) async {
     final value = '$phone'.trim();
@@ -216,7 +226,7 @@ class _State extends ConsumerState<AdminOpenMarketScreen>
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (_, i) {
         final row = data[i];
-        final id = (row['id'] as num).toInt();
+        final id = recordId(row['id']);
         return Card(
           child: ListTile(
             minVerticalPadding: 12,
@@ -228,10 +238,11 @@ class _State extends ConsumerState<AdminOpenMarketScreen>
             subtitle: Text(
               '${row['sellerName'] ?? '-'} • ${row['sellerPhone'] ?? ''}\n${row['priceIqd'] ?? 0} د.ع • استفسارات ${row['inquiryCount'] ?? 0} • ${row['status']}',
             ),
-            onTap: () => message(row),
+            onTap: contactId(row) == null ? null : () => message(row),
             trailing: PopupMenuButton<String>(
               tooltip: 'إدارة الإعلان',
-              onSelected: (v) => listingStatus(id, v),
+              enabled: id != null,
+              onSelected: id == null ? null : (v) => listingStatus(id, v),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'active', child: Text('إظهار الإعلان')),
                 PopupMenuItem(value: 'paused', child: Text('إيقاف مؤقت')),
@@ -267,7 +278,7 @@ class _State extends ConsumerState<AdminOpenMarketScreen>
                   onPressed: () => call(row['buyerPhone']),
                   icon: const Icon(Icons.phone_outlined),
                 ),
-          onTap: row['buyerUserId'] == null
+          onTap: contactId(row, buyer: true) == null
               ? null
               : () => message(row, buyer: true),
         );
@@ -284,7 +295,7 @@ class _State extends ConsumerState<AdminOpenMarketScreen>
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (_, i) {
         final row = data[i];
-        final id = (row['id'] as num).toInt();
+        final id = recordId(row['id']);
         return Card(
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -303,7 +314,9 @@ class _State extends ConsumerState<AdminOpenMarketScreen>
                   spacing: 8,
                   children: [
                     OutlinedButton.icon(
-                      onPressed: () => message(row),
+                      onPressed: contactId(row) == null
+                          ? null
+                          : () => message(row),
                       icon: const Icon(Icons.forum_outlined),
                       label: const Text('مراسلة'),
                     ),
@@ -319,14 +332,18 @@ class _State extends ConsumerState<AdminOpenMarketScreen>
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => review(id, 'reject'),
+                        onPressed: id == null
+                            ? null
+                            : () => review(id, 'reject'),
                         child: const Text('رفض'),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: FilledButton(
-                        onPressed: () => review(id, 'approve'),
+                        onPressed: id == null
+                            ? null
+                            : () => review(id, 'approve'),
                         child: const Text('ترقية 7 أيام'),
                       ),
                     ),

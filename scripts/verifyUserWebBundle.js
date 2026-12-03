@@ -39,6 +39,10 @@ requireFile('index.html', 500);
 requireFile('flutter_bootstrap.js', 500);
 requireFile('main.dart.js', 1_000_000);
 requireFile('assets/AssetManifest.bin', 100);
+// A missing page would be answered with the app itself inside the table.
+requireFile('assets/assets/games/domino/index.html', 50_000);
+requireFile('assets/assets/games/chathab/scene3d/index.html', 50_000);
+requireFile('assets/assets/images/home/games_tournament_20261130.png', 1_000);
 requireJson('assets/AssetManifest.bin.json');
 requireJson('assets/FontManifest.json');
 requireFile('assets/fonts/MaterialIcons-Regular.otf', 1_000);
@@ -63,6 +67,10 @@ if (assetBase) {
   requireFile(path.join(relativeBase, 'assets', 'AssetManifest.bin'), 100);
   requireJson(path.join(relativeBase, 'assets', 'AssetManifest.bin.json'));
   requireJson(path.join(relativeBase, 'assets', 'FontManifest.json'));
+  requireFile(
+    path.join(relativeBase, 'assets', 'assets', 'games', 'domino', 'index.html'),
+    50_000,
+  );
   requireFile(
     path.join(relativeBase, 'assets', 'fonts', 'MaterialIcons-Regular.otf'),
     1_000,

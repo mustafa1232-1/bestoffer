@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:simple_icons/simple_icons.dart';
 
+import '../../../core/platform/ios_store_policy.dart';
+
 enum MarketFieldKind { text, number, select }
 
 class MarketFieldDefinition {
@@ -450,7 +452,25 @@ const marketFields = <String, MarketFieldDefinition>{
   'artist': MarketFieldDefinition('artist', 'الفنان/الصانع'),
 };
 
-const openMarketCatalog = <MarketCategory>[
+/// Vehicle listings (cars, motorcycles) are removed from the open market
+/// while the cars section is turned off. Spare parts stay.
+const hiddenOpenMarketVehicleSubcategories = <String>{'cars', 'motorcycles'};
+
+bool isOpenMarketSubcategoryHidden(String? subcategory) {
+  final code = (subcategory ?? '').trim().toLowerCase();
+  if (code.isEmpty) return false;
+  return carsHidden && hiddenOpenMarketVehicleSubcategories.contains(code);
+}
+
+final List<MarketCategory> openMarketCatalog = [
+  for (final category in _openMarketCatalogAll)
+    MarketCategory(category.code, category.label, category.icon, [
+      for (final subcategory in category.subcategories)
+        if (!isOpenMarketSubcategoryHidden(subcategory.code)) subcategory,
+    ]),
+];
+
+const _openMarketCatalogAll = <MarketCategory>[
   MarketCategory('furniture', 'أثاث', Icons.chair_alt_outlined, [
     MarketSubcategory(
       'sofas',

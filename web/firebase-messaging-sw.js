@@ -11,6 +11,11 @@ firebase.initializeApp({
   measurementId: "G-MYS8SC0PJ5",
 });
 
+// Take over immediately after a web update so push fixes apply without
+// waiting for every open tab to close.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
 const messaging = firebase.messaging();
 
 function isActionRequired(data, notification) {
@@ -74,7 +79,8 @@ messaging.onBackgroundMessage((payload) => {
       : [],
     data,
   };
-  self.registration.showNotification(title, options);
+  // Returning the promise keeps the worker alive until the notification is shown.
+  return self.registration.showNotification(title, options);
 });
 
 self.addEventListener("notificationclick", (event) => {

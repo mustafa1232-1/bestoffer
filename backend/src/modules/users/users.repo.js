@@ -350,6 +350,22 @@ export async function deleteMyAccountData({
          AND memory_type = 'mimo'`,
       [normalizedUserId]
     );
+    // Staff alerts carry the customer's name; remove them before their carts.
+    await updateIfTable(
+      client,
+      "live_cart",
+      `DELETE FROM app_notification
+        WHERE type IN ('admin_live_cart_started','admin_live_cart_checkout')
+          AND (payload->>'liveCartId') IN (
+            SELECT id::text FROM live_cart WHERE customer_user_id = $1)`,
+      [normalizedUserId]
+    );
+    await updateIfTable(
+      client,
+      "live_cart",
+      `DELETE FROM live_cart WHERE customer_user_id = $1`,
+      [normalizedUserId]
+    );
     await updateIfTable(
       client,
       "mimo_learning_event",

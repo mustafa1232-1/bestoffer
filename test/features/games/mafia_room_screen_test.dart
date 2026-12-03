@@ -53,6 +53,18 @@ class _FakeMafiaApi extends GamesApi {
   int? reportedPlayerId;
   String? reportReason;
   int snapshotReads = 0;
+  Object? snapshotError;
+  Object? leaveError;
+  int leaves = 0;
+  bool? lastExpectLobby;
+
+  @override
+  Future<void> leaveMafia(int roomId, {bool expectLobby = false}) async {
+    leaves++;
+    lastExpectLobby = expectLobby;
+    if (leaveError != null) throw leaveError!;
+  }
+
   Completer<Map<String, dynamic>>? delayedSnapshot;
   Completer<Map<String, dynamic>>? delayedVoice;
   bool failMessage = false;
@@ -61,6 +73,7 @@ class _FakeMafiaApi extends GamesApi {
   @override
   Future<Map<String, dynamic>> mafiaSnapshot(int roomId) async {
     snapshotReads++;
+    if (snapshotError != null) throw snapshotError!;
     final delayed = delayedSnapshot;
     delayedSnapshot = null;
     return delayed == null ? value : delayed.future;
@@ -268,7 +281,53 @@ Future<void> _pumpAnimatedRoom(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 900));
 }
 
+DioException _serverError(int status, String code) => DioException.badResponse(
+  statusCode: status,
+  requestOptions: RequestOptions(),
+  response: Response(
+    requestOptions: RequestOptions(),
+    statusCode: status,
+    data: {'message': code, 'requestId': 'x'},
+  ),
+);
+
 void main() {
+  testWidgets('leaving asks first, then tells the server', (tester) async {
+    final api = _FakeMafiaApi(_snapshot());
+    await _pumpRoom(tester, api);
+    await tester.tap(find.byKey(const ValueKey('mafia-leave-room')));
+    await _pumpAnimatedRoom(tester);
+    expect(api.leaves, 0);
+    await tester.tap(find.byKey(const ValueKey('mafia-confirm-leave')));
+    await _pumpAnimatedRoom(tester);
+    expect(api.leaves, 1);
+    expect(api.lastExpectLobby, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed leave keeps the player in the room', (tester) async {
+    final api = _FakeMafiaApi(_snapshot())
+      ..leaveError = _serverError(503, 'SERVER_ERROR');
+    await _pumpRoom(tester, api);
+    await tester.tap(find.byKey(const ValueKey('mafia-leave-room')));
+    await _pumpAnimatedRoom(tester);
+    await tester.tap(find.byKey(const ValueKey('mafia-confirm-leave')));
+    await _pumpAnimatedRoom(tester);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byKey(const ValueKey('mafia-leave-room')), findsOneWidget);
+  });
+
+  testWidgets('a kicked player is told, using the real server error', (
+    tester,
+  ) async {
+    final api = _FakeMafiaApi(_snapshot());
+    await _pumpRoom(tester, api);
+    api.snapshotError = _serverError(403, 'MAFIA_ROOM_FORBIDDEN');
+    await tester.pump(const Duration(seconds: 16));
+    await _pumpAnimatedRoom(tester);
+    expect(find.text('تم إخراجك من الغرفة'), findsOneWidget);
+  });
+
   testWidgets(
     'confirmed reaction renders from its card without another snapshot',
     (tester) async {

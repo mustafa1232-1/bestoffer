@@ -11,6 +11,7 @@ import '../../../core/forms/backend_field_error_parser.dart'
 import '../../../core/files/local_image_file.dart';
 import '../../../core/network/api_error_mapper.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/phone_verification_prompt.dart';
 import '../../../core/network/session_invalidation.dart';
 import '../../../core/media/media_cache_service.dart';
 import '../../../core/storage/secure_storage.dart';
@@ -232,6 +233,16 @@ class AuthController extends StateNotifier<AuthState> {
   Timer? _sessionRetryTimer;
   int _sessionRetryAttempt = 0;
 
+  void _syncPhoneVerificationGate(UserModel? user) {
+    final role = user?.role.trim().toLowerCase();
+    final isCustomer = role == 'user' || role == 'customer';
+    if (isCustomer && user?.phoneVerified != true) {
+      PhoneVerificationPromptCoordinator.instance.request();
+      return;
+    }
+    PhoneVerificationPromptCoordinator.instance.clear();
+  }
+
   Future<String?> _readStoredTokenOrNull(SecureStore store) async {
     try {
       final token = await store.readToken().timeout(kAuthStorageReadTimeout);
@@ -274,6 +285,7 @@ class AuthController extends StateNotifier<AuthState> {
     SessionRestoreResult restore,
   ) async {
     await store.clear();
+    PhoneVerificationPromptCoordinator.instance.clear();
     ref.read(dioClientProvider).takeLatestSessionRestoreResult();
     SessionRecoveryCoordinator.instance.reset();
     state = AuthState(
@@ -300,6 +312,7 @@ class AuthController extends StateNotifier<AuthState> {
     await store.saveGuestMode(false);
     SessionRecoveryCoordinator.instance.reset();
     state = AuthState(user: user, token: latestToken, guestMode: false);
+    _syncPhoneVerificationGate(user);
   }
 
   Future<void> bootstrap() {
@@ -505,6 +518,7 @@ class AuthController extends StateNotifier<AuthState> {
         clearErrorCode: true,
         clearSessionRestoreStatus: true,
       );
+      _syncPhoneVerificationGate(user);
     } on DeviceApprovalRequiredException catch (e) {
       state = AuthState(
         pendingDeviceApprovalToken: e.approvalToken,
@@ -537,6 +551,7 @@ class AuthController extends StateNotifier<AuthState> {
           );
       final token = await ref.read(secureStoreProvider).readToken();
       state = AuthState(user: user, token: token, guestMode: false);
+      _syncPhoneVerificationGate(user);
       return true;
     } on DioException catch (e) {
       state = state.copyWith(
@@ -558,6 +573,7 @@ class AuthController extends StateNotifier<AuthState> {
         .read(authRepoProvider)
         .completeTemporaryPinChange(currentPin: currentPin, newPin: newPin);
     state = state.copyWith(user: user, loading: false, error: null);
+    _syncPhoneVerificationGate(user);
   }
 
   Future<void> register(
@@ -610,6 +626,7 @@ class AuthController extends StateNotifier<AuthState> {
         clearValidationError: true,
         clearErrorCode: true,
       );
+      _syncPhoneVerificationGate(user);
     } on DioException catch (e) {
       final parsed = parseBackendFieldErrors(e);
       state = state.copyWith(
@@ -908,6 +925,7 @@ class AuthController extends StateNotifier<AuthState> {
     }
     await ref.read(authRepoProvider).logout();
     await ref.read(secureStoreProvider).clear();
+    PhoneVerificationPromptCoordinator.instance.clear();
     state = const AuthState();
   }
 
@@ -1010,6 +1028,7 @@ class AuthController extends StateNotifier<AuthState> {
         clearValidationError: true,
         clearErrorCode: true,
       );
+      _syncPhoneVerificationGate(updated);
       return true;
     } on DioException catch (e) {
       final parsed = parseBackendFieldErrors(e);
@@ -1037,6 +1056,7 @@ class AuthController extends StateNotifier<AuthState> {
       await api.completePhoneVerification(proof);
       final refreshed = await ref.read(authRepoProvider).me();
       state = state.copyWith(user: refreshed, error: null);
+      _syncPhoneVerificationGate(refreshed);
       return refreshed.phoneVerified;
     } on DioException catch (e) {
       state = state.copyWith(

@@ -93,7 +93,7 @@ export async function listKnowledgeEvents(userId) {
   const result = await q(
     `SELECT e.id,e.event_type,e.title,e.status,e.team_size,e.max_teams,e.best_of,
        e.prize_title,e.prize_description,e.prize_is_mock,e.starts_at,e.ends_at,
-       e.is_private,e.created_by_user_id,
+       e.is_private,e.created_by_user_id,e.host_user_id,e.invite_only,
        COUNT(DISTINCT t.id)::int AS registered_teams,
        COUNT(DISTINCT tm.user_id)::int AS occupied_seats,
        COUNT(DISTINCT CASE WHEN m.status='active' THEN m.id END)::int AS active_matches
@@ -106,7 +106,11 @@ export async function listKnowledgeEvents(userId) {
          (e.status='registration' AND (e.is_private=FALSE OR e.created_by_user_id=$1)) OR
          (e.created_by_user_id=$1 AND e.status IN ('closed','active'))
        )) OR
-       (e.event_type='tournament' AND e.status IN ('registration','active','completed'))
+       (e.event_type='tournament' AND e.status IN ('registration','active','completed') AND (
+         NOT e.invite_only OR e.host_user_id=$1
+         OR EXISTS (SELECT 1 FROM maslaki_quiz_team_member vm WHERE vm.event_id=e.id AND vm.user_id=$1)
+         OR EXISTS (SELECT 1 FROM game_tournament_invite vi WHERE vi.game='knowledge' AND vi.event_id=e.id
+                    AND vi.user_id=$1 AND vi.status IN ('pending','accepted'))))
      )
      GROUP BY e.id ORDER BY CASE WHEN e.status='active' THEN 0 WHEN e.status='registration' THEN 1 ELSE 2 END,e.created_at DESC LIMIT 100`,
     [safeUserId],
@@ -115,6 +119,7 @@ export async function listKnowledgeEvents(userId) {
     id: Number(row.id), type: row.event_type, title: row.title, status: row.status,
     teamSize: Number(row.team_size), bestOf: Number(row.best_of), maxTeams: Number(row.max_teams),
     isPrivate: row.is_private === true, isMine: Number(row.created_by_user_id) === safeUserId,
+    inviteOnly: row.invite_only === true, isHost: row.host_user_id != null && Number(row.host_user_id) === safeUserId,
     occupiedSeats: Number(row.occupied_seats), totalSeats: Number(row.team_size) * 2,
     registeredTeams: Number(row.registered_teams), activeMatches: Number(row.active_matches),
     prize: row.prize_title ? { title: row.prize_title, description: row.prize_description, mock: row.prize_is_mock } : null,
@@ -363,7 +368,8 @@ export async function leaveKnowledgeRoomSeat(userId, eventId) {
   } catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
 }
 
-export async function registerTeam(userId, eventId, teamName) {
+/** [byHost]: the tournament's host adds this person; no invitation needed. */
+export async function registerTeam(userId, eventId, teamName, { byHost = false } = {}) {
   const safeUserId = id(userId);
   const safeEventId = id(eventId);
   const client = await pool.connect();
@@ -371,8 +377,8 @@ export async function registerTeam(userId, eventId, teamName) {
     await client.query("BEGIN");
     // Serialize registrations per event so retries (including concurrent taps)
     // return the player's existing team instead of hitting UNIQUE(event_id,user_id).
-    await client.query(
-      "SELECT id FROM maslaki_quiz_event WHERE id=$1 FOR UPDATE",
+    const locked = await client.query(
+      "SELECT id,invite_only FROM maslaki_quiz_event WHERE id=$1 FOR UPDATE",
       [safeEventId],
     );
     const existing = await client.query(
@@ -392,6 +398,15 @@ export async function registerTeam(userId, eventId, teamName) {
         joinCode: team.join_code,
         alreadyRegistered: true,
       };
+    }
+    // An invite-only tournament takes only people its host added or invited.
+    if (locked.rows[0]?.invite_only && !byHost) {
+      const invited = await client.query(
+        `UPDATE game_tournament_invite SET status='accepted',responded_at=COALESCE(responded_at,NOW())
+          WHERE game='knowledge' AND event_id=$1 AND user_id=$2 AND status IN ('pending','accepted') RETURNING id`,
+        [safeEventId, safeUserId],
+      );
+      if (!invited.rows[0]) throw new AppError("TOURNAMENT_INVITE_ONLY", { status: 403 });
     }
     const team = await createTeamTx(client, safeEventId, safeUserId, teamName);
     await client.query("COMMIT");
@@ -506,6 +521,27 @@ export async function joinKnowledgeTeam(userId, joinCode) {
   }
 }
 
+/** A host's tournament: one person per side (1 v 1), invite-only unless said otherwise. */
+export async function removeKnowledgePlayer(eventId, userId) {
+  const result = await q(
+    `DELETE FROM maslaki_quiz_team t USING maslaki_quiz_event e
+      WHERE t.event_id=$1 AND e.id=t.event_id AND e.status='registration'
+        AND EXISTS (SELECT 1 FROM maslaki_quiz_team_member m WHERE m.team_id=t.id AND m.user_id=$2) RETURNING t.id`,
+    [id(eventId), id(userId)],
+  );
+  if (!result.rowCount) throw new AppError("TOURNAMENT_PLAYER_NOT_REMOVABLE", { status: 409 });
+  return { ok: true };
+}
+
+export async function cancelKnowledgeTournament(eventId) {
+  const result = await q(
+    `UPDATE maslaki_quiz_event SET status='cancelled',updated_at=NOW()
+      WHERE id=$1 AND event_type='tournament' AND status='registration' RETURNING id`, [id(eventId)],
+  );
+  if (!result.rowCount) throw new AppError("TOURNAMENT_NOT_CANCELLABLE", { status: 409 });
+  return { ok: true };
+}
+
 export async function createKnowledgeTournament(actor, input) {
   if (!actor.canManageGames) throw new AppError('FORBIDDEN', { status: 403 });
   const creatorId = id(actor.userId);
@@ -516,11 +552,12 @@ export async function createKnowledgeTournament(actor, input) {
   if (teamSize < 1 || teamSize > 4 || maxTeams < 2 || maxTeams > 64) throw new AppError("TOURNAMENT_SETTINGS_INVALID", { status: 400 });
   const result = await q(
     `INSERT INTO maslaki_quiz_event
-       (event_type,title,team_size,max_teams,prize_title,prize_description,prize_is_mock,starts_at,ends_at,created_by_user_id,best_of)
-     VALUES('tournament',$1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       (event_type,title,team_size,max_teams,prize_title,prize_description,prize_is_mock,starts_at,ends_at,created_by_user_id,best_of,host_user_id,invite_only)
+     VALUES('tournament',$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
      RETURNING id,title,status,team_size,max_teams,prize_title,prize_description,prize_is_mock,starts_at,ends_at`,
     [input.title, teamSize, maxTeams, input.prizeTitle || null, input.prizeDescription || null,
-      input.prizeIsMock !== false, input.startsAt || null, input.endsAt || null, creatorId, bestOf],
+      input.prizeIsMock !== false, input.startsAt || null, input.endsAt || null, creatorId, bestOf,
+      actor.hostId ? id(actor.hostId) : null, input.inviteOnly === true],
   );
   const event = result.rows[0];
   return { id: Number(event.id), title: event.title, status: event.status, teamSize: Number(event.team_size),

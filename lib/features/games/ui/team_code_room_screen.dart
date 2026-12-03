@@ -391,9 +391,8 @@ class _LobbyView extends ConsumerWidget {
       children: [
         Text(
           'ردهة الفريق',
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 6),
         Text(
@@ -462,9 +461,8 @@ class _LobbyView extends ConsumerWidget {
         const SizedBox(height: 18),
         Text(
           'اللاعبون ${members.length}/4',
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 8),
         ...members.map(
@@ -553,9 +551,8 @@ class _GameView extends ConsumerWidget {
             Expanded(
               child: Text(
                 'الخزنة ${_int(round['index'])} من 3',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w900),
               ),
             ),
             _Metric(
@@ -785,9 +782,8 @@ class _ProposalPanel extends ConsumerWidget {
         children: [
           Text(
             'تصويت جارٍ',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 6),
           Text(
@@ -799,9 +795,9 @@ class _ProposalPanel extends ConsumerWidget {
           const SizedBox(height: 8),
           Builder(
             builder: (context) {
-              final active = _listOfMaps(
-                snapshot['members'],
-              ).where((member) => member['isActive'] == true).length;
+              final active = _listOfMaps(snapshot['members'])
+                  .where((member) => member['isActive'] == true)
+                  .length;
               final required = active ~/ 2 + 1;
               final approvals = votes
                   .where((vote) => vote['vote'] == 'approve')
@@ -870,9 +866,8 @@ class _ResultView extends ConsumerWidget {
               ? 'انتهى وقت الخزنة'
               : 'انتهت الجولة',
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 6),
         Text(
@@ -919,8 +914,7 @@ class _ResultView extends ConsumerWidget {
         ),
         if (completed && me['rewardEligible'] == true)
           const _Notice(
-            text:
-                'أنت مؤهل لمكافأة الاختبار. ستظهر في سجل الجولات بعبارة غير قابلة للاستخدام.',
+            text: 'أنت مؤهل لمكافأة الاختبار. ستظهر في سجل الجولات بعبارة غير قابلة للاستخدام.',
           ),
         const SizedBox(height: 10),
         FilledButton.icon(
@@ -1253,9 +1247,8 @@ class _SectionTitle extends StatelessWidget {
         const SizedBox(width: 7),
         Text(
           title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w900),
         ),
       ],
     ),

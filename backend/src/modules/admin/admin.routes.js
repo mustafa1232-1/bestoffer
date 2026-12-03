@@ -20,6 +20,7 @@ import * as employees from "../employees/employees.controller.js";
 import * as hradmin from "../employees/hradmin.controller.js";
 import * as evaluation from "../employees/evaluation.controller.js";
 import * as guides from "../guides/guides.controller.js";
+import * as liveCarts from "../live-carts/live-carts.controller.js";
 import * as orderRevisions from "../orders/order-revisions.controller.js";
 
 export const adminRouter = Router();
@@ -139,6 +140,27 @@ adminRouter.get(
   "/monitoring/taxi/rides/:rideId",
   requirePermission("taxi.rides.read"),
   monitoring.taxiRideDetail
+);
+// السلات المباشرة: ما يضيفه الزبون قبل الطلب.
+adminRouter.get(
+  "/live-carts",
+  requirePermission("orders.live_carts.read"),
+  liveCarts.adminList
+);
+adminRouter.get(
+  "/live-carts/stats",
+  requirePermission("orders.live_carts.read"),
+  liveCarts.adminStats
+);
+adminRouter.get(
+  "/live-carts/:cartId",
+  requirePermission("orders.live_carts.read"),
+  liveCarts.adminDetail
+);
+adminRouter.post(
+  "/live-carts/:cartId/handling",
+  requirePermission("orders.live_carts.read"),
+  liveCarts.adminHandle
 );
 adminRouter.get(
   "/monitoring/orders",

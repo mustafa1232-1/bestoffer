@@ -14,6 +14,8 @@ import '../domain/reel_view_data.dart';
 import '../upload/reel_map_normalizer.dart';
 import 'reel_page_v3.dart';
 import 'reel_playback_coordinator.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 /// Full-screen vertical Reels experience (§3 "SocialReelsScreenV3").
 ///
@@ -458,6 +460,7 @@ class _SocialReelsScreenV3State extends ConsumerState<SocialReelsScreenV3>
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     final currentUserId = ref.watch(authControllerProvider).user?.id;
     _refreshFollowScope(currentUserId);
     return Scaffold(

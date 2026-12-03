@@ -51,7 +51,7 @@ export function validateCreateOrder(body) {
   const storeOrders = Array.isArray(body?.storeOrders) ? body.storeOrders : null;
 
   if (storeOrders) {
-    if (storeOrders.length === 0 || storeOrders.length > 3) {
+    if (storeOrders.length === 0 || storeOrders.length > 6) {
       errors.push("storeOrders");
     } else {
       for (let storeIndex = 0; storeIndex < storeOrders.length; storeIndex += 1) {

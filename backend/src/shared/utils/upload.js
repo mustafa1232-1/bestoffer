@@ -34,9 +34,58 @@ import { ensureUploadsDir, uploadsDir } from "./uploads.js";
  */
 const useR2Storage = isR2UploadsEnabled();
 const allowLocalUploadFallback = !env.isProduction;
+const persistentUploadFallbackEnabled = Boolean(
+  env.isProduction &&
+    env.uploadsPersistentFallbackEnabled === true &&
+    path.isAbsolute(uploadsDir),
+);
 ensureUploadsDir();
 let lastR2UploadError = null;
 let lastR2UploadAt = null;
+let lastPersistentFallbackAlertAt = 0;
+
+async function notifyPersistentUploadFallback(error) {
+  const now = Date.now();
+  const cooldownMs = Math.max(
+    60_000,
+    Number(env.uploadsPersistentFallbackAlertCooldownMinutes || 30) * 60_000,
+  );
+  if (now - lastPersistentFallbackAlertAt < cooldownMs) return;
+  // Set before I/O so a burst of concurrent uploads cannot generate a flood
+  // of admin pushes while the storage provider is unavailable.
+  lastPersistentFallbackAlertAt = now;
+  try {
+    const [{ createManyNotifications }, { listBackofficeNotificationUserIds }] =
+      await Promise.all([
+        import("../../modules/notifications/notifications.repo.js"),
+        import("../../modules/admin/admin-notification-recipients.js"),
+      ]);
+    const userIds = await listBackofficeNotificationUserIds({ limit: 100 });
+    if (userIds.length === 0) return;
+    await createManyNotifications(
+      userIds.map((userId) => ({
+        userId,
+        type: "ops.storage.r2_fallback_active",
+        title: "تنبيه عاجل: تم التحويل إلى تخزين Railway",
+        body: "تعطل رفع الملفات إلى Cloudflare R2. تُحفظ الملفات الجديدة مؤقتًا على قرص Railway الدائم؛ فعّل R2 ثم راجع التخزين.",
+        payload: {
+          target: "admin_ops_alerts",
+          targetModule: "admin",
+          severity: "critical",
+          source: "r2_upload_fallback",
+          reason: String(error?.message || "R2_UPLOAD_FAILED").slice(0, 300),
+          requiresAction: true,
+        },
+      })),
+    );
+  } catch (notificationError) {
+    // Upload fallback must never fail just because push delivery is unavailable.
+    console.error(
+      "[uploads] failed to notify persistent fallback:",
+      notificationError?.message || notificationError,
+    );
+  }
+}
 
 function shouldRetainLocalTempForStream(file) {
   return (
@@ -423,6 +472,20 @@ const r2Storage = {
         } catch (error) {
           lastR2UploadError = String(error?.message || "R2_UPLOAD_FAILED");
           lastR2UploadAt = new Date().toISOString();
+          if (persistentUploadFallbackEnabled) {
+            await notifyPersistentUploadFallback(error);
+            done(null, {
+              destination: uploadsDir,
+              filename,
+              path: localPath,
+              location: `${req.protocol}://${req.get("host")}/uploads/${filename}`,
+              size,
+              mimetype: file.mimetype,
+              storageProvider: "railway_persistent_fallback",
+              r2FallbackActive: true,
+            });
+            return;
+          }
           safeUnlink(localPath);
           const r2Error = new Error("R2_UPLOAD_FAILED");
           r2Error.status = 503;
@@ -639,6 +702,8 @@ export function getUploadRuntimeStatus() {
     provider: useR2Storage ? "r2" : "local",
     r2Enabled: useR2Storage,
     localFallbackAllowed: allowLocalUploadFallback,
+    persistentFallbackEnabled: persistentUploadFallbackEnabled,
+    persistentFallbackPath: persistentUploadFallbackEnabled ? uploadsDir : null,
     contentValidation: "magic-bytes",
     lastR2UploadError,
     lastR2UploadAt,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/auth_controller.dart';
+import '../domain/auth_input_normalizer.dart';
 import 'otp_proof_dialog.dart';
 
 class MandatoryPhoneVerificationScreen extends ConsumerStatefulWidget {
@@ -25,15 +26,21 @@ class _MandatoryPhoneVerificationScreenState
     super.dispose();
   }
 
-  String _normalizedPhone(String value) =>
-      value.replaceAll(RegExp(r'[^0-9+]'), '').trim();
+  String _normalizedPhone(String value) => normalizeIraqiPhoneForAuth(value);
 
   Future<void> _verify() async {
     final user = ref.read(authControllerProvider).user;
     if (user == null || _busy) return;
     final enteredPhone = _normalizedPhone(_phoneController.text);
     final accountPhone = _normalizedPhone(user.phone);
-    if (enteredPhone.isEmpty || enteredPhone != accountPhone) {
+    final phoneIssue = validateIraqiPhoneForAuth(_phoneController.text);
+    if (phoneIssue != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(iraqiPhoneValidationMessageAr(phoneIssue))),
+      );
+      return;
+    }
+    if (enteredPhone != accountPhone) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('اكتب رقم الهاتف المسجل في حسابك بصورة صحيحة.'),
@@ -85,7 +92,7 @@ class _MandatoryPhoneVerificationScreenState
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'لحماية حسابك، اكتب رقم الهاتف المسجل ثم أكّده مرة واحدة عبر واتساب.',
+                    'لحماية حسابك، اكتب رقم الهاتف المسجل ثم أكّده مرة واحدة برسالة SMS.',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 20),
@@ -104,7 +111,7 @@ class _MandatoryPhoneVerificationScreenState
                   FilledButton.icon(
                     onPressed: _busy ? null : _verify,
                     icon: const Icon(Icons.chat_rounded),
-                    label: Text(_busy ? 'جاري التحقق...' : 'إرسال رمز واتساب'),
+                    label: Text(_busy ? 'جاري التحقق...' : 'إرسال رمز SMS'),
                   ),
                   if (widget.allowLogout)
                     TextButton(

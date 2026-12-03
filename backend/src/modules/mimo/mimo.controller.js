@@ -16,6 +16,7 @@ import { mimoEmbedder } from "./mimo.embedding.js";
 import { resolveMimoFoundation } from "./mimo.foundation.js";
 import { analyzeMimoLearning, mimoLearningScope } from "./mimo.learning.js";
 import { mimoLearningWorkerStatus } from "./mimo.learning.worker.js";
+import { analyzeMimoConversation, buildMimoClarification, buildMimoSecurityResponse } from "./mimo.context.js";
 import {
   beginMimoTurn,
   findMimoCachedAnswer,
@@ -149,6 +150,7 @@ export async function feedback(req, res, next) {
       "outdated",
       "unclear",
       "not_completed",
+      "need_human",
     ]);
     const reason = allowedReasons.has(String(body.reason || ""))
       ? String(body.reason)
@@ -319,6 +321,20 @@ export function safeAttachments(list, hosts = new Set()) {
       mimeType: a.mimeType ? String(a.mimeType).slice(0, 60) : "image/jpeg",
       fileSizeBytes: Number(a.fileSizeBytes) || null,
     }));
+}
+
+/** Converts accepted local upload paths to URLs a vision provider can fetch. */
+export function visionAttachments(list, req) {
+  const protocol = String(req?.protocol || "https").replace(/[^a-z]/gi, "") || "https";
+  const host = String(req?.get?.("host") || "").trim();
+  return (Array.isArray(list) ? list : [])
+    .map((attachment) => {
+      const fileUrl = String(attachment?.fileUrl || "");
+      if (/^https?:\/\//i.test(fileUrl)) return attachment;
+      if (!host || !/^\/uploads\//i.test(fileUrl)) return null;
+      return { ...attachment, fileUrl: `${protocol}://${host}${fileUrl}` };
+    })
+    .filter(Boolean);
 }
 
 /** GET /api/mimo/admin/dashboard?days=30 */
@@ -595,6 +611,8 @@ export async function chat(req, res, next) {
   const lang = body.lang === "en" ? "en" : "ar";
   const context = body.context && typeof body.context === "object" ? body.context : {};
   const question = String(body.messages.at(-1)?.content || "").trim();
+  const conversation = analyzeMimoConversation(body.messages, { summary: body.summary });
+  const contextualQuestion = conversation.routingQuestion || question;
   const cacheEligible = isMimoCacheEligible(question, {
     historyLength: body.messages.length,
     summary: body.summary,
@@ -636,10 +654,47 @@ export async function chat(req, res, next) {
   }, 15000);
 
   try {
-    const localCatalog = await within(
-      catalogResolver({ question, userId: req.userId, lang }).catch(() => null),
-      1_200
-    );
+    const localGuardReply = buildMimoSecurityResponse(conversation, lang);
+    const clarification = localGuardReply || buildMimoClarification(conversation, lang);
+    if (clarification) {
+      const clarificationUi = [
+        ...(clarification.replies.length ? [{ type: "replies", items: clarification.replies }] : []),
+        { type: "mood", mood: "curious" },
+      ];
+      emit("delta", { text: clarification.text });
+      for (const event of clarificationUi) emit("ui", event);
+      emit("done", {
+        text: clarification.text,
+        ui: clarificationUi.map((item) => item.type),
+        refs: "",
+        clarification: true,
+        reason: clarification.reason,
+      });
+      const turn = await storedTurn;
+      if (turn) {
+        await finishMimoTurn({
+          turn,
+          userId: req.userId,
+          question,
+          answer: clarification.text,
+          lang,
+          source: localGuardReply ? "security_guard" : "clarification",
+          ui: clarificationUi,
+          metadata: { reason: clarification.reason },
+        }).catch(() => {});
+      }
+      return undefined;
+    }
+
+    // The fast catalog path only sees names/descriptions and cannot prove an
+    // ingredient or exclusion is absent. Let the full agent handle those
+    // requests so it can warn and verify instead of presenting a false-safe card.
+    const localCatalog = conversation.taskExclusions.length
+      ? null
+      : await within(
+          catalogResolver({ question: contextualQuestion, userId: req.userId, lang }).catch(() => null),
+          1_200
+        );
     if (localCatalog) {
       emit("delta", { text: localCatalog.text });
       for (const event of localCatalog.ui || []) emit("ui", event);
@@ -804,6 +859,7 @@ export async function chat(req, res, next) {
     const client = meter.llm;
     const started = Date.now();
     const attachments = safeAttachments(body.attachments, uploadHosts(req));
+    const modelAttachments = visionAttachments(attachments, req);
     const [firstName, memory] = await Promise.all([
       firstNameOf(req.userId),
       loadMimoMemory(mem(), req.userId).catch(() => null),
@@ -820,11 +876,14 @@ export async function chat(req, res, next) {
         knowledgeDeps: knowledge(),
         signal: abort.signal,
         supportDeps: supportD(),
-        clientInfo: context.client && typeof context.client === "object" ? context.client : {},
+        clientInfo: {
+          ...(context.client && typeof context.client === "object" ? context.client : {}),
+          ...(context.cart && typeof context.cart === "object" ? { cart: context.cart } : {}),
+        },
         userName: firstName,
         attachments,
       }),
-      attachments,
+      attachments: modelAttachments,
       summary: typeof body.summary === "string" ? body.summary : "",
       memory,
       memoryDeps: mem(),
@@ -963,7 +1022,7 @@ export async function chat(req, res, next) {
       }
       // Visible in the server logs (e.g. MIMO_LLM_NO_CREDIT = OpenAI credit ran out).
       console.warn(`[mimo] fallback reply: ${error?.code || error?.message || "MIMO_FAILED"}`);
-      const fb = contextualFallbackReply(question, lang);
+      const fb = contextualFallbackReply(contextualQuestion, lang);
       emit("delta", { text: fb.text });
       for (const event of fb.ui) emit("ui", event);
       emit("done", { text: fb.text, fallback: true, reason: error?.code || "MIMO_FAILED" });

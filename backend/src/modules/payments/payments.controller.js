@@ -2,6 +2,12 @@ import * as repo from "./payments.repo.js";
 import { createFibCardClient, fibCardConfigFromEnv } from "./fib-card.client.js";
 import { createFibClient, fibConfigFromEnv } from "./fib.client.js";
 import { createPaymentsService } from "./payments.service.js";
+import {
+  createZaincashClient,
+  transactionIdFromPayload,
+  verifyZaincashJwt,
+  zaincashConfigFromEnv,
+} from "./zaincash.client.js";
 import { AppError } from "../../shared/utils/errors.js";
 
 let service = null;
@@ -13,6 +19,7 @@ function defaultService() {
     repo,
     fib,
     card: createFibCardClient(fibCardConfigFromEnv()),
+    zaincash: createZaincashClient(zaincashConfigFromEnv()),
     orders: {
       previewOrder: async (...args) => (await import("../orders/orders.service.js")).previewOrder(...args),
       createPrepaidOrderGroup: async (...args) =>
@@ -126,6 +133,61 @@ export async function cardReturn(req, res) {
 .c{background:#fff;border-radius:18px;padding:28px 22px;max-width:360px;text-align:center;box-shadow:0 6px 24px #0001}</style></head>
 <body><div class="c"><h2>تمّت خطوة البطاقة ✅</h2><p>ارجع لتطبيق مسلكي، راح يتأكد الدفع ويوصل طلبك للمتجر تلقائياً.</p>
 <p style="color:#5b6470;font-size:13px">You can close this page and return to the Maslaki app.</p></div></body></html>`);
+}
+
+/**
+ * GET /api/payments/zaincash/return/:publicId?result=success|failure&token=JWT
+ * Where ZainCash's page sends the customer back. The HS256 token is verified,
+ * then the inquiry API remains the source of truth for the payment result.
+ */
+export async function zaincashReturn(req, res) {
+  let row = null;
+  const config = zaincashConfigFromEnv();
+  const payload = verifyZaincashJwt(req.query?.token, config.apiKey);
+  const transactionId = transactionIdFromPayload(payload);
+  if (transactionId) {
+    try {
+      row = await defaultService().handleZaincashHint({
+        publicId: String(req.params.publicId),
+        transactionId,
+      });
+    } catch (error) {
+      console.warn("[payments] zaincash return sync failed:", error?.code || error?.message);
+    }
+  }
+  const status = String(row?.status || "");
+  const ok = ["paid", "creating_order", "order_created"].includes(status);
+  const failed = ["declined", "cancelled"].includes(status);
+  const title = ok ? "تم الدفع بزين كاش ✅" : failed ? "ما اكتمل الدفع" : "نتحقق من الدفع…";
+  const body = ok
+    ? "ارجع لتطبيق مسلكي، طلبك راح يوصل للمتجر تلقائياً."
+    : failed
+      ? "ما انسحب منك أي مبلغ. ارجع لتطبيق مسلكي وحاول مرة ثانية."
+      : "ارجع لتطبيق مسلكي، راح يتأكد الدفع تلقائياً خلال لحظات.";
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'");
+  res.type("html").send(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>مسلكي</title>
+<style>body{font-family:system-ui,sans-serif;background:#f6f3ec;color:#0b2440;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
+.c{background:#fff;border-radius:18px;padding:28px 22px;max-width:360px;text-align:center;box-shadow:0 6px 24px #0001}</style></head>
+<body><div class="c"><h2>${title}</h2><p>${body}</p>
+<p style="color:#5b6470;font-size:13px">You can close this page and return to the Maslaki app.</p></div></body></html>`);
+}
+
+/**
+ * POST /api/payments/zaincash/webhook { webhook_token } — production only,
+ * registered by ZainCash. A verified JWT only tells us which payment to
+ * re-check; the inquiry API remains the source of truth.
+ */
+export async function zaincashWebhook(req, res) {
+  const config = zaincashConfigFromEnv();
+  const payload = verifyZaincashJwt(req.body?.webhook_token, config.apiKey);
+  const transactionId = transactionIdFromPayload(payload);
+  if (!transactionId) return res.status(401).json({ ok: false });
+  res.status(200).json({ ok: true });
+  defaultService()
+    .handleZaincashHint({ transactionId })
+    .catch((error) => console.warn("[payments] zaincash webhook sync failed:", error?.code || error?.message));
 }
 
 const ADMIN_STATUSES = [

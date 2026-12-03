@@ -97,7 +97,7 @@ class CartState {
 
   bool get isMultiStore => storesCount > 1;
 
-  bool get reachedMaxStores => storesCount >= 3;
+  bool get reachedMaxStores => storesCount >= 6;
 
   int? get merchantId => storesCount == 1 ? items.first.merchantId : null;
 
@@ -170,8 +170,13 @@ class CartController extends StateNotifier<CartState> {
   Timer? _persistTimer;
   bool _restoring = true;
   bool _changedBeforeRestore = false;
+  bool _hasUserChanges = false;
+
+  /// False while the cart is only what was restored from disk.
+  bool get hasUserChanges => _hasUserChanges;
 
   void _setState(CartState value) {
+    _hasUserChanges = true;
     state = value;
     if (_restoring) _changedBeforeRestore = true;
     _persistTimer?.cancel();
@@ -192,7 +197,7 @@ class CartController extends StateNotifier<CartState> {
           .whereType<CartItemModel>()
           .where((item) => item.quantity > 0 && item.product.id > 0)
           .toList(growable: false);
-      if (items.map((item) => item.merchantId).toSet().length > 3) return;
+      if (items.map((item) => item.merchantId).toSet().length > 6) return;
       state = CartState(items: items, draftNote: map['draftNote']?.toString());
     } catch (_) {
       // A stale/corrupt cache must never prevent the app from opening.
@@ -241,7 +246,7 @@ class CartController extends StateNotifier<CartState> {
     final safeQuantity = quantity < 1 ? 1 : quantity;
     final storeIds = state.storeIds;
     final addingNewStore = !storeIds.contains(merchantId);
-    if (addingNewStore && storeIds.length >= 3) {
+    if (addingNewStore && storeIds.length >= 6) {
       return CartAddStatus.storeLimitExceeded;
     }
 

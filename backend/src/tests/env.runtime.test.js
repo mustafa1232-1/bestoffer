@@ -344,6 +344,32 @@ test("env prefers public railway database url for script entrypoints even with l
   });
 });
 
+test("env keeps private database url for scripts running inside a railway replica", async () => {
+  await withArgvEntry("/app/src/scripts/realtimeRuntimeCheck.js", async () => {
+    await withEnv(
+      {
+        NODE_ENV: "production",
+        DATABASE_URL: "postgres://user:pass@postgres.railway.internal:5432/db",
+        DATABASE_PUBLIC_URL: "postgres://user:pass@hopper.proxy.rlwy.net:12345/db",
+        JWT_SECRET: "x".repeat(32),
+        CORS_ORIGINS: "https://example.com",
+        AUTH_ALLOW_LEGACY_TOKENS: "false",
+        RAILWAY_SERVICE_NAME: "bestoffer",
+        RAILWAY_REPLICA_ID: "replica-1",
+        RAILWAY_DEPLOYMENT_ID: "deployment-1",
+        PORT: "3000",
+      },
+      async () => {
+        const mod = await loadEnvModule();
+        assert.equal(
+          mod.env.databaseUrl,
+          "postgres://user:pass@postgres.railway.internal:5432/db"
+        );
+      }
+    );
+  });
+});
+
 test("validateRuntimeEnv rejects invalid supabase realtime mode", async () => {
   await withEnv(
     {

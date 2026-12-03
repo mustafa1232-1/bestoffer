@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/assistant/ui/assistant_chat_screen.dart';
+import '../../features/auth/presentation/mandatory_phone_verification_screen.dart';
 import '../../features/auth/state/auth_controller.dart';
 import '../../features/auth/ui/merchants_list_screen.dart';
 import '../../features/coupons/ui/customer_coupons_hub_screen.dart';
@@ -26,6 +27,7 @@ import '../../features/taxi/ui/taxi_customer_tools_screen.dart';
 import '../../pages/map_page.dart';
 import '../i18n/app_localizations_context.dart';
 import '../i18n/locale_text.dart';
+import '../platform/ios_store_policy.dart';
 import 'maslaki_brand_mark.dart';
 import 'maslaki_wordmark.dart';
 
@@ -137,6 +139,7 @@ class MaslakiUserDrawer extends ConsumerWidget {
               ),
             ),
           ),
+          if (!pharmacyHidden)
           MaslakiDrawerEntry(
             icon: Icons.local_pharmacy_outlined,
             label: context.lt(ar: 'الصيدلية', en: 'Pharmacy'),
@@ -159,16 +162,19 @@ class MaslakiUserDrawer extends ConsumerWidget {
             label: context.lt(ar: 'الخدمات', en: 'Services'),
             onTap: () => open(const ServicesMarketplaceScreen()),
           ),
+          if (!jobsHidden)
           MaslakiDrawerEntry(
             icon: Icons.work_outline_rounded,
             label: context.lt(ar: 'الوظائف', en: 'Jobs'),
             onTap: () => open(const JobsHubScreen()),
           ),
+          if (!realEstateHidden)
           MaslakiDrawerEntry(
             icon: Icons.apartment_rounded,
             label: context.lt(ar: 'العقارات', en: 'Real estate'),
             onTap: () => open(const RealEstateMarketplaceScreen()),
           ),
+          if (!carsHidden)
           MaslakiDrawerEntry(
             icon: Icons.directions_car_filled_rounded,
             label: context.lt(ar: 'السيارات', en: 'Cars'),
@@ -290,9 +296,8 @@ class MaslakiUserDrawer extends ConsumerWidget {
                       backgroundColor: context.maslakiTokens.surfaceSecondary,
                       child: Text(
                         avatarLabel,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w900),
                       ),
                     ),
                   ),
@@ -342,6 +347,28 @@ class MaslakiUserDrawer extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: MaslakiSpacing.lg),
+            _PhoneVerificationDrawerCard(
+              verified: auth.user?.phoneVerified == true,
+              onTap: auth.user?.phoneVerified == true
+                  ? () async {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            context.lt(
+                              ar: 'حسابك مؤكد ورقم هاتفك موثق.',
+                              en: 'Your account and phone number are verified.',
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                  : () => open(
+                      const MandatoryPhoneVerificationScreen(
+                        allowLogout: false,
+                      ),
+                    ),
+            ),
+            const SizedBox(height: MaslakiSpacing.lg),
             for (var i = 0; i < sections.length; i++) ...[
               _MaslakiDrawerSection(section: sections[i]),
               if (i != sections.length - 1)
@@ -356,6 +383,100 @@ class MaslakiUserDrawer extends ConsumerWidget {
     return Drawer(
       width: MediaQuery.sizeOf(context).width.clamp(300.0, 372.0),
       child: panel,
+    );
+  }
+}
+
+class _PhoneVerificationDrawerCard extends StatelessWidget {
+  const _PhoneVerificationDrawerCard({
+    required this.verified,
+    required this.onTap,
+  });
+
+  final bool verified;
+  final Future<void> Function() onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = context.lt(
+      ar: verified ? 'الحساب مؤكد' : 'تأكيد الحساب',
+      en: verified ? 'Account verified' : 'Verify account',
+    );
+    final subtitle = context.lt(
+      ar: verified
+          ? 'رقم هاتفك موثق ويمكنك استخدام جميع الخدمات.'
+          : 'أكد رقم هاتفك عبر واتساب أو SMS لحماية حسابك.',
+      en: verified
+          ? 'Your phone is verified and all services are available.'
+          : 'Verify by WhatsApp or SMS to protect your account.',
+    );
+    final accent = verified
+        ? context.maslakiTokens.success
+        : context.maslakiTokens.primaryAccent;
+
+    return Semantics(
+      button: true,
+      label: title,
+      value: verified
+          ? context.lt(ar: 'مؤكد', en: 'Verified')
+          : context.lt(ar: 'غير مؤكد', en: 'Not verified'),
+      child: Material(
+        color: accent.withValues(alpha: 0.12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: accent.withValues(alpha: 0.55)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 12, 10),
+              child: Row(
+                children: [
+                  Icon(
+                    verified
+                        ? Icons.verified_rounded
+                        : Icons.verified_user_outlined,
+                    color: accent,
+                    size: 28,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w900),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: context.maslakiTokens.textMuted,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    verified
+                        ? Icons.check_circle_rounded
+                        : Icons.chevron_left_rounded,
+                    color: accent,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -459,9 +580,8 @@ class _MaslakiDrawerTile extends StatelessWidget {
           entry.label,
           textDirection: context.appTextDirection,
           textAlign: TextAlign.end,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
         trailing: Container(
           width: 40,

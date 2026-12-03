@@ -14,6 +14,7 @@ import '../state/knowledge_match_controller.dart';
 import 'knowledge_match_board.dart';
 import 'knowledge_series_picker.dart';
 import 'knowledge_tournament_bracket.dart';
+import 'tournaments/tournament_chat_screen.dart';
 
 class KnowledgeGameScreen extends ConsumerStatefulWidget {
   const KnowledgeGameScreen({super.key});
@@ -508,9 +509,8 @@ class _KnowledgeWaitingRoomScreenState
     if (widget.joinCode.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: widget.joinCode));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('تم نسخ رمز الفريق')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('تم نسخ رمز الفريق')));
   }
 
   Future<void> _takeSeat(String side) async {
@@ -1142,9 +1142,8 @@ class _KnowledgeMatchScreenState extends ConsumerState<KnowledgeMatchScreen>
       );
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(knowledgeErrorText(error))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(knowledgeErrorText(error))));
       }
     } finally {
       _rematching = false;
@@ -1190,9 +1189,8 @@ class _KnowledgeMatchScreenState extends ConsumerState<KnowledgeMatchScreen>
     } catch (error) {
       if (mounted) {
         if (_chatInput.text.trim().isEmpty) _chatInput.text = body;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(knowledgeErrorText(error))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(knowledgeErrorText(error))));
       }
     } finally {
       if (mounted) setState(() => _pendingChat.remove(local));
@@ -1216,9 +1214,8 @@ class _KnowledgeMatchScreenState extends ConsumerState<KnowledgeMatchScreen>
       await _load(quiet: true);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(knowledgeErrorText(error))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(knowledgeErrorText(error))));
       }
     }
   }
@@ -1563,7 +1560,13 @@ class _EventTile extends StatelessWidget {
               subtitle: Text(
                 '$roomSubtitle${_int(event['bestOf']) > 1 ? '\nالأفضل من ${event['bestOf']} جولات' : ''}',
               ),
-              trailing: const Icon(Icons.chevron_left_rounded),
+              trailing: tournament
+                  ? TournamentChatButton(
+                      game: 'knowledge',
+                      eventId: _int(event['id']),
+                      title: '${event['title'] ?? ''}',
+                    )
+                  : const Icon(Icons.chevron_left_rounded),
             ),
             if (prize.isNotEmpty)
               Padding(

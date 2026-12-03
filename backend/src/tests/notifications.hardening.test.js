@@ -640,3 +640,43 @@ test("notification action tracking only links notifications owned by the actor",
   assert.match(sql, /n\.id = \$1::bigint/i);
   assert.match(sql, /n\.user_id = \$2/i);
 });
+
+test("web push is sent with high urgency and the service-worker tag", () => {
+  const message = __notificationsRepoTestables.buildMulticastMessage(
+    {
+      id: 501,
+      type: "merchant_new_order",
+      title: "New order",
+      body: "Order #77",
+      payload: { appSurface: "store", requiresAction: true },
+    },
+    ["redacted-token"],
+    77,
+    { title: "New order", body: "Order #77" },
+    "store",
+  );
+  assert.equal(message.webpush.headers.Urgency, "high");
+  assert.equal(message.webpush.headers.TTL, String(15 * 60));
+  assert.equal(message.webpush.notification.tag, "501");
+  assert.equal(message.webpush.notification.requireInteraction, true);
+  assert.equal(message.webpush.notification.dir, "rtl");
+});
+
+test("full-screen web pushes stay data-only", () => {
+  const message = __notificationsRepoTestables.buildMulticastMessage(
+    {
+      id: 502,
+      type: "social.call.incoming",
+      title: "Call",
+      body: "",
+      payload: { appSurface: "user", sessionId: 9 },
+    },
+    ["redacted-token"],
+    null,
+    { title: "Call", body: "" },
+    "user",
+  );
+  assert.equal(message.webpush.headers.TTL, "45");
+  assert.equal(message.webpush.notification, undefined);
+  assert.equal(message.notification, undefined);
+});

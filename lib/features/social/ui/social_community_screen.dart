@@ -46,6 +46,8 @@ import 'widgets/social_voice_message_widgets.dart';
 import 'social_message_client_id.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 final _communityLiveNotificationsApiProvider = Provider<NotificationsApi>((
   ref,
@@ -3777,6 +3779,7 @@ class _SocialCommunityScreenState extends ConsumerState<SocialCommunityScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     return Scaffold(
       drawer: MaslakiBasmayaDrawer(
         extraSections: _buildCommunityDrawerSections(),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/auth/auth_guard.dart';
 import '../../../core/files/image_picker_service.dart';
 import '../../../core/files/local_image_file.dart';
 import '../../../core/network/api_error_mapper.dart';
@@ -58,6 +59,10 @@ class _OpenMarketEditorScreenState
       _category = '${item['category'] ?? _category}';
       _subcategory = item['subcategory']?.toString();
       _brand = item['brand']?.toString();
+      if (isOpenMarketSubcategoryHidden(_subcategory)) {
+        _subcategory = null;
+        _brand = null;
+      }
       _condition = '${item['condition'] ?? _condition}';
       _negotiable = item['negotiable'] == true;
       _existingImages = openMarketStringList(item['images']);
@@ -100,6 +105,13 @@ class _OpenMarketEditorScreenState
       setState(() => _error = 'أضف صورة واضحة واحدة على الأقل.');
       return;
     }
+    // The session may have ended while the form was open; keep the draft.
+    final signedIn = await requireAuthBeforeAction(
+      context,
+      featureArabic: 'سجّل الدخول لنشر إعلان في السوق المفتوح.',
+      featureEnglish: 'Sign in to publish a listing in the open market.',
+    );
+    if (!signedIn || !mounted) return;
     setState(() {
       _saving = true;
       _error = null;

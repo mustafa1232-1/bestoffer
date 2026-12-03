@@ -270,6 +270,8 @@ async function aliveCounts(client, roomId) {
 }
 
 async function completeIfWon(client, room) {
+  // A lobby or a closed room has no winner to declare.
+  if (!ACTIVE_STATUSES.has(room.status)) return null;
   const counts = await aliveCounts(client, room.id);
   const winner = counts.mafia <= 0 ? "town" : counts.mafia >= counts.town ? "mafia" : null;
   if (!winner) return null;
@@ -425,7 +427,116 @@ async function resolveNight(client, room) {
   }
   const completed = await completeIfWon(client, room);
   if (completed) return completed;
+  if (Number(room.day_number) >= MAFIA_MAX_DAYS) {
+    return cancelRoomTx(client, room, "max_days");
+  }
   return setPhase(client, room, "day_discussion", { dayNumber: Number(room.day_number) + 1 });
+}
+
+// Matches the day_number CHECK. No real game lasts this long.
+const MAFIA_MAX_DAYS = 50;
+const MAFIA_LOBBY_IDLE_MINUTES = 60;
+const MAFIA_GAME_IDLE_MINUTES = 10;
+
+async function cancelRoomTx(client, room, reason) {
+  const updated = await client.query(
+    `UPDATE mafia_room SET status='cancelled',completed_at=NOW(),phase_ends_at=NULL,
+       phase_started_at=NOW(),phase_version=phase_version+1,updated_at=NOW()
+     WHERE id=$1 RETURNING *`,
+    [room.id],
+  );
+  await client.query(
+    `UPDATE mafia_player SET life_status='left',disconnected_at=COALESCE(disconnected_at,NOW()),
+       eliminated_at=COALESCE(eliminated_at,NOW()),
+       eliminated_reason=COALESCE(eliminated_reason,'room_closed')
+     WHERE room_id=$1 AND life_status<>'left'`,
+    [room.id],
+  );
+  await client.query(
+    `INSERT INTO mafia_event (room_id,day_number,event_type,payload)
+     VALUES ($1,$2,'room_closed',$3::jsonb)`,
+    [room.id, room.day_number, JSON.stringify({ reason })],
+  );
+  return updated.rows[0];
+}
+
+/** Closes rooms every player has walked away from, so they cannot run forever. */
+export async function cancelIdleMafiaRooms({ limit = 50 } = {}) {
+  const idle = `status NOT IN ('completed','cancelled')
+      AND NOT EXISTS (
+        SELECT 1 FROM mafia_player p
+         WHERE p.room_id=mafia_room.id AND p.life_status<>'left'
+           AND p.last_seen_at > NOW() - (CASE WHEN mafia_room.status='lobby'
+             THEN ${MAFIA_LOBBY_IDLE_MINUTES} ELSE ${MAFIA_GAME_IDLE_MINUTES} END * INTERVAL '1 minute'))
+      AND COALESCE(started_at,created_at) < NOW() - (CASE WHEN status='lobby'
+        THEN ${MAFIA_LOBBY_IDLE_MINUTES} ELSE ${MAFIA_GAME_IDLE_MINUTES} END * INTERVAL '1 minute')`;
+  const rooms = await q(`SELECT id FROM mafia_room WHERE ${idle} ORDER BY id LIMIT $1`, [limit]);
+  let closed = 0;
+  for (const { id: roomId } of rooms.rows) {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Re-checked under the lock: a player may have come back meanwhile.
+      const room = (
+        await client.query(
+          `SELECT * FROM mafia_room WHERE id=$1 AND ${idle} FOR UPDATE SKIP LOCKED`,
+          [roomId],
+        )
+      ).rows[0];
+      if (room) {
+        await cancelRoomTx(client, room, "idle");
+        closed += 1;
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.warn(JSON.stringify({ event: "mafia_idle_close_failed", roomId: Number(roomId), code: error.code || "FAILED" }));
+    } finally {
+      client.release();
+    }
+  }
+  return closed;
+}
+
+/** Guests who wander off to another room must not stay seated in an old lobby. */
+// Each lobby is locked room-first in its own transaction, so a game that is
+// starting right now keeps its player. Best effort: never fails the caller.
+// `beforePlayerId` limits it to seats taken earlier, so two crossed joins
+// cannot remove each other.
+async function leaveOtherGuestLobbies(userId, { beforePlayerId = null } = {}) {
+  try {
+    const lobbies = await q(
+      `SELECT r.id FROM mafia_player p JOIN mafia_room r ON r.id=p.room_id
+        WHERE p.user_id=$1 AND r.status='lobby' AND r.host_user_id<>$1
+          AND ($2::bigint IS NULL OR p.id<$2::bigint) ORDER BY r.id`,
+      [userId, beforePlayerId],
+    );
+    for (const lobby of lobbies.rows) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const room = await client.query(
+          `SELECT id FROM mafia_room WHERE id=$1 AND status='lobby' AND host_user_id<>$2 FOR UPDATE`,
+          [lobby.id, userId],
+        );
+        if (room.rows[0]) {
+          await client.query(
+            `DELETE FROM mafia_player WHERE room_id=$1 AND user_id=$2
+               AND ($3::bigint IS NULL OR id<$3::bigint)`,
+            [lobby.id, userId, beforePlayerId],
+          );
+        }
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+  } catch (error) {
+    console.warn(JSON.stringify({ event: "mafia_lobby_cleanup_failed", code: error?.code || "FAILED" }));
+  }
 }
 
 async function advancePhaseTx(client, room) {
@@ -484,10 +595,14 @@ export async function createMafiaRoom(userId, input = {}) {
   const safeUserId = id(userId);
   const ruleset = input.ruleset === "advanced" ? "advanced" : "standard";
   const maxPlayers = Math.min(14, Math.max(7, Number(input.maxPlayers) || 14));
+  // Own statement: never hold locks on two rooms at once.
+  await leaveOtherGuestLobbies(safeUserId);
   const client = await pool.connect();
   let room;
   try {
     await client.query("BEGIN");
+    // Serializes one player's taps; a double tap must not make two rooms.
+    await client.query(`SELECT pg_advisory_xact_lock(719252, hashtext($1::text))`, [String(safeUserId)]);
     const existing = await client.query(
       `SELECT r.* FROM mafia_room r JOIN mafia_player p ON p.room_id=r.id
        WHERE p.user_id=$1 AND p.life_status<>'left'
@@ -579,6 +694,7 @@ export async function joinMafiaRoom(userId, rawCode) {
   const code = String(rawCode || "").trim().toUpperCase();
   const client = await pool.connect();
   let roomId;
+  let newPlayerId = null;
   try {
     await client.query("BEGIN");
     const found = await client.query(`SELECT * FROM mafia_room WHERE invite_code=$1 FOR UPDATE`, [code]);
@@ -615,10 +731,11 @@ export async function joinMafiaRoom(userId, rawCode) {
          ) ORDER BY n LIMIT 1`,
         [room.id],
       );
-      await client.query(
-        `INSERT INTO mafia_player (room_id,user_id,seat_number) VALUES ($1,$2,$3)`,
+      const seatRow = await client.query(
+        `INSERT INTO mafia_player (room_id,user_id,seat_number) VALUES ($1,$2,$3) RETURNING id`,
         [room.id, safeUserId, seat.rows[0].n],
       );
+      newPlayerId = Number(seatRow.rows[0].id);
     }
     roomId = room.id;
     await client.query("COMMIT");
@@ -628,6 +745,7 @@ export async function joinMafiaRoom(userId, rawCode) {
   } finally {
     client.release();
   }
+  if (newPlayerId) await leaveOtherGuestLobbies(safeUserId, { beforePlayerId: newPlayerId });
   return getMafiaSnapshot(roomId, safeUserId);
 }
 
@@ -1127,7 +1245,9 @@ export async function mafiaHeartbeat(userId, roomId) {
   return { ok: true };
 }
 
-export async function leaveMafiaRoom(userId, roomId) {
+// `expectLobby`: the player agreed to a harmless lobby exit, so it must not
+// silently become forfeiting a game that started meanwhile.
+export async function leaveMafiaRoom(userId, roomId, { expectLobby = false } = {}) {
   const safeRoomId = id(roomId);
   const safeUserId = id(userId);
   const client = await pool.connect();
@@ -1135,17 +1255,21 @@ export async function leaveMafiaRoom(userId, roomId) {
     await client.query("BEGIN");
     const room = await loadRoom(client, safeRoomId, true);
     const player = await loadPlayer(client, safeRoomId, safeUserId, true);
+    if (expectLobby && ACTIVE_STATUSES.has(room.status)) {
+      throw new AppError("MAFIA_GAME_STARTED", { status: 409 });
+    }
     if (room.status === "lobby") {
       await client.query(`DELETE FROM mafia_player WHERE id=$1`, [player.id]);
-    } else if (room.status !== "completed") {
+    } else if (ACTIVE_STATUSES.has(room.status)) {
       await client.query(
-        `UPDATE mafia_player SET life_status='left',eliminated_at=NOW(),eliminated_reason='left'
+        `UPDATE mafia_player SET life_status='left',eliminated_at=COALESCE(eliminated_at,NOW()),
+           eliminated_reason=COALESCE(eliminated_reason,'left')
          WHERE id=$1`,
         [player.id],
       );
       await completeIfWon(client, room);
     }
-    if (Number(room.host_user_id) === safeUserId) {
+    if (Number(room.host_user_id) === safeUserId && !["completed", "cancelled"].includes(room.status)) {
       const replacement = await client.query(
         `SELECT user_id FROM mafia_player WHERE room_id=$1 AND life_status<>'left'
          ORDER BY seat_number LIMIT 1`,
@@ -1155,7 +1279,8 @@ export async function leaveMafiaRoom(userId, roomId) {
         await client.query(`UPDATE mafia_room SET host_user_id=$2 WHERE id=$1`, [safeRoomId, replacement.rows[0].user_id]);
       } else {
         await client.query(
-          `UPDATE mafia_room SET status='cancelled',completed_at=NOW(),phase_ends_at=NULL WHERE id=$1`,
+          `UPDATE mafia_room SET status='cancelled',completed_at=NOW(),phase_ends_at=NULL
+            WHERE id=$1 AND status<>'completed'`,
           [safeRoomId],
         );
       }
@@ -1534,7 +1659,7 @@ export async function listMyMafiaRooms(userId, limit = 20) {
        (SELECT COUNT(*)::int FROM mafia_player rp
         WHERE rp.room_id=r.id AND rp.life_status<>'left') AS player_count
      FROM mafia_room r JOIN mafia_player p ON p.room_id=r.id
-     WHERE p.user_id=$1 ORDER BY r.updated_at DESC LIMIT $2`,
+     WHERE p.user_id=$1 AND (p.life_status<>'left' OR r.status IN ('completed','cancelled')) ORDER BY r.updated_at DESC LIMIT $2`,
     [id(userId), Math.min(50, Math.max(1, Number(limit) || 20))],
   );
   return result.rows.map((row) => ({

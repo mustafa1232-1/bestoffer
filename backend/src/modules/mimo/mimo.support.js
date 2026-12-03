@@ -37,7 +37,8 @@ export function createDefaultSupportDeps() {
     async account(userId) {
       const { q } = await db();
       const r = await q(
-        `SELECT id, full_name, role, is_account_disabled, locked_until, failed_login_attempts, created_at
+        `SELECT id, full_name, role, is_account_disabled, locked_until, failed_login_attempts,
+                phone_verified_at, account_deleted, created_at
          FROM app_user WHERE id = $1`,
         [userId]
       );
@@ -58,10 +59,16 @@ export function createDefaultSupportDeps() {
     async counts(userId) {
       const { q } = await db();
       const [addresses, tokens] = await Promise.all([
-        q(`SELECT COUNT(*)::int AS n FROM customer_address WHERE user_id = $1`, [userId]).catch(() => ({ rows: [{ n: null }] })),
+        q(`SELECT COUNT(*) FILTER (WHERE is_active = TRUE)::int AS n,
+                  COUNT(*) FILTER (WHERE is_active = TRUE AND is_default = TRUE)::int AS defaults
+             FROM customer_address WHERE customer_user_id = $1`, [userId]).catch(() => ({ rows: [{ n: null, defaults: null }] })),
         q(`SELECT COUNT(*)::int AS n FROM user_push_token WHERE user_id = $1 AND is_active = TRUE`, [userId]).catch(() => ({ rows: [{ n: null }] })),
       ]);
-      return { addresses: addresses.rows[0]?.n ?? null, pushTokens: tokens.rows[0]?.n ?? null };
+      return {
+        addresses: addresses.rows[0]?.n ?? null,
+        defaultAddresses: addresses.rows[0]?.defaults ?? null,
+        pushTokens: tokens.rows[0]?.n ?? null,
+      };
     },
     async myTickets(userId) {
       const m = await support();
@@ -144,6 +151,8 @@ export async function diagnose(deps, userId, { clientInfo = {}, area = null, now
   ]);
   const findings = [];
   if (account?.is_account_disabled) findings.push("The account is DISABLED by admins — only support can help.");
+  if (account?.account_deleted) findings.push("The account is marked deleted or pending deletion — recovery/support flow is required.");
+  if (!account?.phone_verified_at) findings.push("Phone number is not verified — OTP verification is required before checkout.");
   if (account?.locked_until && new Date(account.locked_until).getTime() > now) {
     findings.push(`Account temporarily locked after failed logins until ${account.locked_until}.`);
   }
@@ -157,14 +166,20 @@ export async function diagnose(deps, userId, { clientInfo = {}, area = null, now
     if (status === "delivered_by_courier") findings.push(`Order #${o.id} marked delivered — the user should confirm receipt (or report if not received).`);
   }
   if (counts.addresses === 0) findings.push("No saved delivery address — checkout needs one.");
+  if (Number(counts.addresses) > 0 && counts.defaultAddresses === 0) findings.push("Saved addresses exist but none is set as default — select an address at checkout.");
   if (counts.pushTokens === 0) findings.push("This device isn't registered for push notifications — log out/in and allow notifications.");
   if (clientInfo.online === false) findings.push("The app reports no internet connection.");
+  if (["orders", "payments"].includes(String(area || "").toLowerCase()) && Number(clientInfo?.cart?.items) === 0) {
+    findings.push("The live app context reports an empty cart — add an available item before checkout.");
+  }
   return {
     area: area || null,
     account: account
       ? {
           disabled: account.is_account_disabled === true,
           locked: Boolean(account.locked_until && new Date(account.locked_until).getTime() > now),
+          phoneVerified: Boolean(account.phone_verified_at),
+          deleted: account.account_deleted === true,
         }
       : null,
     activeOrders: activeOrders.map((o) => ({
@@ -183,6 +198,7 @@ export async function diagnose(deps, userId, { clientInfo = {}, area = null, now
       platform: clean(clientInfo.platform, 20) || null,
       appVersion: clean(clientInfo.appVersion, 20) || null,
       online: clientInfo.online ?? null,
+      cartItems: Number.isFinite(Number(clientInfo?.cart?.items)) ? Number(clientInfo.cart.items) : null,
     },
     findings,
   };

@@ -198,9 +198,8 @@ class _AdminTeamCodeScreenState extends ConsumerState<AdminTeamCodeScreen> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('تعذر بدء البطولة: $error')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذر بدء البطولة: $error')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -357,9 +356,8 @@ class _AdminTeamCodeScreenState extends ConsumerState<AdminTeamCodeScreen> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('تعذر حفظ السؤال: $error')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذر حفظ السؤال: $error')));
       }
     } finally {
       question.dispose();
@@ -384,9 +382,8 @@ class _AdminTeamCodeScreenState extends ConsumerState<AdminTeamCodeScreen> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('تعذر تحديث السؤال: $error')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('تعذر تحديث السؤال: $error')));
       }
     }
   }
@@ -425,9 +422,8 @@ class _AdminTeamCodeScreenState extends ConsumerState<AdminTeamCodeScreen> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('لم يتم حفظ التغيير.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('لم يتم حفظ التغيير.')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

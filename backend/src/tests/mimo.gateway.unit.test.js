@@ -3,10 +3,11 @@ import test from "node:test";
 
 import { createMimoGateway, createMimoLlm, mimoProviderConfigsFromEnv } from "../modules/mimo/mimo.llm.js";
 
-function provider(name, baseUrl, key = `${name}-secret`) {
+function provider(name, baseUrl, key = `${name}-secret`, supportsVision = false) {
   return {
     name,
     supportsSearch: false,
+    supportsVision,
     clientConfig: {
       provider: name,
       apiKey: key,
@@ -118,6 +119,41 @@ test("gateway redacts direct secrets before sending messages to providers", asyn
   assert.match(sent, /\[CARD\]/);
   assert.doesNotMatch(sent, /a@b\.com|07712345678|123456|4111/);
   assert.doesNotMatch(JSON.stringify(gateway.status()), /never-return-this-key/);
+});
+
+test("vision requests skip text-only providers and redact multimodal text", async () => {
+  const calls = [];
+  let sent;
+  const gateway = createMimoGateway(
+    [
+      provider("text", "https://text.test"),
+      provider("vision", "https://vision.test", "vision-secret", true),
+    ],
+    {
+      fetchImpl: async (url, init) => {
+        calls.push(new URL(url).host);
+        sent = JSON.parse(init.body).messages[0].content;
+        return jsonResponse("ok");
+      },
+    }
+  );
+  assert.equal(gateway.visionEnabled, true);
+  await gateway.complete({
+    requiresVision: true,
+    messages: [{
+      role: "user",
+      content: [
+        { type: "text", text: "OTP: 123456 phone 07712345678" },
+        { type: "image_url", image_url: { url: "https://app.test/uploads/a.jpg", detail: "high" } },
+        { type: "unknown", payload: "drop me" },
+      ],
+    }],
+  });
+  assert.deepEqual(calls, ["vision.test"]);
+  assert.match(sent[0].text, /\[SECRET\].*\[PHONE\]/);
+  assert.equal(sent[1].image_url.url, "https://app.test/uploads/a.jpg");
+  assert.equal(sent[1].image_url.detail, "low");
+  assert.equal(sent.length, 2);
 });
 
 test("LLM timeout remains active while an SSE response body is stalled", async () => {

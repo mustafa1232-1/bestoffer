@@ -23,11 +23,13 @@ class SectionAvailabilityState {
     String sectionKey, {
     String? displayName,
   }) {
-    return entries[sectionKey.trim().toLowerCase()] ??
-        SectionAvailabilityRegistry.getOrDefault(
-          sectionKey,
-          displayName: displayName,
-        );
+    return applySectionStorePolicy(
+      entries[sectionKey.trim().toLowerCase()] ??
+          SectionAvailabilityRegistry.getOrDefault(
+            sectionKey,
+            displayName: displayName,
+          ),
+    );
   }
 
   SectionAvailabilityState copyWith({

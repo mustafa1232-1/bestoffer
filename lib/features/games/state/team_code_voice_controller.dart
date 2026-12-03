@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:livekit_client/livekit_client.dart';
@@ -40,6 +41,10 @@ class TeamCodeVoiceController extends ChangeNotifier {
   bool speakerEnabled = true;
   bool needsAudioStart = false;
   Set<int> activeSpeakerUserIds = const {};
+
+  /// Lossy, high-frequency room presence (head look/gesture hints). It never
+  /// carries game rules and is intentionally not persisted.
+  void Function(int userId, Map<String, dynamic> data)? onTransientData;
 
   bool get microphoneRequested => _microphoneRequested;
   bool get canPublish => _canPublish;
@@ -84,6 +89,7 @@ class TeamCodeVoiceController extends ChangeNotifier {
       error = null;
       _setState(TeamCodeVoiceState.connected);
     } catch (exception) {
+      if (_disposed || _manualDisconnect) return;
       error = '$exception';
       if (_room == null) {
         await _disposeRoom();
@@ -142,6 +148,10 @@ class TeamCodeVoiceController extends ChangeNotifier {
         token,
         connectOptions: const ConnectOptions(autoSubscribe: true),
       );
+      // The player may have left while the connection was being made.
+      if (_disposed || _manualDisconnect) {
+        throw StateError('TEAM_CODE_VOICE_LEFT');
+      }
       _room = room;
       _listener = listener;
       await _applyMicrophonePreference();
@@ -182,6 +192,19 @@ class TeamCodeVoiceController extends ChangeNotifier {
             .toSet();
         _notify();
       })
+      ..on<DataReceivedEvent>((event) {
+        if (event.topic != 'maslaki.motion.v1') return;
+        final userId = _userIdFromIdentity(event.participant?.identity ?? '');
+        if (userId == null || event.data.length > 512) return;
+        try {
+          final decoded = jsonDecode(utf8.decode(event.data));
+          if (decoded is Map) {
+            onTransientData?.call(userId, Map<String, dynamic>.from(decoded));
+          }
+        } on FormatException {
+          // A foreign/broken packet must never affect voice or the game.
+        }
+      })
       ..on<ParticipantPermissionsUpdatedEvent>((event) {
         if (event.participant != room.localParticipant) return;
         _canPublish = event.permissions.canPublish;
@@ -193,6 +216,20 @@ class TeamCodeVoiceController extends ChangeNotifier {
   Future<void> toggleMicrophone() async {
     _microphoneRequested = !_microphoneRequested;
     await _applyMicrophonePreference();
+  }
+
+  /// Sends a lossy animation hint over the already-open voice room. Dropping
+  /// one packet is harmless; the next look packet replaces it.
+  Future<void> sendTransientData(Map<String, dynamic> data) async {
+    final participant = _room?.localParticipant;
+    if (participant == null || !isConnected) return;
+    final bytes = utf8.encode(jsonEncode(data));
+    if (bytes.length > 512) return;
+    await participant.publishData(
+      bytes,
+      reliable: false,
+      topic: 'maslaki.motion.v1',
+    );
   }
 
   Future<void> _applyMicrophonePreference() async {
@@ -332,6 +369,7 @@ class TeamCodeVoiceController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    onTransientData = null;
     _manualDisconnect = true;
     _reconnectTimer?.cancel();
     unawaited(_disposeRoom());
@@ -343,7 +381,9 @@ Map<String, dynamic> _map(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
 
 int? _userIdFromIdentity(String identity) {
-  final match = RegExp(r'^team-code:\d+:user:(\d+)$').firstMatch(identity);
+  // Every game prefixes identities alike (team-code, domino, chathab ...);
+  // hidden `:monitor:` identities never match.
+  final match = RegExp(r'^[a-z-]+:\d+:user:(\d+)$').firstMatch(identity);
   return int.tryParse(match?.group(1) ?? '');
 }
 

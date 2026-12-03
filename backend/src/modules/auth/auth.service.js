@@ -41,6 +41,8 @@ import { hashPin, verifyPinDetailed } from "../../shared/utils/hash.js";
 import { signAccessToken } from "../../shared/utils/jwt.js";
 import { env } from "../../config/env.js";
 import crypto from "crypto";
+import { normalizeIraqiMobilePhone } from "../../shared/utils/phone.js";
+import { isReviewDemoAccount } from "../../shared/utils/review-accounts.js";
 import { AppError } from "../../shared/utils/errors.js";
 import { isDatabaseUniqueViolation } from "../../shared/utils/errors.js";
 import { assertPointInsideServiceArea } from "../../shared/utils/service-area.js";
@@ -86,7 +88,7 @@ function normalizeDigits(value) {
 
 function normalizePhone(value) {
   const digits = normalizeDigits(value).replace(/[^\d]/g, "");
-  return digits;
+  return normalizeIraqiMobilePhone(value) || digits;
 }
 
 function normalizePin(value) {
@@ -259,8 +261,18 @@ function mapUser(u) {
         Number(env.otpUserVerificationVersion || 1),
     phoneVerifiedAt: u.phone_verified_at || null,
     phoneVerificationVersion: Number(u.phone_verification_version || 0),
+    // This field is consumed by clients as an actionable gate, not merely as
+    // an indicator that the feature is enabled. A verified customer must not
+    // be sent back to OTP after every login/session refresh.
     phoneVerificationRequired:
-      env.otpUserVerificationRequired === true && u.role === "user",
+      env.otpUserVerificationRequired === true &&
+      u.role === "user" &&
+      !isReviewDemoAccount(u) &&
+      !(
+        u.phone_verified_at != null &&
+        Number(u.phone_verification_version || 0) >=
+          Number(env.otpUserVerificationVersion || 1)
+      ),
   };
 }
 
@@ -276,7 +288,9 @@ export async function getPhoneVerificationStatus(userId) {
   const user = await findUserByIdWithAuthFields(userId);
   if (!user) throw new AppError("USER_NOT_FOUND", { status: 404 });
   const required =
-    env.otpUserVerificationRequired === true && user.role === "user";
+    env.otpUserVerificationRequired === true &&
+    user.role === "user" &&
+    !isReviewDemoAccount(user);
   const verified =
     user.phone_verified_at != null &&
     Number(user.phone_verification_version || 0) >=
@@ -284,6 +298,7 @@ export async function getPhoneVerificationStatus(userId) {
   return {
     required,
     verified,
+    needsVerification: required && !verified,
     phone: user.phone,
     version: Number(env.otpUserVerificationVersion || 1),
     verifiedAt: user.phone_verified_at || null,
@@ -635,7 +650,9 @@ export async function login({ phone, pin }, deviceContext = {}) {
     throw err;
   }
 
-  if (isLockedNow(user)) {
+  const reviewDemoAccount = isReviewDemoAccount(user);
+
+  if (isLockedNow(user) && !reviewDemoAccount) {
     const err = new Error("ACCOUNT_LOCKED");
     err.status = 423;
     err.details = { retryAfterSeconds: lockRetrySeconds(user) };
@@ -644,10 +661,12 @@ export async function login({ phone, pin }, deviceContext = {}) {
 
   const pinVerification = await verifyPinDetailed(normalizedPin, user.pin_hash);
   if (!pinVerification.ok) {
-    await registerFailedLoginAttempt(user.id, {
-      maxAttempts: env.authMaxFailedAttempts,
-      lockMinutes: env.authLockMinutes,
-    });
+    if (!reviewDemoAccount) {
+      await registerFailedLoginAttempt(user.id, {
+        maxAttempts: env.authMaxFailedAttempts,
+        lockMinutes: env.authLockMinutes,
+      });
+    }
     await applyCredentialFailureDelay();
     const err = new Error("INVALID_CREDENTIALS");
     err.status = 401;
@@ -693,6 +712,7 @@ export async function login({ phone, pin }, deviceContext = {}) {
   if (
     env.otpNewDeviceApprovalRequired === true &&
     user.role === "user" &&
+    !reviewDemoAccount &&
     deviceContext.deviceFingerprint
   ) {
     const rejection = await findDeviceRejectionBlock(

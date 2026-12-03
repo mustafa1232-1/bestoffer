@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/i18n/locale_text.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/sections/section_availability_controller.dart';
 import '../../../core/sections/section_availability_models.dart';
 import '../../../core/sections/section_unavailable_screen.dart';
@@ -378,7 +379,8 @@ class _CustomerDiscoveryScreenState
     final query = text.toLowerCase();
 
     for (final hub in _discoveryHubs) {
-      if (_isShoppingOnly && hub.id == 'cars') continue;
+      if ((_isShoppingOnly || carsHidden) && hub.id == 'cars') continue;
+      if (pharmacyHidden && hub.id == 'pharmacy') continue;
       if (hub.searchBucket.contains(query)) {
         _openDiscoveryHub(hub);
         return;
@@ -667,6 +669,9 @@ class _CustomerDiscoveryScreenState
   List<_DiscoveryHub> _orderedDiscoveryHubs(CustomerHomePrefs prefs) {
     final regularHubs = _discoveryHubs
         .where((hub) => hub.id != 'main_market')
+        // Sections switched off by the store policy.
+        .where((hub) => !(pharmacyHidden && hub.id == 'pharmacy'))
+        .where((hub) => !(carsHidden && hub.id == 'cars'))
         .toList(growable: false);
     final mainMarket = _discoveryHubs.firstWhere(
       (hub) => hub.id == 'main_market',
@@ -707,14 +712,17 @@ class _CustomerDiscoveryScreenState
       visible.addAll(regularHubs);
     }
 
-    final carsHub = regularHubs.firstWhere((hub) => hub.id == 'cars');
-    if (!visible.any((hub) => hub.id == 'cars')) {
-      visible.add(carsHub);
+    final carsIndex = regularHubs.indexWhere((hub) => hub.id == 'cars');
+    if (carsIndex >= 0 && !visible.any((hub) => hub.id == 'cars')) {
+      visible.add(regularHubs[carsIndex]);
     }
 
-    final pharmacyHub = regularHubs.firstWhere((hub) => hub.id == 'pharmacy');
-    visible.removeWhere((hub) => hub.id == 'pharmacy');
-    visible.insert(0, pharmacyHub);
+    final pharmacyIndex = regularHubs.indexWhere((hub) => hub.id == 'pharmacy');
+    if (pharmacyIndex >= 0) {
+      final pharmacyHub = regularHubs[pharmacyIndex];
+      visible.removeWhere((hub) => hub.id == 'pharmacy');
+      visible.insert(0, pharmacyHub);
+    }
 
     return [mainMarket, ...visible];
   }

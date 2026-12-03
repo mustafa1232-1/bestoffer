@@ -15,9 +15,10 @@ import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/i18n/locale_text.dart';
 import '../../../core/network/api_error_mapper.dart';
 import '../../../core/widgets/image_picker_field.dart';
-import '../models/residence_card_extraction.dart';
 import '../data/auth_api.dart';
+import '../domain/auth_input_normalizer.dart';
 import '../state/auth_controller.dart';
+import 'otp_delivery_channel.dart';
 import 'widgets/basmaya_address_selector.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -34,35 +35,43 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final phoneCtrl = TextEditingController();
   final pinCtrl = TextEditingController();
   final referralCodeCtrl = TextEditingController();
-  final workTitleCtrl = TextEditingController();
-  final workCompanyCtrl = TextEditingController();
-
-  final cardFullNameCtrl = TextEditingController();
-  final cardTownCtrl = TextEditingController();
-  final cardBuildingCtrl = TextEditingController();
-  final cardIssueDateCtrl = TextEditingController();
-  final cardContractCtrl = TextEditingController();
-  final cardFloorCtrl = TextEditingController();
-  final cardApartmentCtrl = TextEditingController();
-  final cardVisibleIdCtrl = TextEditingController();
   final _scrollCoordinator = FormScrollCoordinator();
   String? _otpProof;
   String? _otpVerifiedPhone;
+  DateTime? _otpProofExpiresAt;
+
+  void _clearOtpProof() {
+    _otpProof = null;
+    _otpVerifiedPhone = null;
+    _otpProofExpiresAt = null;
+  }
+
+  bool _hasReusableOtpProof(String phone) {
+    final expiresAt = _otpProofExpiresAt;
+    return _otpProof != null &&
+        _otpVerifiedPhone == phone &&
+        expiresAt != null &&
+        expiresAt.isAfter(DateTime.now().add(const Duration(seconds: 30)));
+  }
 
   Future<String?> _obtainOtpProof(String phone) async {
     final injected = widget.otpProofRequester;
     if (injected != null) return injected(phone);
-    if (_otpProof != null && _otpVerifiedPhone == phone) return _otpProof;
+    if (_hasReusableOtpProof(phone)) return _otpProof;
+    _clearOtpProof();
+    final channel = await showOtpDeliveryChannelPicker(context);
+    if (channel == null || !mounted) return null;
     final api = AuthApi(ref.read(dioClientProvider).dio);
     Map<String, dynamic> request;
     try {
-      request = await api.requestOtp(phone: phone);
+      request = await api.requestOtp(phone: phone, channel: channel.apiValue);
     } catch (error) {
       if (!mounted) return null;
       setState(() {
         _formError = mapAnyError(
           error,
-          fallback: 'تعذر إرسال رمز التحقق عبر واتساب. حاول مرة أخرى.',
+          fallback:
+              'تعذر إرسال رمز التحقق ${channel.destinationLabel}. حاول مرة أخرى.',
         );
       });
       return null;
@@ -82,7 +91,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('أرسلنا رمزًا من 6 أرقام إلى واتساب الرقم $phone'),
+              Text(
+                'أرسلنا رمزًا من 6 أرقام ${channel.destinationLabel} إلى $phone',
+              ),
               const SizedBox(height: 14),
               TextField(
                 controller: codeController,
@@ -116,6 +127,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               onPressed: verifying
                   ? null
                   : () async {
+                      if (verifying) return;
                       final code = codeController.text.trim();
                       if (!RegExp(r'^\d{6}$').hasMatch(code)) {
                         setDialogState(
@@ -167,6 +179,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     if (proof != null) {
       _otpProof = proof;
       _otpVerifiedPhone = phone;
+      // The backend proof lives for ten minutes. Use a shorter local window so
+      // a proof cannot expire while the registration request is in flight.
+      _otpProofExpiresAt = DateTime.now().add(const Duration(minutes: 9));
     }
     return proof;
   }
@@ -181,11 +196,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   String? _formError;
 
   bool analyticsConsentAccepted = false;
-  bool extractingCard = false;
-
   LocalImageFile? profileImageFile;
-  LocalImageFile? residenceCardImageFile;
-  ResidenceCardExtraction? extractedCard;
 
   @override
   void dispose() {
@@ -193,74 +204,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     phoneCtrl.dispose();
     pinCtrl.dispose();
     referralCodeCtrl.dispose();
-    workTitleCtrl.dispose();
-    workCompanyCtrl.dispose();
-    cardFullNameCtrl.dispose();
-    cardTownCtrl.dispose();
-    cardBuildingCtrl.dispose();
-    cardIssueDateCtrl.dispose();
-    cardContractCtrl.dispose();
-    cardFloorCtrl.dispose();
-    cardApartmentCtrl.dispose();
-    cardVisibleIdCtrl.dispose();
     _scrollCoordinator.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickResidenceCardFromGallery() async {
-    final picked = await pickImageFromDevice();
-    if (!mounted || picked == null) return;
-    setState(() {
-      residenceCardImageFile = picked;
-      extractedCard = null;
-    });
-  }
-
-  Future<void> _captureResidenceCard() async {
-    final picked = await captureImageFromCamera();
-    if (!mounted || picked == null) return;
-    setState(() {
-      residenceCardImageFile = picked;
-      extractedCard = null;
-    });
-  }
-
-  Future<void> _extractResidenceCardData() async {
-    final file = residenceCardImageFile;
-    if (file == null || extractingCard) return;
-
-    setState(() => extractingCard = true);
-    try {
-      final out = await ref
-          .read(authControllerProvider.notifier)
-          .extractResidenceCard(file);
-      if (!mounted || out == null) return;
-
-      final extraction = ResidenceCardExtraction.fromJson(out);
-      _applyExtraction(extraction);
-
-      if (extraction.warnings.isNotEmpty) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(extraction.warnings.join('\n'))));
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            mapAnyError(
-              e,
-              fallback: context.l10n.authRegisterCardExtractFailed,
-            ),
-          ),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => extractingCard = false);
-      }
-    }
   }
 
   /* Legacy GPS registration flow removed: account creation is location-free.
@@ -360,85 +305,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   */
-  void _applyExtraction(ResidenceCardExtraction extraction) {
-    extractedCard = extraction;
-    final d = extraction.extractedData;
-
-    cardFullNameCtrl.text = d.fullName ?? '';
-    cardTownCtrl.text = d.town ?? '';
-    cardBuildingCtrl.text = d.buildingNumber ?? '';
-    cardIssueDateCtrl.text = d.issueDate ?? '';
-    cardContractCtrl.text = d.contractNumber ?? '';
-    cardFloorCtrl.text = d.floorNumber ?? '';
-    cardApartmentCtrl.text = d.apartmentNumber ?? '';
-    cardVisibleIdCtrl.text = d.visibleIdNumber ?? '';
-
-    if ((d.fullName ?? '').trim().isNotEmpty &&
-        fullNameCtrl.text.trim().isEmpty) {
-      fullNameCtrl.text = d.fullName!.trim();
-    }
-
-    final suggested = _suggestAddress(
-      town: d.town,
-      buildingNumber: d.buildingNumber,
-      floorNumber: d.floorNumber,
-      apartmentNumber: d.apartmentNumber,
-    );
-
-    selectedBlock = suggested.$1 ?? selectedBlock;
-    selectedBuilding = suggested.$2 ?? selectedBuilding;
-    selectedApartment = suggested.$3 ?? selectedApartment;
-    setState(() {});
-  }
-
-  (String?, String?, String?) _suggestAddress({
-    required String? town,
-    required String? buildingNumber,
-    required String? floorNumber,
-    required String? apartmentNumber,
-  }) {
-    final townLetter = (town ?? '').trim().toUpperCase();
-    final buildingDigits = (buildingNumber ?? '').replaceAll(RegExp(r'\D'), '');
-    final floorDigits = (floorNumber ?? '').replaceAll(RegExp(r'\D'), '');
-    final apartmentDigits = (apartmentNumber ?? '').replaceAll(
-      RegExp(r'\D'),
-      '',
-    );
-
-    String? block;
-    if (townLetter.isNotEmpty && buildingDigits.isNotEmpty) {
-      final candidate = '$townLetter${buildingDigits.substring(0, 1)}';
-      if (BasmayaAddressCatalog.blockOptions.contains(candidate)) {
-        block = candidate;
-      }
-    }
-
-    String? building;
-    if (townLetter.isNotEmpty && buildingDigits.isNotEmpty) {
-      final candidate = '$townLetter${buildingDigits.padLeft(3, '0')}';
-      final options = BasmayaAddressCatalog.buildingOptionsForBlock(block);
-      if (options.contains(candidate)) {
-        building = candidate;
-      }
-    }
-
-    String? apartment;
-    final floor = int.tryParse(floorDigits);
-    final unit = int.tryParse(apartmentDigits);
-    if (floor != null &&
-        unit != null &&
-        floor >= 0 &&
-        floor <= 9 &&
-        unit >= 1 &&
-        unit <= 12) {
-      apartment = floor == 0
-          ? 'G${unit.toString().padLeft(2, '0')}'
-          : '$floor${unit.toString().padLeft(2, '0')}';
-    }
-
-    return (block, building, apartment);
-  }
-
   String? _errorOf(String field) => _fieldErrors[field];
 
   String _fieldLabel(BuildContext context, String field) {
@@ -490,19 +356,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   String? _validatePhone(BuildContext context, String value) {
-    final digits = value.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) {
-      return resolveFormFieldError(
-        l10n: context.l10n,
-        field: 'phone',
-        code: 'REQUIRED',
-        fieldLabel: _fieldLabel(context, 'phone'),
-      );
-    }
-    if (digits.length < 10) {
-      return context.l10n.validationInvalidPhone;
-    }
-    return null;
+    final issue = validateIraqiPhoneForAuth(value);
+    return issue == null ? null : iraqiPhoneValidationMessageAr(issue);
   }
 
   String? _validatePin(BuildContext context, String value) {
@@ -706,8 +561,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       'phone': phone,
       'otpProof': otpProof,
       'pin': pinCtrl.text.trim(),
-      'workTitle': workTitleCtrl.text.trim(),
-      'workCompany': workCompanyCtrl.text.trim(),
       'block': selectedBlock!,
       'buildingNumber': selectedBuilding!,
       'apartment': selectedApartment!,
@@ -718,34 +571,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     };
 
     try {
-      if (residenceCardImageFile != null) {
-        payload.addAll({
-          'documentType': 'residence_card',
-          'full_name': cardFullNameCtrl.text.trim(),
-          'town': cardTownCtrl.text.trim(),
-          'building_number': cardBuildingCtrl.text.trim(),
-          'issue_date': cardIssueDateCtrl.text.trim(),
-          'contract_number': cardContractCtrl.text.trim(),
-          'floor_number': cardFloorCtrl.text.trim(),
-          'apartment_number': cardApartmentCtrl.text.trim(),
-          'visible_id_number': cardVisibleIdCtrl.text.trim(),
-          'extractionConfidence': extractedCard?.confidence ?? 0,
-          if (extractedCard != null)
-            'extractedPayload': extractedCard!.toJson(),
-        });
-
-        await ref
-            .read(authControllerProvider.notifier)
-            .registerWithCard(
-              payload,
-              imageFile: profileImageFile,
-              cardImageFile: residenceCardImageFile!,
-            );
-      } else {
-        await ref
-            .read(authControllerProvider.notifier)
-            .register(payload, imageFile: profileImageFile);
-      }
+      await ref
+          .read(authControllerProvider.notifier)
+          .register(payload, imageFile: profileImageFile);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -758,11 +586,64 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
 
     if (!mounted) return;
-    final next = ref.read(authControllerProvider);
+    var next = ref.read(authControllerProvider);
+    final registrationCode = next.errorCode?.trim().toUpperCase();
+
+    // A slow or duplicated response can leave the registration screen visible
+    // even though the first request already created the account and consumed
+    // the one-time OTP proof. In that case, recover the freshly-created
+    // session with the credentials the user just entered instead of asking for
+    // another OTP or presenting a false account-creation failure.
+    if (registrationCode == 'OTP_PROOF_USED_OR_EXPIRED' ||
+        registrationCode == 'PHONE_EXISTS') {
+      await ref
+          .read(authControllerProvider.notifier)
+          .login(phone, pinCtrl.text.trim());
+      if (!mounted) return;
+      next = ref.read(authControllerProvider);
+      if (next.isAuthed) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+    }
+
+    const invalidOtpProofCodes = <String>{
+      'OTP_PROOF_INVALID_OR_EXPIRED',
+      'OTP_PROOF_USED_OR_EXPIRED',
+      'OTP_PROOF_MISMATCH',
+      'OTP_PROOF_DEVICE_MISMATCH',
+      'OTP_PROOF_USER_MISMATCH',
+      'OTP_VERIFICATION_REQUIRED',
+    };
+    if (invalidOtpProofCodes.contains(registrationCode)) {
+      _clearOtpProof();
+    }
     if (next.isAuthed) {
       // Registration already created and persisted the authenticated session.
       // Close this pushed route so the root auth gate can reveal the app home.
       Navigator.of(context).pop(true);
+      return;
+    }
+    // Keep the registration failure (rather than a secondary recovery-login
+    // failure) as the actionable form state.
+    if (registrationCode == 'OTP_PROOF_USED_OR_EXPIRED') {
+      setState(() {
+        _formError = context.lt(
+          ar: 'تم استخدام تأكيد الهاتف مسبقاً. اطلب رمز تحقق جديداً وحاول مرة أخرى.',
+          en: 'Phone verification was already used. Request a new code and try again.',
+        );
+      });
+      return;
+    }
+    if (registrationCode == 'PHONE_EXISTS') {
+      setState(() {
+        _fieldErrors['phone'] = 'هذا الرقم لديه حساب بالفعل';
+        _formError = context.lt(
+          ar: 'هذا الرقم لديه حساب بالفعل. استخدم تسجيل الدخول أو «نسيت الرمز».',
+          en: 'This phone already has an account. Sign in or reset the PIN.',
+        );
+      });
+      await _focusFirstError();
       return;
     }
     if (await _applyBackendErrors(next)) {
@@ -786,8 +667,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       scheme.surface.withValues(alpha: 0.96),
       Colors.white.withValues(alpha: 0.04),
     );
-    final textStyle = theme.textTheme.bodyMedium?.copyWith(color: fieldInk);
-
     Widget buildField({
       required String field,
       required TextEditingController controller,
@@ -887,165 +766,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 ),
                                 const SizedBox(height: 12),
                                 FormErrorBanner(message: _formError),
-                                Text(
-                                  context
-                                      .l10n
-                                      .authRegisterResidenceCardSectionTitle,
-                                  style: textStyle?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: auth.loading
-                                            ? null
-                                            : _pickResidenceCardFromGallery,
-                                        icon: const Icon(
-                                          Icons.upload_file_rounded,
-                                        ),
-                                        label: Text(
-                                          context
-                                              .l10n
-                                              .authRegisterUploadCardImage,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: auth.loading
-                                            ? null
-                                            : _captureResidenceCard,
-                                        icon: const Icon(
-                                          Icons.photo_camera_rounded,
-                                        ),
-                                        label: Text(
-                                          context
-                                              .l10n
-                                              .authRegisterCaptureFromCamera,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (residenceCardImageFile != null) ...[
-                                  const SizedBox(height: 8),
-                                  if (residenceCardImageFile!.hasBytes)
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Image.memory(
-                                        residenceCardImageFile!.bytes!,
-                                        height: 180,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  const SizedBox(height: 8),
-                                  FilledButton.icon(
-                                    onPressed: (auth.loading || extractingCard)
-                                        ? null
-                                        : _extractResidenceCardData,
-                                    icon: extractingCard
-                                        ? const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Icon(
-                                            Icons.document_scanner_rounded,
-                                          ),
-                                    label: Text(
-                                      extractingCard
-                                          ? context
-                                                .l10n
-                                                .authRegisterAnalyzingCard
-                                          : context
-                                                .l10n
-                                                .authRegisterExtractDataAutomatically,
-                                    ),
-                                  ),
-                                ],
-                                if (extractedCard != null) ...[
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    '${context.l10n.authRegisterExtractionConfidenceLabel}: ${(extractedCard!.confidence * 100).toStringAsFixed(0)}%',
-                                    style: textStyle,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  buildField(
-                                    field: 'cardFullName',
-                                    controller: cardFullNameCtrl,
-                                    label:
-                                        context.l10n.authRegisterNameFromCard,
-                                    hint:
-                                        context.l10n.authRegisterExtractedName,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  buildField(
-                                    field: 'cardTown',
-                                    controller: cardTownCtrl,
-                                    label: context.l10n.authRegisterBlockOrTown,
-                                    hint: context.l10n.basmayaGroupHint,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  buildField(
-                                    field: 'cardBuilding',
-                                    controller: cardBuildingCtrl,
-                                    label:
-                                        context.l10n.authRegisterBuildingNumber,
-                                    hint: '313',
-                                    textDirection: TextDirection.ltr,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  buildField(
-                                    field: 'cardFloor',
-                                    controller: cardFloorCtrl,
-                                    label: context.l10n.authRegisterFloorNumber,
-                                    hint: '5',
-                                    textDirection: TextDirection.ltr,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  buildField(
-                                    field: 'cardApartment',
-                                    controller: cardApartmentCtrl,
-                                    label: context
-                                        .l10n
-                                        .authRegisterApartmentNumber,
-                                    hint: '12',
-                                    textDirection: TextDirection.ltr,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  buildField(
-                                    field: 'cardContract',
-                                    controller: cardContractCtrl,
-                                    label:
-                                        context.l10n.authRegisterContractNumber,
-                                    hint: '024820',
-                                    textDirection: TextDirection.ltr,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  buildField(
-                                    field: 'cardVisibleId',
-                                    controller: cardVisibleIdCtrl,
-                                    label: context
-                                        .l10n
-                                        .authRegisterVisibleIdNumber,
-                                    hint: '0445',
-                                    textDirection: TextDirection.ltr,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  buildField(
-                                    field: 'cardIssueDate',
-                                    controller: cardIssueDateCtrl,
-                                    label: context.l10n.authRegisterIssueDate,
-                                    hint: 'YYYY-MM-DD',
-                                    textDirection: TextDirection.ltr,
-                                  ),
-                                ],
                                 const SizedBox(height: 14),
                                 buildField(
                                   field: 'fullName',
@@ -1066,8 +786,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 buildField(
                                   field: 'pin',
                                   controller: pinCtrl,
-                                  label: context.l10n.authPinLabel,
-                                  hint: context.l10n.authRegisterPinHint,
+                                  label: 'أدخل رمزاً سرياً خاصاً بك',
+                                  hint: '4 أرقام تتذكرها بسهولة ولا تشاركها مع أحد',
                                   keyboardType: TextInputType.number,
                                   obscure: true,
                                   textDirection: TextDirection.ltr,
@@ -1095,23 +815,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                     color: mutedInk,
                                     fontWeight: FontWeight.w600,
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                                buildField(
-                                  field: 'workTitle',
-                                  controller: workTitleCtrl,
-                                  label:
-                                      context.l10n.authRegisterCurrentJobTitle,
-                                  hint: context.l10n.authRegisterWorkTitleHint,
-                                ),
-                                const SizedBox(height: 10),
-                                buildField(
-                                  field: 'workCompany',
-                                  controller: workCompanyCtrl,
-                                  label:
-                                      context.l10n.authRegisterCurrentCompany,
-                                  hint:
-                                      context.l10n.authRegisterWorkCompanyHint,
                                 ),
                                 const SizedBox(height: 10),
                                 _scrollCoordinator.anchor(
@@ -1238,11 +941,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                           Icons.check_circle_outline_rounded,
                                         ),
                                   label: Text(
-                                    residenceCardImageFile == null
-                                        ? context.l10n.authRegisterCreateAccount
-                                        : context
-                                              .l10n
-                                              .authRegisterConfirmAndCreateAccount,
+                                    context.l10n.authRegisterCreateAccount,
                                   ),
                                 ),
                               ],

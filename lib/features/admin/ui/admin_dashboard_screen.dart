@@ -27,6 +27,7 @@ import 'admin_support_settings_screen.dart';
 import 'admin_attendance_screen.dart';
 import 'admin_employees_screen.dart';
 import 'admin_payroll_screen.dart';
+import 'admin_live_carts_screen.dart';
 import 'command_center_screen.dart';
 import '../../settings/ui/pages/settings_account_screen.dart';
 import '../../guides/ui/app_guide_screen.dart';
@@ -68,7 +69,12 @@ import '../../paid_upgrades/ui/admin_paid_upgrade_requests_screen.dart';
 import '../../coupons/ui/coupon_management_screen.dart';
 import '../../real_estate/ui/admin_real_estate_pending_screen.dart';
 import '../../ai_dev_support/screens/ai_dev_support_dashboard_screen.dart';
+import '../../games/ui/admin_chathab_events_screen.dart';
+import '../../games/ui/admin_domino_events_screen.dart';
+import '../../games/ui/admin_games_monitor_knowledge.dart';
+import '../../games/ui/admin_games_monitor_screen.dart';
 import '../../games/ui/admin_team_code_screen.dart';
+import '../../games/ui/home_banner_screens.dart';
 
 /// Ù„ÙˆØ­Ø© Ø§Ù„Ø£Ø¯Ù…Ù† Ø§Ù„Ø±Ø¦ÙŠØ³ÙŠØ© Ø§Ù„ØªÙŠ ØªØ¬Ù…Ø¹ KPIs ÙˆØ§Ù„Ù…ÙˆØ§ÙÙ‚Ø§Øª ÙˆØ§Ù„ØªÙ†Ù‚Ù„ Ø¥Ù„Ù‰ Ø§Ù„Ø£Ø¯ÙˆØ§Øª
 /// Ø§Ù„Ø«Ø§Ù†ÙˆÙŠØ© Ù…Ù† Ù†Ù‚Ø·Ø© Ø¯Ø®ÙˆÙ„ ÙˆØ§Ø­Ø¯Ø©.
@@ -647,6 +653,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ),
             ),
           ),
+        if (canPermission('orders.live_carts.read'))
+          AppUserDrawerItem(
+            icon: Icons.shopping_cart_checkout_rounded,
+            label: navText(ar: 'السلات المباشرة', en: 'Live carts'),
+            subtitle: navText(
+              ar: 'ما يضيفه الزبائن إلى السلة الآن قبل إرسال الطلب',
+              en: 'What customers are adding right now, before ordering',
+            ),
+            group: groupOrders,
+            onTap: (_) => _openPage(const AdminLiveCartsScreen()),
+          ),
         if (canPermission('orders.read'))
           AppUserDrawerItem(
             icon: Icons.receipt_long_rounded,
@@ -1155,6 +1172,67 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             ),
             group: groupMarketing,
             onTap: (_) => _openPage(const AdminTeamCodeScreen()),
+          ),
+        if (canPermission('competitions.manage'))
+          AppUserDrawerItem(
+            icon: Icons.view_carousel_rounded,
+            label: navText(
+              ar: 'لوحة الألعاب في الرئيسية',
+              en: 'Home games banner',
+            ),
+            subtitle: navText(
+              ar: 'العنوان والتاريخ واللون واللعبة اللي تفتحها اللوحة',
+              en: 'Title, date, colour and the game it opens',
+            ),
+            group: groupMarketing,
+            onTap: (_) => _openPage(const AdminHomeBannerScreen()),
+          ),
+        if (canPermission('competitions.manage'))
+          AppUserDrawerItem(
+            icon: Icons.emoji_events_rounded,
+            label: navText(ar: 'بطولات الدومينو', en: 'Domino tournaments'),
+            subtitle: navText(
+              ar: 'جدولة بطولة، إعلان للجميع، متابعة الشجرة',
+              en: 'Schedule, announce and follow tournaments',
+            ),
+            group: groupMarketing,
+            onTap: (_) => _openPage(const AdminDominoEventsScreen()),
+          ),
+        if (canPermission('competitions.manage'))
+          AppUserDrawerItem(
+            icon: Icons.style_rounded,
+            label: navText(
+              ar: 'بطولات چاي وچذب',
+              en: 'Chai & Chathab tournaments',
+            ),
+            subtitle: navText(
+              ar: 'جدولة بطولة چاي وچذب، إعلان للجميع، متابعة الطاولات',
+              en: 'Schedule, announce and follow Chai & Chathab tournaments',
+            ),
+            group: groupMarketing,
+            onTap: (_) => _openPage(const AdminChathabEventsScreen()),
+          ),
+        if (canPermission('games.monitor'))
+          AppUserDrawerItem(
+            icon: Icons.live_tv_rounded,
+            label: navText(ar: 'مراقبة الألعاب', en: 'Games monitor'),
+            subtitle: navText(
+              ar: 'البطولات والطاولات المباشرة، الدردشة والبلاغات والاستماع',
+              en: 'Live tables, chat, reports and listen-only voice',
+            ),
+            group: groupMarketing,
+            onTap: (_) => _openPage(const AdminGamesMonitorScreen()),
+          ),
+        if (canPermission('competitions.manage'))
+          AppUserDrawerItem(
+            icon: Icons.emoji_events_rounded,
+            label: navText(ar: 'منظّمو البطولات', en: 'Tournament hosts'),
+            subtitle: navText(
+              ar: 'من يگدر يسوي بطولات ويدعو الناس، وكل البطولات المنظّمة',
+              en: 'Who may host tournaments, and every hosted tournament',
+            ),
+            group: groupMarketing,
+            onTap: (_) => _openPage(const AdminTournamentHostsScreen()),
           ),
         if (canPermission('community.posts.read'))
           AppUserDrawerItem(

@@ -15,6 +15,8 @@ import 'social_content_navigation.dart';
 import 'widgets/social_identity_view.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class SocialUserSearchScreen extends ConsumerStatefulWidget {
   const SocialUserSearchScreen({super.key});
@@ -279,6 +281,7 @@ class _SocialUserSearchScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     final l10n = context.l10n;
     final query = _searchCtrl.text.trim();
     final incomingCount = _results

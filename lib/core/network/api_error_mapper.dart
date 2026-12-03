@@ -202,6 +202,25 @@ String? _messageForCode(AppLocalizations l10n, String code) {
       return l10n.localeName.startsWith('ar')
           ? 'كود المؤثر غير موجود أو غير صحيح.'
           : 'The influencer code does not exist or is invalid.';
+    case 'OTP_PROOF_INVALID_OR_EXPIRED':
+    case 'OTP_PROOF_USED_OR_EXPIRED':
+      return l10n.localeName.startsWith('ar')
+          ? 'انتهت صلاحية تأكيد رقم الهاتف. اطلب رمز OTP جديدًا ثم حاول مرة أخرى.'
+          : 'Phone verification expired. Request a new OTP and try again.';
+    case 'OTP_PROOF_MISMATCH':
+    case 'OTP_PROOF_DEVICE_MISMATCH':
+    case 'OTP_PROOF_USER_MISMATCH':
+      return l10n.localeName.startsWith('ar')
+          ? 'تأكيد رقم الهاتف لا يطابق هذه العملية. أعد التأكيد برمز OTP جديد.'
+          : 'Phone verification does not match this request. Verify again with a new OTP.';
+    case 'OTP_VERIFICATION_REQUIRED':
+      return l10n.localeName.startsWith('ar')
+          ? 'يجب تأكيد رقم الهاتف برمز OTP لإكمال إنشاء الحساب.'
+          : 'Verify the phone number with an OTP to finish creating the account.';
+    case 'PHONE_VERIFICATION_REQUIRED':
+      return l10n.localeName.startsWith('ar')
+          ? 'يرجى تأكيد حسابك للمتابعة.'
+          : 'Please verify your account to continue.';
     case 'REFERRAL_ATTRIBUTION_LOCKED':
       return l10n.localeName.startsWith('ar')
           ? 'سبق تثبيت كود مؤثر على هذا الحساب ولا يمكن تبديله.'

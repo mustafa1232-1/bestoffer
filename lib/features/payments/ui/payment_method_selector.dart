@@ -10,12 +10,14 @@ class PaymentMethodSelector extends StatelessWidget {
     required this.fibAvailable,
     required this.onChanged,
     this.cardAvailable = false,
+    this.zaincashAvailable = false,
     this.fibUnavailableReason,
   });
 
   final CheckoutPaymentMethod selected;
   final bool fibAvailable;
   final bool cardAvailable;
+  final bool zaincashAvailable;
   final String? fibUnavailableReason;
   final ValueChanged<CheckoutPaymentMethod> onChanged;
 
@@ -51,6 +53,17 @@ class PaymentMethodSelector extends StatelessWidget {
               selected: selected == CheckoutPaymentMethod.fib,
               enabled: fibAvailable,
               onTap: () => onChanged(CheckoutPaymentMethod.fib),
+            ),
+            _Option(
+              key: const ValueKey('pay-zaincash'),
+              icon: Icons.account_balance_wallet_rounded,
+              title: 'دفع إلكتروني عبر زين كاش',
+              subtitle: zaincashAvailable
+                  ? 'ادفع من محفظة زين كاش (رقم المحفظة ورمز التأكيد) قبل إرسال الطلب'
+                  : 'غير متاح حالياً',
+              selected: selected == CheckoutPaymentMethod.zaincash,
+              enabled: zaincashAvailable,
+              onTap: () => onChanged(CheckoutPaymentMethod.zaincash),
             ),
             _Option(
               key: const ValueKey('pay-card'),

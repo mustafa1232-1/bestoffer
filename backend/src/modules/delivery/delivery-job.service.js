@@ -1848,6 +1848,7 @@ export async function getCourierGroupedJobDetails(courierUserId, deliveryJobId) 
     const job = (
       await client.query(
         `SELECT j.*, g.public_id, g.is_multi_store, g.stores_count, g.payment_method,
+                g.payment_status AS group_payment_status,
                 g.total_amount, ca.id AS assignment_id
            FROM delivery_job j
            JOIN order_group g ON g.id=j.order_group_id
@@ -1899,7 +1900,10 @@ export async function getCourierGroupedJobDetails(courierUserId, deliveryJobId) 
     ).rows[0] || {};
 
     const payment = String(job.payment_method || "").toLowerCase();
-    const isCash = payment.includes("cash");
+    // Paid in the app (FIB / card / ZainCash) → collect nothing. "zaincash"
+    // contains "cash", so it must never be matched as a cash method.
+    const prepaid = String(job.group_payment_status || "").toLowerCase() === "paid";
+    const isCash = !prepaid && payment.includes("cash") && payment !== "zaincash";
     const totalAmount = Number(dest.total_amount || 0);
     const displayName = String(dest.customer_full_name || dest.customer_name || "").trim();
     const addressParts = [

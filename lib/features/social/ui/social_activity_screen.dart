@@ -15,6 +15,8 @@ import '../state/social_controller.dart';
 import 'social_message_requests_screen.dart';
 import 'social_relation_requests_screen.dart';
 import 'widgets/basmaya_shell_bars.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 
 class SocialActivityScreen extends ConsumerStatefulWidget {
   final String? title;
@@ -83,6 +85,7 @@ class _SocialActivityScreenState extends ConsumerState<SocialActivityScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     final l10n = context.l10n;
 
     ref.listen<NotificationsState>(notificationsControllerProvider, (

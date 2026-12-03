@@ -40,6 +40,9 @@ class OpenMarketApi {
     return (data['listings'] as List? ?? const [])
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
+        .where(
+          (e) => !isOpenMarketSubcategoryHidden(e['subcategory']?.toString()),
+        )
         .toList();
   }
 

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
 import 'package:maslaki/features/auth/models/user_model.dart';
 import 'package:maslaki/features/auth/state/auth_controller.dart';
 import 'package:maslaki/features/social/data/social_api.dart';
@@ -39,6 +40,10 @@ class _AuthedController extends AuthController {
 }
 
 void main() {
+  // The social network is switched off in the app; test it as switched on.
+  setUp(() => debugSwitchedOffFeaturesOverride = true);
+  tearDown(() => debugSwitchedOffFeaturesOverride = null);
+
   group('Social reels release readiness', () {
     test(
       'reels controller times out instead of staying loading forever',

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/locale_text.dart';
 import '../state/admin_controller.dart';
+import 'admin_live_carts_screen.dart';
 import 'admin_notification_center_screen.dart';
 import 'admin_support_tickets_screen.dart';
 import 'monitoring_operations_list_screen.dart';
@@ -121,6 +122,33 @@ const Map<String, _MetricMeta> _metricCatalog = {
     descAr: 'تذاكر/شكاوى مرتبطة لم تُحلّ بعد.',
     descEn: 'Linked complaints not resolved yet.',
   ),
+  'cartsAtCheckout': _MetricMeta(
+    severity: _Sev.warning,
+    isAlert: true,
+    priority: 5,
+    labelAr: 'على وشك الطلب',
+    labelEn: 'About to order',
+    descAr: 'زبائن وصلوا شاشة تأكيد الطلب.',
+    descEn: 'Customers at the final order review.',
+  ),
+  'seriousCarts': _MetricMeta(
+    severity: _Sev.watch,
+    isAlert: false,
+    priority: 18,
+    labelAr: 'سلات جدية',
+    labelEn: 'Serious carts',
+    descAr: 'فتحوا السلة أو بقوا أكثر من دقيقة.',
+    descEn: 'Opened the cart or stayed over a minute.',
+  ),
+  'activeCarts': _MetricMeta(
+    severity: _Sev.info,
+    isAlert: false,
+    priority: 19,
+    labelAr: 'سلات الآن',
+    labelEn: 'Carts now',
+    descAr: 'زبائن لديهم سلة نشطة.',
+    descEn: 'Customers with an active cart.',
+  ),
   'active': _MetricMeta(
     severity: _Sev.info,
     isAlert: false,
@@ -226,6 +254,11 @@ const Map<String, _SectionMeta> _sectionCatalog = {
     Icons.shopping_bag_rounded,
     'طلبات المتاجر وحالتها اليوم.',
     'Store orders and their status today.',
+  ),
+  'live_carts': _SectionMeta(
+    Icons.shopping_cart_checkout_rounded,
+    'ما يضيفه الزبائن إلى السلة قبل الطلب.',
+    'What customers are adding before ordering.',
   ),
   'delivery': _SectionMeta(
     Icons.delivery_dining_rounded,
@@ -910,6 +943,8 @@ Widget? _detailsPageForKey(String key) {
       return const MonitoringOperationsListScreen(
         mode: MonitoringOperationsMode.orders,
       );
+    case 'live_carts':
+      return const AdminLiveCartsScreen();
     case 'delivery':
       return const MonitoringOperationsListScreen(
         mode: MonitoringOperationsMode.delivery,

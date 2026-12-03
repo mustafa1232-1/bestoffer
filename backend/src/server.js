@@ -55,6 +55,13 @@ import {
   startPaidUpgradeMaintenanceWorker,
   stopPaidUpgradeMaintenanceWorker,
 } from "./modules/paid-upgrades/paid-upgrades.service.js";
+import { startDominoWorker, stopDominoWorker } from "./modules/games/domino.worker.js";
+import { startChathabWorker, stopChathabWorker } from "./modules/games/chathab.worker.js";
+import { startTournamentWorker, stopTournamentWorker } from "./modules/games/tournaments.js";
+import {
+  startLiveCartWorker,
+  stopLiveCartWorker,
+} from "./modules/live-carts/live-carts.service.js";
 import {
   startOpenMarketFollowupWorker,
   stopOpenMarketFollowupWorker,
@@ -540,6 +547,9 @@ async function start() {
   startTaxiLifecycleWorker();
   startKnowledgeWorker();
   startMafiaWorker();
+  startDominoWorker();
+  startChathabWorker();
+  startTournamentWorker();
   startOrderAttentionReminderWorker();
   startMarketingCampaignWorker();
   startInventoryReservationWorker();
@@ -549,6 +559,7 @@ async function start() {
   startSupportSlaWorker();
   startPaidUpgradeMaintenanceWorker();
   startOpenMarketFollowupWorker();
+  startLiveCartWorker();
   startPaymentsWorker();
   startMimoLearningWorker();
   startAccountDeletionWorker();
@@ -606,6 +617,9 @@ async function shutdown(reason, exitCode = 0) {
   stopMarketingCampaignWorker();
   await stopKnowledgeWorker();
   await stopMafiaWorker();
+  await stopDominoWorker();
+  await stopChathabWorker();
+  await stopTournamentWorker();
   stopInventoryReservationWorker();
   await stopDeliveryAssignmentRecoveryWorker();
   await stopNotificationOutboxWorker();
@@ -614,6 +628,7 @@ async function shutdown(reason, exitCode = 0) {
   stopSocialStreamReconciliationWorker();
   stopPaidUpgradeMaintenanceWorker();
   stopOpenMarketFollowupWorker();
+  await stopLiveCartWorker();
   await stopPaymentsWorker();
   await stopMimoLearningWorker();
   await stopAccountDeletionWorker();

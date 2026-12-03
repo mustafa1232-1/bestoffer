@@ -1,6 +1,7 @@
 import { getUserPublicById } from "../auth/auth.repo.js";
 import { resolveOrderAddress } from "../auth/auth.service.js";
 import * as repo from "./orders.repo.js";
+import { linkOrderToLiveCart } from "../live-carts/live-carts.service.js";
 import { AppError } from "../../shared/utils/errors.js";
 import {
   getOrderActionReason,
@@ -246,7 +247,22 @@ async function resolveCheckoutContext(customerUserId, dto) {
  *   customer lookup -> resolveOrderAddress -> createOrderWithItems transaction
  *   -> مخزون المنتجات -> coupon/offer logic -> الإشعارات اللاحقة.
  */
+/**
+ * The regular checkout only places cash-on-delivery orders. Any electronic
+ * method (FIB / card / ZainCash …) must go through /api/payments/checkout,
+ * which creates the order only after the provider confirms the payment.
+ * Without this, a client could send paymentMethod "zaincash" here, get a real
+ * order sent to the store, and the courier would collect nothing.
+ */
+export function cashOnlyPaymentMethod(raw) {
+  const method = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (!method || method === "cash_on_delivery") return "cash_on_delivery";
+  if (method === "cash") return "cash";
+  throw new AppError("ONLINE_PAYMENT_REQUIRES_CHECKOUT", { status: 400 });
+}
+
 export async function createOrder(customerUserId, dto) {
+  const paymentMethod = cashOnlyPaymentMethod(dto?.paymentMethod);
   const { customer, deliveryAddress } = await resolveCheckoutContext(
     customerUserId,
     dto
@@ -261,10 +277,7 @@ export async function createOrder(customerUserId, dto) {
         typeof dto.note === "string" && dto.note.trim()
           ? dto.note.trim()
           : null,
-      paymentMethod:
-        typeof dto.paymentMethod === "string" && dto.paymentMethod.trim()
-          ? dto.paymentMethod.trim()
-          : "cash_on_delivery",
+      paymentMethod,
       storeOrders: normalizedStoreOrders,
       couponId:
         dto.couponId == null || dto.couponId === ""
@@ -293,6 +306,7 @@ export async function createOrder(customerUserId, dto) {
       });
 
   invalidateOrderListCacheForUser(customerUserId);
+  void linkOrderToLiveCart(customerUserId, created);
   return created;
 }
 
@@ -351,6 +365,7 @@ export async function createPrepaidOrderGroup(
         : null,
   });
   invalidateOrderListCacheForUser(customerUserId);
+  void linkOrderToLiveCart(customerUserId, created);
   return created;
 }
 

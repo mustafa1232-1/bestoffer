@@ -639,6 +639,28 @@ async function main() {
     customer.sessionId = Number(customerRegister.data?.sessionId || 0) || null;
     state.customerUserId = readId(customerRegister.data?.user);
     assert.ok(state.customerUserId, "customer id missing after register");
+    const verifiedCustomer = await q(
+      `UPDATE app_user
+       SET phone_verified_at = COALESCE(phone_verified_at, NOW()),
+           phone_verification_version = GREATEST(
+             COALESCE(phone_verification_version, 0),
+             $2::int
+           )
+       WHERE id = $1
+         AND full_name = $3
+         AND role = 'user'
+       RETURNING id`,
+      [
+        state.customerUserId,
+        Number(env.otpUserVerificationVersion || 1),
+        `E2E Customer ${runTag}`,
+      ],
+    );
+    assert.equal(
+      verifiedCustomer.rowCount,
+      1,
+      "E2E customer phone verification scope mismatch",
+    );
 
     const ownerRegister = await request(
       baseUrl,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/media/cached_app_image.dart';
 import '../../../core/network/api_error_mapper.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../data/open_market_api.dart';
 import '../data/open_market_value_parser.dart';
 import 'open_market_editor_screen.dart';
@@ -195,7 +196,10 @@ class _OpenMarketMyListingsScreenState
                                                     _status(id, 'sold'),
                                                 child: const Text('تم البيع'),
                                               ),
-                                            if (status == 'active')
+                                            // Paid promotion is not offered
+                                            // in the iOS build.
+                                            if (status == 'active' &&
+                                                !openMarketPromotionHidden)
                                               TextButton(
                                                 onPressed: () => _promote(id),
                                                 child: const Text('ترقية'),

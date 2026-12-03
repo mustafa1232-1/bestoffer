@@ -1,3 +1,5 @@
+import '../platform/ios_store_policy.dart';
+
 enum SectionAvailabilityStatus {
   open,
   comingSoon,
@@ -152,6 +154,17 @@ class SectionAvailabilityEntry {
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+}
+
+/// Sections switched off by the store policy (see ios_store_policy.dart) are
+/// reported as hidden and closed, whatever the server says.
+SectionAvailabilityEntry applySectionStorePolicy(SectionAvailabilityEntry entry) {
+  if (!isSectionHiddenByStorePolicy(entry.sectionKey)) return entry;
+  return entry.copyWith(
+    status: SectionAvailabilityStatus.temporarilyClosed,
+    isVisible: false,
+    userMessage: 'هذا القسم غير متاح حاليًا.',
+  );
 }
 
 SectionAvailabilityEntry fallbackOpenSectionEntry(

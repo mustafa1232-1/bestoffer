@@ -537,7 +537,7 @@ export async function mafiaLeave(req, res, next) {
   try {
     const id = validators.roomId(req.params.roomId);
     if (!id) return invalid(res);
-    return res.json(await mafia.leaveMafiaRoom(req.userId, id));
+    return res.json(await mafia.leaveMafiaRoom(req.userId, id, { expectLobby: req.body?.expectLobby === true }));
   } catch (error) { return next(error); }
 }
 

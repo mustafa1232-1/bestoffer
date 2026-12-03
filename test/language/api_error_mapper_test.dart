@@ -19,6 +19,30 @@ void main() {
       expect(extractApiErrorCode(error), 'PHONE_VERIFICATION_REQUIRED');
     });
 
+    test('maps phone verification requirement instead of a server error', () {
+      final request = RequestOptions(path: '/api/orders/my');
+      final error = DioException(
+        requestOptions: request,
+        response: Response(
+          requestOptions: request,
+          statusCode: 428,
+          data: {'message': 'PHONE_VERIFICATION_REQUIRED'},
+        ),
+      );
+
+      final english = Intl.withLocale(
+        'en',
+        () => mapDioError(error, fallback: 'Unable to connect to the server.'),
+      );
+      final arabic = Intl.withLocale(
+        'ar',
+        () => mapDioError(error, fallback: 'تعذر الاتصال بالخادم.'),
+      );
+
+      expect(english, 'Please verify your account to continue.');
+      expect(arabic, 'يرجى تأكيد حسابك للمتابعة.');
+    });
+
     test('maps stable backend codes using current locale', () {
       final error = DioException(
         requestOptions: RequestOptions(path: '/api/auth/login'),
@@ -134,6 +158,28 @@ void main() {
       );
 
       expect(message, 'This account is not allowed on this app surface.');
+    });
+
+    test('maps expired OTP proof to a recoverable registration message', () {
+      final request = RequestOptions(path: '/api/auth/register');
+      final error = DioException(
+        requestOptions: request,
+        response: Response(
+          requestOptions: request,
+          statusCode: 403,
+          data: {'message': 'OTP_PROOF_INVALID_OR_EXPIRED'},
+        ),
+      );
+
+      final message = Intl.withLocale(
+        'en',
+        () => mapDioError(error, fallback: 'fallback'),
+      );
+
+      expect(
+        message,
+        'Phone verification expired. Request a new OTP and try again.',
+      );
     });
 
     test('maps owner already has merchant errors to a clear message', () {

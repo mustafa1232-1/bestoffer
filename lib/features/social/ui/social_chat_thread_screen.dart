@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import '../state/social_message_snapshot.dart';
 import '../state/social_read_receipt_queue.dart';
 
@@ -13,6 +14,7 @@ import 'package:social_ui/social_scheduled_message_widgets.dart';
 import 'package:social_ui/social_thread_theme.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/moderation/user_moderation_actions.dart';
 import '../../../core/widgets/appbar_quick_actions.dart';
 import '../../../core/files/local_media_file.dart';
 import '../../../core/files/media_picker_service.dart';
@@ -1830,30 +1832,30 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
             ListTile(
               leading: const Icon(Icons.location_on_outlined),
               title: Text(l10n.socialChatThreadShareLocation),
-              onTap: () => Navigator.of(
-                sheetContext,
-              ).pop(_ChatComposerAttachmentAction.location),
+              onTap: () =>
+                  Navigator.of(sheetContext)
+                      .pop(_ChatComposerAttachmentAction.location),
             ),
             ListTile(
               leading: const Icon(Icons.insert_drive_file_outlined),
               title: Text(l10n.commonFile),
-              onTap: () => Navigator.of(
-                sheetContext,
-              ).pop(_ChatComposerAttachmentAction.file),
+              onTap: () =>
+                  Navigator.of(sheetContext)
+                      .pop(_ChatComposerAttachmentAction.file),
             ),
             ListTile(
               leading: const Icon(Icons.image_outlined),
               title: Text(l10n.commonImage),
-              onTap: () => Navigator.of(
-                sheetContext,
-              ).pop(_ChatComposerAttachmentAction.image),
+              onTap: () =>
+                  Navigator.of(sheetContext)
+                      .pop(_ChatComposerAttachmentAction.image),
             ),
             ListTile(
               leading: const Icon(Icons.videocam_outlined),
               title: Text(l10n.commonVideo),
-              onTap: () => Navigator.of(
-                sheetContext,
-              ).pop(_ChatComposerAttachmentAction.video),
+              onTap: () =>
+                  Navigator.of(sheetContext)
+                      .pop(_ChatComposerAttachmentAction.video),
             ),
           ],
         ),
@@ -2974,9 +2976,9 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
                                   fontSize: 14.5,
                                 ),
                                 secondaryStyle: TextStyle(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 11.5,
                                 ),
@@ -2986,9 +2988,9 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
                                 presenceLabel,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 11,
                                 ),
@@ -3112,6 +3114,18 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
                   onPressed: _startInAppCall,
                   icon: const Icon(Icons.call_outlined),
                 ),
+              if (!widget.monitorMode &&
+                  _thread?.isGroup != true &&
+                  (widget.peerUserId ?? peer.id) > 0)
+                UserModerationMenuButton(
+                  userId: widget.peerUserId ?? peer.id,
+                  userName: _resolvedPeerOpenName,
+                  reportTitle: 'الإبلاغ عن المحادثة',
+                  contextNote: 'بلاغ من محادثة خاصة رقم ${widget.threadId}',
+                  onBlocked: () {
+                    if (mounted) setState(() => _threadAccessBlocked = true);
+                  },
+                ),
               const AppBarQuickActions(compact: true),
             ],
           ],
@@ -3135,9 +3149,9 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
@@ -3253,9 +3267,9 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
                                                     Icon(
                                                       Icons
                                                           .error_outline_rounded,
-                                                      color: Theme.of(
-                                                        context,
-                                                      ).colorScheme.error,
+                                                      color: Theme.of(context)
+                                                          .colorScheme
+                                                          .error,
                                                       size: 42,
                                                     ),
                                                     const SizedBox(height: 10),
@@ -3458,9 +3472,9 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
                                           child: Text(
                                             l10n.socialChatThreadTyping,
                                             style: TextStyle(
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.onSurfaceVariant,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
                                               fontWeight: FontWeight.w800,
                                             ),
                                           ),
@@ -3499,9 +3513,9 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
                   // box hugs the bottom edge (no large empty gap). Collapses to
                   // zero when the keyboard is open.
                   padding: EdgeInsets.only(
-                    bottom: MediaQuery.paddingOf(
-                      context,
-                    ).bottom.clamp(0.0, 8.0).toDouble(),
+                    bottom: MediaQuery.paddingOf(context).bottom
+                        .clamp(0.0, 8.0)
+                        .toDouble(),
                   ),
                   child: composerLocked
                       ? Container(
@@ -3511,9 +3525,8 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
                             color: Theme.of(context).colorScheme.surface,
                             border: Border(
                               top: BorderSide(
-                                color: Theme.of(
-                                  context,
-                                ).dividerColor.withValues(alpha: 0.25),
+                                color: Theme.of(context).dividerColor
+                                    .withValues(alpha: 0.25),
                               ),
                             ),
                           ),
@@ -3529,9 +3542,8 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
                             color: Theme.of(context).colorScheme.surface,
                             border: Border(
                               top: BorderSide(
-                                color: Theme.of(
-                                  context,
-                                ).dividerColor.withValues(alpha: 0.25),
+                                color: Theme.of(context).dividerColor
+                                    .withValues(alpha: 0.25),
                               ),
                             ),
                           ),
@@ -3839,9 +3851,9 @@ class _SocialChatThreadScreenState extends ConsumerState<SocialChatThreadScreen>
                                                     _voiceComposer
                                                         .state
                                                         .isRecording
-                                                    ? Theme.of(
-                                                        context,
-                                                      ).colorScheme.error
+                                                    ? Theme.of(context)
+                                                          .colorScheme
+                                                          .error
                                                     : Theme.of(context)
                                                           .colorScheme
                                                           .onSurfaceVariant,
@@ -3940,9 +3952,8 @@ class _ChatBubble extends StatelessWidget {
               boxShadow: highlighted
                   ? [
                       BoxShadow(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.18),
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: 0.18),
                         blurRadius: 16,
                         spreadRadius: 1,
                       ),
@@ -4393,9 +4404,8 @@ class _SharedEntityCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           color: Colors.black.withValues(alpha: 0.08),
           border: Border.all(
-            color: Theme.of(
-              context,
-            ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+            color: Theme.of(context).colorScheme.outlineVariant
+                .withValues(alpha: 0.5),
           ),
         ),
         child: Row(
@@ -4405,9 +4415,8 @@ class _SharedEntityCard extends StatelessWidget {
               height: 46,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                color: Theme.of(
-                  context,
-                ).colorScheme.primary.withValues(alpha: 0.14),
+                color: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: 0.14),
                 image: posterUrl.isEmpty
                     ? null
                     : DecorationImage(
@@ -4522,9 +4531,8 @@ class _ComposerMetaCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        color: Theme.of(
-          context,
-        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.72),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest
+            .withValues(alpha: 0.72),
       ),
       child: Row(
         children: [
@@ -4551,9 +4559,8 @@ class _ComposerMetaCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.72),
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.72),
                   ),
                 ),
               ],
@@ -4697,9 +4704,8 @@ class _EmojiGridSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
               child: Text(
                 title,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
             Flexible(
@@ -4783,9 +4789,8 @@ class _StickerPickerSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
                 isEnglish ? 'Stickers' : 'الملصقات',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
             Flexible(
@@ -4825,9 +4830,9 @@ class _StickerPickerSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => Navigator.of(
-                        context,
-                      ).pop(const _StickerPick(createFromImage: true)),
+                      onPressed: () =>
+                          Navigator.of(context)
+                              .pop(const _StickerPick(createFromImage: true)),
                       icon: const Icon(Icons.add_photo_alternate_outlined),
                       label: Text(
                         isEnglish ? 'From image' : 'من صورة',
@@ -4838,9 +4843,9 @@ class _StickerPickerSheet extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => Navigator.of(
-                        context,
-                      ).pop(const _StickerPick(gif: true)),
+                      onPressed: () =>
+                          Navigator.of(context)
+                              .pop(const _StickerPick(gif: true)),
                       icon: const Icon(Icons.gif_box_outlined),
                       label: Text(
                         isEnglish ? 'GIF' : 'GIF',

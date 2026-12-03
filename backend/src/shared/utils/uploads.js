@@ -1,7 +1,11 @@
 import fs from "fs";
 import path from "path";
+import { env } from "../../config/env.js";
 
-export const uploadsDir = path.resolve(process.cwd(), "uploads");
+// Production fallback storage is configured as an absolute mounted-volume
+// path (for example /data/uploads). Local development keeps the repo uploads
+// directory as its default.
+export const uploadsDir = path.resolve(process.cwd(), env.uploadsDir || "uploads");
 
 export const missingImagePng = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO0LxYQAAAAASUVORK5CYII=",

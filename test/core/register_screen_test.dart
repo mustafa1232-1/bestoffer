@@ -9,11 +9,18 @@ import 'package:maslaki/features/auth/state/auth_controller.dart';
 import 'package:maslaki/l10n/app_localizations.dart';
 
 class _RecordingAuthController extends AuthController {
-  _RecordingAuthController(super.ref, {this.authenticateOnRegister = false});
+  _RecordingAuthController(
+    super.ref, {
+    this.authenticateOnRegister = false,
+    this.recoverCreatedAccount = false,
+  });
 
   final bool authenticateOnRegister;
+  final bool recoverCreatedAccount;
 
   Map<String, dynamic>? submitted;
+  String? loginPhone;
+  String? loginPin;
 
   @override
   Future<void> register(
@@ -40,7 +47,37 @@ class _RecordingAuthController extends AuthController {
           phoneVerified: true,
         ),
       );
+    } else if (recoverCreatedAccount) {
+      state = const AuthState(
+        error: 'Phone verification was already used.',
+        errorCode: 'OTP_PROOF_USED_OR_EXPIRED',
+      );
     }
+  }
+
+  @override
+  Future<void> login(String phone, String pin) async {
+    loginPhone = phone;
+    loginPin = pin;
+    if (!recoverCreatedAccount) return;
+    state = AuthState(
+      token: 'recovered-session-token',
+      user: UserModel(
+        id: 902,
+        fullName: '${submitted?['fullName']}',
+        phone: phone,
+        role: 'user',
+        block: '${submitted?['block']}',
+        buildingNumber: '${submitted?['buildingNumber']}',
+        apartment: '${submitted?['apartment']}',
+        imageUrl: null,
+        workTitle: null,
+        workCompany: null,
+        preferredLocale: 'ar',
+        isSuperAdmin: false,
+        phoneVerified: true,
+      ),
+    );
   }
 }
 
@@ -171,4 +208,56 @@ void main() {
     expect(find.byType(RegisterScreen), findsNothing);
     expect(find.text('Open registration'), findsOneWidget);
   });
+
+  testWidgets(
+    'duplicate submit after successful registration recovers session and closes route',
+    (tester) async {
+      late _RecordingAuthController controller;
+      tester.view.physicalSize = const Size(1400, 2200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              (ref) => controller = _RecordingAuthController(
+                ref,
+                recoverCreatedAccount: true,
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => RegisterScreen(
+                      otpProofRequester: (_) async => 'verified-test-proof',
+                    ),
+                  ),
+                ),
+                child: const Text('Open registration'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open registration'));
+      await tester.pumpAndSettle();
+      await _fillAndSubmitRegistration(tester);
+
+      expect(controller.loginPhone, '07700000000');
+      expect(controller.loginPin, '1234');
+      expect(controller.state.isAuthed, isTrue);
+      expect(find.byType(RegisterScreen), findsNothing);
+    },
+  );
 }

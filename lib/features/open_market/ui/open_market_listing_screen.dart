@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/auth/auth_guard.dart';
 import '../../../core/media/cached_app_image.dart';
+import '../../../core/moderation/user_moderation_actions.dart';
 import '../../../core/network/api_error_mapper.dart';
+import '../../../core/platform/ios_store_policy.dart';
+import '../../auth/state/auth_controller.dart';
 import '../../social/state/social_controller.dart';
 import '../../social/ui/social_call_screen.dart';
 import '../../social/ui/social_chat_thread_screen.dart';
@@ -49,7 +53,23 @@ class _OpenMarketListingScreenState
     }
   }
 
+  /// The seller, when the signed-in viewer is someone else.
+  int? _sellerIdForModeration(Map<String, dynamic> item) {
+    final auth = ref.read(authControllerProvider);
+    if (!auth.isAuthed) return null;
+    final sellerId = openMarketInt(item['sellerUserId']);
+    if (sellerId == null || sellerId <= 0) return null;
+    if (sellerId == auth.user?.id) return null;
+    return sellerId;
+  }
+
   Future<Map<String, dynamic>?> _contact(String channel) async {
+    final signedIn = await requireAuthBeforeAction(
+      context,
+      featureArabic: 'سجّل الدخول للتواصل مع البائع.',
+      featureEnglish: 'Sign in to contact the seller.',
+    );
+    if (!signedIn || !mounted) return null;
     setState(() => _busy = true);
     try {
       return await ref
@@ -143,7 +163,10 @@ class _OpenMarketListingScreenState
         const SnackBar(content: Text('تعذر فتح وسيلة التواصل على هذا الجهاز.')),
       );
     }
-    if (identical(contact, _listing)) {
+    // Guests may use the public phone number; only signed-in inquiries are logged.
+    if (identical(contact, _listing) &&
+        mounted &&
+        ref.read(authControllerProvider).isAuthed) {
       await _contact(channel);
     }
   }
@@ -226,6 +249,12 @@ class _OpenMarketListingScreenState
           IconButton(
             tooltip: _favorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة',
             onPressed: () async {
+              final signedIn = await requireAuthBeforeAction(
+                context,
+                featureArabic: 'سجّل الدخول لحفظ الإعلان في المفضلة.',
+                featureEnglish: 'Sign in to save this listing.',
+              );
+              if (!signedIn || !mounted) return;
               final next = !_favorite;
               setState(() => _favorite = next);
               try {
@@ -242,6 +271,17 @@ class _OpenMarketListingScreenState
                   : Icons.favorite_border_rounded,
             ),
           ),
+          if (_sellerIdForModeration(item) case final sellerId?)
+            UserModerationMenuButton(
+              userId: sellerId,
+              userName: '${item['sellerName'] ?? ''}',
+              reportTitle: 'الإبلاغ عن الإعلان',
+              contextNote:
+                  'بلاغ عن إعلان في السوق المفتوح رقم ${widget.listingId}: ${item['title'] ?? ''}',
+              onBlocked: () {
+                if (mounted) Navigator.of(context).maybePop();
+              },
+            ),
         ],
       ),
       body: SafeArea(
@@ -279,7 +319,7 @@ class _OpenMarketListingScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (item['isPromoted'] == true)
+                  if (item['isPromoted'] == true && !openMarketPromotionHidden)
                     const Chip(
                       avatar: Icon(Icons.workspace_premium_rounded, size: 18),
                       label: Text('إعلان مميّز'),

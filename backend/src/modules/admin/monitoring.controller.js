@@ -10,6 +10,7 @@ import { Readable } from "node:stream";
 
 import * as taxiService from "../taxi/taxi.service.js";
 import * as monitoringRepo from "./monitoring.repo.js";
+import { getCounters as getLiveCartCounters } from "../live-carts/live-carts.repo.js";
 import { resolveEffectivePermissions } from "../security/permissions.service.js";
 import { recordAudit, auditContextFromReq } from "../security/audit.service.js";
 
@@ -29,6 +30,14 @@ const CARD_DEFS = [
     wired: true,
     detailPath: "/admin/monitoring/orders",
     counters: () => monitoringRepo.getOrderMonitoringCounters(),
+  },
+  {
+    key: "live_carts",
+    title: "السلات المباشرة",
+    permission: "orders.live_carts.read",
+    wired: true,
+    detailPath: "/admin/live-carts",
+    counters: () => getLiveCartCounters(),
   },
   {
     key: "delivery",

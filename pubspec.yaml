@@ -1,7 +1,7 @@
 name: maslaki
 description: "Maslaki - Basmaya super-app for shopping, food, and taxi"
 publish_to: 'none'
-version: 1.0.18+63
+version: 1.0.20+70
 environment:
   sdk: ^3.13.0
 
@@ -88,6 +88,9 @@ dependencies:
   speech_to_text: ^7.5.0
   flutter_tts: ^4.2.5
   flutter_callkit_incoming: 3.1.6
+  # Domino table: a WebGL page (assets/games/domino).
+  webview_flutter: ^4.14.1
+  web: ^1.1.1
 
 dev_dependencies:
   file: ^7.0.1
@@ -118,12 +121,17 @@ flutter:
   assets:
     - assets/audio/attention_alert.wav
     - assets/audio/call_ringback.wav
+    - assets/audio/chathab/
     - assets/brand/
     - assets/branding/
     - assets/fonts/
     - assets/lottie/
+    - assets/games/chathab/
+    - assets/games/chathab/scene3d/
+    - assets/games/domino/
     - assets/games/knowledge/
     - assets/games/mafia/
+    - assets/images/home/
   fonts:
     # Bundled complete Arabic font (Tajawal). Used as the guaranteed fallback so
     # every Arabic glyph (e.g. "ف") renders even when the runtime google_fonts

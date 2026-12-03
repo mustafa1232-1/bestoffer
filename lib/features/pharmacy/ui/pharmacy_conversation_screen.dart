@@ -20,6 +20,8 @@ import '../../owner/state/owner_controller.dart';
 import '../../products/models/product_model.dart';
 import '../data/pharmacy_api.dart';
 import '../models/pharmacy_models.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 import 'package:core_design_system/core_design_system.dart'
     show AppVisualThemeContextX;
 
@@ -979,6 +981,7 @@ class _PharmacyConversationScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (pharmacyHidden) return const StorePolicyUnavailableScreen();
     final details = _details;
     return Scaffold(
       appBar: AppBar(
@@ -1026,6 +1029,7 @@ class CustomerPharmacyConversationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (pharmacyHidden) return const StorePolicyUnavailableScreen();
     return const _PharmacyConversationsHubScreen(ownerMode: false);
   }
 }

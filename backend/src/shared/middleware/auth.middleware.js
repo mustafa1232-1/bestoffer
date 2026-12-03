@@ -2,6 +2,7 @@ import { AppError } from "../utils/errors.js";
 import { resolveAccessAuth } from "./access-auth.js";
 import { env } from "../../config/env.js";
 import { q } from "../../config/db.js";
+import { isReviewAccountPhone } from "../utils/review-accounts.js";
 
 const phoneVerificationCache = new Map();
 const phoneVerificationLookups = new Map();
@@ -39,16 +40,18 @@ async function getCustomerPhoneVerification(userId) {
   const lookup = (async () => {
     const row = (
       await q(
-        `SELECT phone_verified_at, phone_verification_version
+        `SELECT phone, phone_verified_at, phone_verification_version
          FROM app_user WHERE id=$1 LIMIT 1`,
         [id],
       )
     ).rows[0];
-    const verified = Boolean(
-      row?.phone_verified_at &&
-        Number(row.phone_verification_version || 0) >=
-          Number(env.otpUserVerificationVersion || 1),
-    );
+    const verified =
+      isReviewAccountPhone(row?.phone) ||
+      Boolean(
+        row?.phone_verified_at &&
+          Number(row.phone_verification_version || 0) >=
+            Number(env.otpUserVerificationVersion || 1),
+      );
     phoneVerificationCache.set(id, {
       verified,
       expiresAt: now + (verified ? VERIFIED_CACHE_TTL_MS : UNVERIFIED_CACHE_TTL_MS),

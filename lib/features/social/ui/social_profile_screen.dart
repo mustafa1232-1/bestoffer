@@ -43,6 +43,8 @@ import 'widgets/social_identity_view.dart';
 import 'widgets/social_post_card_v2.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
 
@@ -1899,6 +1901,7 @@ class _SocialProfileScreenState extends ConsumerState<SocialProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     // Guests never see profile content (the entry gate in initState is redirecting
     // to sign-in). Render a clean, empty frame — no data, no error text.
     if (!ref.watch(authControllerProvider).isAuthed) {

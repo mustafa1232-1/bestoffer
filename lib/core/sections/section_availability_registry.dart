@@ -11,7 +11,8 @@ class SectionAvailabilityRegistry {
   }
 
   static SectionAvailabilityEntry? get(String sectionKey) {
-    return _entries[sectionKey.trim().toLowerCase()];
+    final entry = _entries[sectionKey.trim().toLowerCase()];
+    return entry == null ? null : applySectionStorePolicy(entry);
   }
 
   static SectionAvailabilityEntry getOrDefault(
@@ -19,10 +20,12 @@ class SectionAvailabilityRegistry {
     String? displayName,
   }) {
     return get(sectionKey) ??
-        fallbackOpenSectionEntry(sectionKey, displayName: displayName);
+        applySectionStorePolicy(
+          fallbackOpenSectionEntry(sectionKey, displayName: displayName),
+        );
   }
 
-  static bool isOpen(String sectionKey) => get(sectionKey)?.isOpen ?? true;
+  static bool isOpen(String sectionKey) => getOrDefault(sectionKey).isOpen;
 
   static Map<String, SectionAvailabilityEntry> snapshot() =>
       Map<String, SectionAvailabilityEntry>.unmodifiable(_entries);

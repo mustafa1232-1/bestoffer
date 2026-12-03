@@ -21,7 +21,10 @@ enum CheckoutPaymentMethod {
   fib('fib'),
 
   /// Bank card (Visa/Mastercard) — not available yet.
-  card('card');
+  card('card'),
+
+  /// ZainCash wallet: paid on ZainCash's page (wallet number + OTP).
+  zaincash('zaincash');
 
   const CheckoutPaymentMethod(this.key);
   final String key;
@@ -32,10 +35,12 @@ class PaymentMethodsInfo {
   const PaymentMethodsInfo({
     this.fibAvailable = false,
     this.cardAvailable = false,
+    this.zaincashAvailable = false,
   });
 
   final bool fibAvailable;
   final bool cardAvailable;
+  final bool zaincashAvailable;
 
   factory PaymentMethodsInfo.fromJson(Map<String, dynamic> json) {
     final methods = (json['methods'] as List? ?? const []).whereType<Map>().map(
@@ -46,6 +51,7 @@ class PaymentMethodsInfo {
     return PaymentMethodsInfo(
       fibAvailable: available('fib'),
       cardAvailable: available('card'),
+      zaincashAvailable: available('zaincash'),
     );
   }
 }
@@ -73,16 +79,21 @@ class PaymentCheckout {
 
   final String id;
 
-  /// 'fib' (FIB app: QR / code) or 'card' (FIB-hosted card page).
+  /// 'fib' (FIB app: QR / code), 'card' (FIB-hosted card page) or
+  /// 'zaincash' (ZainCash-hosted wallet page).
   final String method;
 
-  /// Card payments: the FIB-hosted card + 3-D Secure page to open.
+  /// Card / ZainCash payments: the provider-hosted page to open.
   final String? redirectUrl;
 
   /// Card payments: e.g. 410000******5000 once paid.
   final String? cardMasked;
 
   bool get isCard => method == 'card';
+  bool get isZaincash => method == 'zaincash';
+
+  /// Paid on a provider-hosted page opened from the app (card, ZainCash).
+  bool get isRedirect => isCard || isZaincash;
 
   /// awaiting_payment | paid | creating_order | order_created | cancelled |
   /// declined | refund_pending | refunded | needs_review

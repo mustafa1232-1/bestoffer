@@ -18,6 +18,8 @@ import 'widgets/social_mention_hashtag_text.dart';
 import 'widgets/social_post_card_v2.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:maslaki/core/platform/ios_store_policy.dart';
+import 'package:maslaki/core/widgets/store_policy_unavailable_screen.dart';
 import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
 
@@ -363,6 +365,7 @@ class _SocialPostDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (socialNetworkHidden) return const StorePolicyUnavailableScreen();
     final l10n = context.l10n;
     final post = _post;
     return Directionality(

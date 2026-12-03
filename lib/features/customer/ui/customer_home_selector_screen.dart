@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/i18n/locale_text.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/auth/auth_guard.dart';
 import '../../../core/sections/section_access_guard.dart';
 import '../../../core/sections/section_availability_controller.dart';
@@ -55,6 +56,11 @@ import '../../social/ui/social_shell_screen.dart';
 import 'customer_cars_hub_screen.dart';
 import 'customer_discovery_screen.dart';
 import 'customer_main_market_screen.dart';
+import 'home_games_banner.dart';
+import '../../games/data/home_banner_api.dart';
+import '../../games/ui/home_banner_screens.dart';
+import '../../parcels/ui/parcel_home_card.dart';
+import '../../parcels/ui/parcel_request_screen.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
 
@@ -375,7 +381,11 @@ class _CustomerHomeSelectorScreenState
         case 'services':
           await _openServicesEntry();
         case 'pharmacy':
-          await _openShopping(activityType: 'pharmacy', title: 'الصيدليات');
+          if (pharmacyHidden) {
+            await _openShopping();
+          } else {
+            await _openShopping(activityType: 'pharmacy', title: 'الصيدليات');
+          }
         case 'offers':
           await _openCouponsHub();
         case 'cars':
@@ -411,6 +421,7 @@ class _CustomerHomeSelectorScreenState
   }
 
   Future<void> _refreshHome() async {
+    ref.invalidate(homeGamesBannerProvider);
     await Future.wait<void>([
       ref.read(customerAdBoardControllerProvider.notifier).load(force: true),
       ref.read(recentActivityControllerProvider.notifier).load(force: true),
@@ -1131,6 +1142,27 @@ class _CustomerHomeSelectorScreenState
     await _openShopping(type: type, title: 'تصفح المتاجر');
   }
 
+  /// The admin-managed «ألعاب مسلكي» banner (hidden when switched off).
+  List<Widget> _gamesBanner() {
+    final state =
+        ref.watch(homeGamesBannerProvider).value ??
+        const HomeGamesBannerState(banner: HomeGamesBannerConfig());
+    if (!state.banner.enabled && !state.canEdit) return const [];
+    return [
+      Opacity(
+        opacity: state.banner.enabled ? 1 : 0.45,
+        child: HomeGamesBanner(
+          config: state.banner,
+          onTap: () => unawaited(openHomeBannerTarget(context, state.banner)),
+          onEdit: state.canEdit
+              ? () => unawaited(openHomeBannerEditor(context))
+              : null,
+        ),
+      ),
+      const SizedBox(height: 12),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -1417,6 +1449,15 @@ class _CustomerHomeSelectorScreenState
                       child: HomeCategoryRail(items: categories),
                     ),
                     const SizedBox(height: 18),
+                    ..._gamesBanner(),
+                    ParcelHomeCard(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ParcelRequestScreen(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     HomeEntrance(
                       order: 3,
                       child: HomePromoGrid(

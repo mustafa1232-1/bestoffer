@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 
 import { mimoWordSimilarity } from "./mimo.entity-match.js";
 import { canonicalizeMimoQuestion } from "./mimo.learning.js";
+import { MIMO_IRAQ_CULTURE_CARS_KNOWLEDGE } from "./mimo.iraq-culture-cars.js";
+import { MIMO_PRACTICAL_KNOWLEDGE } from "./mimo.practical-knowledge.js";
 
 /**
  * Stable, reviewed facts Mimo can answer without an external provider.
@@ -9,6 +11,8 @@ import { canonicalizeMimoQuestion } from "./mimo.learning.js";
  * diagnosis, legal rulings, politics, or facts that require live app state.
  */
 export const MIMO_FOUNDATION_KNOWLEDGE = Object.freeze([
+  ...MIMO_IRAQ_CULTURE_CARS_KNOWLEDGE,
+  ...MIMO_PRACTICAL_KNOWLEDGE,
   {
     topic: "iraq",
     questions: ["شنو عاصمة العراق؟", "ما هي عاصمة العراق؟", "عاصمة العراق وين؟"],
@@ -71,8 +75,8 @@ export const MIMO_FOUNDATION_KNOWLEDGE = Object.freeze([
   },
   {
     topic: "digital_literacy",
-    questions: ["شنو GPS؟", "الموقع بالهاتف شلون يشتغل؟"],
-    answer: "GPS يساعد الهاتف يحدد موقعه من الأقمار الصناعية، وقد يستخدم أيضاً الواي فاي وأبراج الاتصال لتحسين السرعة والدقة.",
+    questions: ["شنو GPS؟", "GPS شنو؟", "الموقع بالهاتف شلون يشتغل؟", "شلون الهاتف يعرف موقعي؟"],
+    answer: "GPS يساعد الهاتف يحدد موقعه من الأقمار الصناعية، وقد يستخدم أيضاً الواي فاي وأبراج الاتصال والحساسات لتحسين السرعة والدقة. المباني والعوائق وجودة الإشارة وإعداد الموقع قد تؤثر بالدقة، لذلك راجع النقطة على الخريطة قبل إرسال عنوان أو رحلة.",
   },
   {
     topic: "digital_literacy",
@@ -116,8 +120,8 @@ export const MIMO_FOUNDATION_KNOWLEDGE = Object.freeze([
   },
   {
     topic: "reasoning",
-    questions: ["شلون احسب نسبة الخصم؟", "كيف أحسب الخصم بالمية؟"],
-    answer: "قيمة الخصم تساوي السعر مضروباً بنسبة الخصم ثم مقسوماً على 100، والسعر بعد الخصم يساوي السعر الأصلي ناقص قيمة الخصم.",
+    questions: ["شلون احسب نسبة الخصم؟", "شلون أحسب نسبة الخصم؟", "كيف أحسب الخصم بالمية؟", "خصم 20 بالمية شلون أحسبه؟"],
+    answer: "قيمة الخصم تساوي السعر الأصلي مضروباً بنسبة الخصم ثم مقسوماً على 100، والسعر بعد الخصم يساوي السعر الأصلي ناقص قيمة الخصم. مثال: 20% من 10,000 هي 2,000، فيبقى 8,000.",
   },
   {
     topic: "digital_literacy",

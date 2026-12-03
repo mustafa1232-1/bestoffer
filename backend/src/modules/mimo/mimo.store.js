@@ -511,11 +511,11 @@ export async function rateMimoCachedAnswer(
   if (!normalized && (!Number.isSafeInteger(numericCacheId) || numericCacheId <= 0)) return false;
   const actorRef = actorRefFor(userId);
   const up = rating === "up";
-  const allowedReasons = new Set(["incorrect", "misunderstood", "outdated", "unclear", "not_completed"]);
+  const allowedReasons = new Set(["incorrect", "misunderstood", "outdated", "unclear", "not_completed", "need_human"]);
   const normalizedReason = rating === "down" && allowedReasons.has(String(reason || ""))
     ? String(reason)
     : null;
-  const severe = ["incorrect", "outdated"].includes(normalizedReason);
+  const severe = ["incorrect", "outdated", "need_human"].includes(normalizedReason);
   const increments = [up ? 1 : 0, up ? 0 : 1];
   if (Number.isSafeInteger(numericCacheId) && numericCacheId > 0) {
     const result = await query(

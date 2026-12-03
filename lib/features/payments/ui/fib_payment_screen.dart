@@ -61,8 +61,8 @@ class _FibPaymentScreenState extends ConsumerState<FibPaymentScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     PendingPaymentStore.save(_c.id);
-    // Card: go straight to FIB's secure card page.
-    if (_c.isCard && _c.isAwaiting && _c.redirectUrl != null) {
+    // Card / ZainCash: go straight to the provider's secure payment page.
+    if (_c.isRedirect && _c.isAwaiting && _c.redirectUrl != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _openCardPage();
       });
@@ -255,7 +255,13 @@ class _FibPaymentScreenState extends ConsumerState<FibPaymentScreen>
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_c.isCard ? 'الدفع بالبطاقة' : 'الدفع عبر FIB'),
+          title: Text(
+            _c.isCard
+                ? 'الدفع بالبطاقة'
+                : _c.isZaincash
+                ? 'الدفع عبر زين كاش'
+                : 'الدفع عبر FIB',
+          ),
           automaticallyImplyLeading: !_c.isProcessing,
         ),
         body: SafeArea(
@@ -285,7 +291,7 @@ class _FibPaymentScreenState extends ConsumerState<FibPaymentScreen>
   }
 
   List<Widget> _body() {
-    if (_c.isAwaiting) return _c.isCard ? _awaitingCard() : _awaiting();
+    if (_c.isAwaiting) return _c.isRedirect ? _awaitingCard() : _awaiting();
     if (_c.isProcessing) {
       return const [
         SizedBox(height: 24),
@@ -400,29 +406,37 @@ class _FibPaymentScreenState extends ConsumerState<FibPaymentScreen>
   }
 
   List<Widget> _awaitingCard() {
+    final zc = _c.isZaincash;
     final left = _left;
     final mm = left.inMinutes.remainder(60).toString().padLeft(2, '0');
     final ss = left.inSeconds.remainder(60).toString().padLeft(2, '0');
     return [
-      const Icon(Icons.credit_card_rounded, size: 64),
+      Icon(
+        zc ? Icons.account_balance_wallet_rounded : Icons.credit_card_rounded,
+        size: 64,
+      ),
       const SizedBox(height: 10),
-      const Text(
-        'كمّل الدفع بصفحة مصرف العراق الأول الآمنة: رقم البطاقة ثم رمز التحقق (3-D Secure).',
+      Text(
+        zc
+            ? 'كمّل الدفع بصفحة زين كاش الآمنة: رقم محفظتك ثم رمز التأكيد (OTP) اللي يوصلك برسالة.'
+            : 'كمّل الدفع بصفحة مصرف العراق الأول الآمنة: رقم البطاقة ثم رمز التحقق (3-D Secure).',
         textAlign: TextAlign.center,
-        style: TextStyle(fontWeight: FontWeight.w700),
+        style: const TextStyle(fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 6),
-      const Text(
-        'مسلكي ما يشوف ولا يحفظ معلومات بطاقتك.',
+      Text(
+        zc
+            ? 'مسلكي ما يشوف ولا يحفظ رمز محفظتك.'
+            : 'مسلكي ما يشوف ولا يحفظ معلومات بطاقتك.',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 12),
+        style: const TextStyle(fontSize: 12),
       ),
       const SizedBox(height: 16),
       FilledButton.icon(
         key: const ValueKey('card-open-page'),
         onPressed: _openCardPage,
         icon: const Icon(Icons.lock_rounded),
-        label: const Text('ادخل معلومات البطاقة'),
+        label: Text(zc ? 'افتح صفحة زين كاش' : 'ادخل معلومات البطاقة'),
       ),
       const SizedBox(height: 16),
       Text(

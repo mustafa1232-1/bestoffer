@@ -57,6 +57,12 @@ export const PERMISSION_METADATA = Object.freeze({
     labelAr: "رؤية هاتف الزبون في الطلب",
     descriptionAr: "إظهار رقم هاتف الزبون داخل الطلب للتواصل عند الحاجة.",
   },
+  "orders.live_carts.read": {
+    group: "orders",
+    labelAr: "رؤية السلات المباشرة",
+    descriptionAr:
+      "رؤية ما يضيفه الزبائن إلى السلة قبل الطلب ومتابعتها واستلام تنبيهاتها — بدون رقم الهاتف.",
+  },
   "orders.modify": {
     group: "orders",
     labelAr: "تعديل الطلبات",
@@ -396,6 +402,12 @@ export const PERMISSION_METADATA = Object.freeze({
     group: "marketing",
     labelAr: "إدارة المسابقات",
     descriptionAr: "إنشاء وإدارة مسابقات المندوبين والحملات التحفيزية.",
+  },
+  "games.monitor": {
+    group: "marketing",
+    labelAr: "مراقبة الألعاب",
+    descriptionAr:
+      "مشاهدة طاولات الألعاب العامة والبطولات مباشرة، وقراءة الدردشة والبلاغات، والاستماع للمكالمة وكتم المسيئين.",
   },
   "coupons.manage": {
     group: "marketing",

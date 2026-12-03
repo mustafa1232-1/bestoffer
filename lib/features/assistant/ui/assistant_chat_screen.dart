@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/media/cached_app_image.dart';
 import '../../../core/network/api_error_mapper.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/utils/currency.dart';
 import '../../../core/utils/parsers.dart';
 import '../../../pages/map_page.dart';
@@ -182,8 +183,7 @@ class _AssistantChatScreenState extends ConsumerState<AssistantChatScreen> {
         _sending = false;
         _warning = mapAnyErrorL10n(
           error,
-          fallbackBuilder: (_) =>
-              'تعذر إرسال الرسالة الآن. إذا كانت خدمات الذكاء غير متاحة فسيعود النظام للعمل عند توفرها.',
+          fallbackBuilder: (_) => 'تعذر إرسال الرسالة الآن. إذا كانت خدمات الذكاء غير متاحة فسيعود النظام للعمل عند توفرها.',
         );
       });
     }
@@ -433,9 +433,8 @@ class _AssistantChatScreenState extends ConsumerState<AssistantChatScreen> {
       _AssistantTarget.settings => const SettingsScreen(),
     };
     unawaited(
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => screen)),
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen)),
     );
   }
 
@@ -475,9 +474,8 @@ class _AssistantChatScreenState extends ConsumerState<AssistantChatScreen> {
                 Text(
                   'نفّذ الآن',
                   textDirection: TextDirection.rtl,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: MaslakiSpacing.xs),
                 Text(
@@ -511,9 +509,9 @@ class _AssistantChatScreenState extends ConsumerState<AssistantChatScreen> {
                     const SizedBox(width: MaslakiSpacing.sm),
                     Expanded(
                       child: MaslakiPrimaryButton(
-                        onPressed: () => Navigator.of(
-                          sheetContext,
-                        ).pop<String>(controller.text.trim()),
+                        onPressed: () =>
+                            Navigator.of(sheetContext)
+                                .pop<String>(controller.text.trim()),
                         label: 'تشغيل',
                         icon: Icons.auto_awesome_rounded,
                       ),
@@ -718,9 +716,8 @@ class _AssistantChatScreenState extends ConsumerState<AssistantChatScreen> {
               : 'ما الذي تبحث عنه؟',
           textDirection: TextDirection.rtl,
           textAlign: TextAlign.right,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: MaslakiSpacing.sm),
         TextField(
@@ -812,9 +809,8 @@ class _AssistantChatScreenState extends ConsumerState<AssistantChatScreen> {
                   Text(
                     'اختيارات مناسبة لك',
                     textDirection: TextDirection.rtl,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w900),
                   ),
                   if (summary.isNotEmpty)
                     Text(
@@ -1024,9 +1020,9 @@ class _AssistantChatScreenState extends ConsumerState<AssistantChatScreen> {
                                                 ? 'المساعد جاهز لترتيب اقتراحاتك وطلباتك.'
                                                 : 'مهيأ الآن لمدينة $city',
                                             textDirection: TextDirection.rtl,
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.bodyMedium,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyMedium,
                                           ),
                                         ],
                                       ),
@@ -1061,9 +1057,8 @@ class _AssistantChatScreenState extends ConsumerState<AssistantChatScreen> {
                           if (_warning != null) ...[
                             const SizedBox(height: MaslakiSpacing.md),
                             MaslakiCard(
-                              borderColor: Theme.of(
-                                context,
-                              ).colorScheme.error.withValues(alpha: 0.4),
+                              borderColor: Theme.of(context).colorScheme.error
+                                  .withValues(alpha: 0.4),
                               child: Text(
                                 _warning!,
                                 textDirection: TextDirection.rtl,
@@ -1208,8 +1203,7 @@ class _AssistantChatScreenState extends ConsumerState<AssistantChatScreen> {
                             const MaslakiEmptyState(
                               icon: Icons.forum_outlined,
                               title: 'ابدأ المحادثة الآن',
-                              body:
-                                  'اسأل عن متجر، خدمة، عرض، أو اكتب ما تحتاجه وسيرتب لك المساعد الخيارات الأنسب.',
+                              body: 'اسأل عن متجر، خدمة، عرض، أو اكتب ما تحتاجه وسيرتب لك المساعد الخيارات الأنسب.',
                             )
                           else
                             ..._messages.map(
@@ -1381,9 +1375,8 @@ class _AssistantSectionLabel extends StatelessWidget {
       title,
       textDirection: TextDirection.rtl,
       textAlign: TextAlign.right,
-      style: Theme.of(
-        context,
-      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.w900),
     );
   }
 }
@@ -1398,9 +1391,9 @@ class _CommerceRecommendationCard extends StatelessWidget {
       '${item['recommendationKey'] ?? 'recommended'}'.trim();
 
   List<String> get _recommendationTags => (item['recommendationTags'] is List)
-      ? List<dynamic>.from(
-          item['recommendationTags'] as List,
-        ).map((value) => '$value').toList(growable: false)
+      ? List<dynamic>.from(item['recommendationTags'] as List)
+            .map((value) => '$value')
+            .toList(growable: false)
       : <String>[_recommendationKey];
 
   String get _badgeLabel {
@@ -1503,9 +1496,8 @@ class _CommerceRecommendationCard extends StatelessWidget {
                   textAlign: TextAlign.right,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 if (merchantName.isNotEmpty) ...[
                   const SizedBox(height: 4),
@@ -1610,9 +1602,8 @@ class _RecommendationMetric extends StatelessWidget {
         Text(
           label,
           textDirection: TextDirection.rtl,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
     );
@@ -1620,6 +1611,17 @@ class _RecommendationMetric extends StatelessWidget {
 }
 
 enum _AssistantQuickAction { commerce, jobs, appSearch, webSearch }
+
+bool _assistantTargetHidden(_AssistantTarget target) {
+  return switch (target) {
+    _AssistantTarget.jobs => jobsHidden,
+    _AssistantTarget.realEstate => realEstateHidden,
+    _AssistantTarget.cars => carsHidden,
+    _AssistantTarget.community => socialNetworkHidden,
+    _AssistantTarget.pharmacy => pharmacyHidden,
+    _ => false,
+  };
+}
 
 enum _AssistantTarget {
   market,
@@ -1793,6 +1795,7 @@ List<_AssistantActionSpec> _assistantActionSpecs({
   final added = <_AssistantTarget>{};
 
   void add(_AssistantTarget target, IconData icon, String label) {
+    if (_assistantTargetHidden(target)) return;
     if (!added.add(target)) return;
     actions.add(_AssistantActionSpec(target: target, icon: icon, label: label));
   }
