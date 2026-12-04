@@ -41,6 +41,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>يستخدم تطبيق مسلكي الكاميرا لالتقاط الصور والفيديوهات للمنشورات والريلز والستوري وصور الحساب والمنتجات عند الحاجة. | Maslaki uses the camera to capture photos and videos for posts, reels, stories, profile pictures, and product images.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>يستخدم تطبيق مسلكي الموقع أثناء استخدامك للتطبيق فقط لتحديد عنوانك، عرض الخدمات القريبة، وتتبع طلبات التوصيل والتكسي. لا يتتبع التطبيق موقعك في الخلفية. | Maslaki uses your location only while you use the app to set your address, show nearby services, and track delivery and taxi orders. The app does not track your location in the background.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>يستخدم تطبيق مسلكي الموقع لتحديد عنوانك، عرض الخدمات القريبة، تتبع الطلبات، وخدمات التوصيل والتكسي عند استخدام هذه الخدمات. | Maslaki uses your location to determine your address, show nearby services, track orders, and enable delivery and taxi services.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
