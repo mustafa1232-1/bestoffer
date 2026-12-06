@@ -4,6 +4,7 @@ import 'package:core_design_system/core_design_system.dart'
     show showMaslakiBottomSheet;
 
 import '../../../core/media/cached_app_image.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/sections/section_availability_controller.dart';
 import '../../../core/sections/section_availability_models.dart';
 import '../../../core/sections/section_unavailable_screen.dart';
@@ -92,7 +93,9 @@ class _CentralServicesMarketplaceScreenState
     }
     if (!mounted) return;
     setState(() {
-      _items = catalog;
+      _items = medicalServicesHidden
+          ? catalog.where((item) => item.key != 'medical').toList()
+          : catalog;
       _offerings = offerings;
       _loading = false;
       _error = failures.isEmpty

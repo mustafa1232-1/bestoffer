@@ -74,6 +74,10 @@ bool get openMarketPromotionHidden =>
 // ---- iOS only -------------------------------------------------------------
 bool get pharmacyHidden => iosStorePolicyActive;
 
+/// Medical services in the Maslaki Services catalog (home doctor visits,
+/// nursing, home lab tests): healthcare, same 5.1.1(ix) reasoning as pharmacy.
+bool get medicalServicesHidden => iosStorePolicyActive;
+
 /// Online payment methods (FIB, ZainCash) at checkout. iOS offers cash only.
 bool get onlinePaymentsHidden => iosStorePolicyActive;
 

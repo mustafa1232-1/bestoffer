@@ -37,6 +37,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
@@ -45,14 +47,14 @@
 	<string>يستخدم تطبيق مسلكي الموقع أثناء استخدامك للتطبيق فقط لتحديد عنوانك، عرض الخدمات القريبة، وتتبع طلبات التوصيل والتكسي. لا يتتبع التطبيق موقعك في الخلفية. | Maslaki uses your location only while you use the app to set your address, show nearby services, and track delivery and taxi orders. The app does not track your location in the background.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>يستخدم تطبيق مسلكي الموقع لتحديد عنوانك، عرض الخدمات القريبة، تتبع الطلبات، وخدمات التوصيل والتكسي عند استخدام هذه الخدمات. | Maslaki uses your location to determine your address, show nearby services, track orders, and enable delivery and taxi services.</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>يستخدم مسلكي التعرف على الكلام حتى تتكلم مع ميمو بصوتك بدل الكتابة. | Maslaki uses speech recognition so you can talk to Mimo instead of typing.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>يستخدم تطبيق مسلكي الميكروفون لتسجيل الصوت في الريلز والستوري والرسائل الصوتية والمكالمات عند استخدام هذه الميزات. | Maslaki uses the microphone to record audio in reels, stories, voice messages, and calls.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>يستخدم تطبيق مسلكي مكتبة الصور لحفظ الصور والفيديوهات من المنشورات والريلز عند طلب الحفظ. | Maslaki saves photos and videos from posts and reels to your photo library when you request it.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>يستخدم تطبيق مسلكي مكتبة الصور لاختيار الصور والفيديوهات للمنشورات والريلز والستوري وصور الحساب والمنتجات والمرفقات. | Maslaki accesses your photo library to select photos and videos for posts, reels, stories, profile pictures, products, and attachments.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>يستخدم مسلكي التعرف على الكلام حتى تتكلم مع ميمو بصوتك بدل الكتابة. | Maslaki uses speech recognition so you can talk to Mimo instead of typing.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -79,8 +81,6 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
-		<string>voip</string>
-		<string>audio</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
@@ -99,7 +99,5 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
 </dict>
 </plist>
