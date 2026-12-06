@@ -5,7 +5,7 @@
 // keep executing an older main.dart.js from the browser cache.
 function startMaslakiFlutter() {
   _flutter.loader.load({
-    entrypointUrl: 'main.dart.js?v=1.0.19+68-web-20261128-games-admin',
+    entrypointUrl: 'main.dart.js?v=1.0.20+70-web-20261206-cart-checkout',
   });
 }
 

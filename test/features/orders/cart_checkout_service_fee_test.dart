@@ -360,7 +360,7 @@ Future<_CartTestHarness> _pumpCartScreen(
 }
 
 Future<void> _startFinalReview(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.done_all_rounded));
+  await tester.tap(find.byKey(const ValueKey('cart-confirm-order')));
   await tester.pump();
 }
 

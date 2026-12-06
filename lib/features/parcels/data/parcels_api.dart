@@ -63,6 +63,43 @@ class ParcelsApi {
     (await _dio.post<dynamic>('/api/delivery/parcels/$id/$step')).data,
   );
 
+  // ---- back office
+
+  Future<List<Map<String, dynamic>>> adminList({String? status}) async => _rows(
+    (await _dio.get<dynamic>(
+      '/api/admin/parcels',
+      queryParameters: {
+        if (status != null && status.trim().isNotEmpty) 'status': status,
+      },
+    )).data,
+    'parcels',
+  );
+
+  Future<List<Map<String, dynamic>>> adminCouriers() async => _rows(
+    (await _dio.get<dynamic>('/api/admin/parcels/couriers')).data,
+    'couriers',
+  );
+
+  Future<Map<String, dynamic>> adminAssign(
+    int parcelId,
+    int courierUserId,
+  ) async => _parcel(
+    (await _dio.post<dynamic>(
+      '/api/admin/parcels/$parcelId/assign',
+      data: {'courierUserId': courierUserId},
+    )).data,
+  );
+
+  Future<Map<String, dynamic>> adminCancel(
+    int parcelId, {
+    String? reason,
+  }) async => _parcel(
+    (await _dio.post<dynamic>(
+      '/api/admin/parcels/$parcelId/cancel',
+      data: {'reason': reason?.trim() ?? ''},
+    )).data,
+  );
+
   static Map<String, dynamic> _parcel(dynamic data) {
     final map = data is Map ? data : const {};
     final parcel = map['parcel'];
@@ -95,6 +132,10 @@ String parcelErrorText(Object error) {
         return 'هذا الطلب أخذه مندوب آخر.';
       case 'PARCEL_COURIER_BUSY':
         return 'عندك 3 أغراض بالطريق. وصّلها أولاً.';
+      case 'PARCEL_COURIER_NOT_AVAILABLE':
+        return 'هذا المندوب غير متاح الآن أو لديه الحد الأعلى من الطلبات.';
+      case 'PARCEL_ASSIGNMENT_LOCKED':
+        return 'لا يمكن تغيير المندوب بعد استلام الغرض.';
       case 'PARCEL_CANNOT_CANCEL':
         return 'المندوب قبل الطلب، ما يمكن إلغاؤه الآن.';
       case 'PARCEL_NOT_FOUND':

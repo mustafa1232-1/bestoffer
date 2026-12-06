@@ -1,5 +1,38 @@
 import 'package:dio/dio.dart';
 
+class MerchantClosedDetails {
+  final int? merchantId;
+  final String? merchantName;
+
+  const MerchantClosedDetails({this.merchantId, this.merchantName});
+
+  static MerchantClosedDetails? fromError(Object error) {
+    if (error is! DioException) return null;
+    final data = error.response?.data;
+    if (data is! Map ||
+        '${data['message'] ?? ''}'.trim().toUpperCase() != 'MERCHANT_CLOSED') {
+      return null;
+    }
+    final details = data['details'];
+    return MerchantClosedDetails(
+      merchantId: details is Map ? _toInt(details['merchantId']) : null,
+      merchantName: details is Map ? _toText(details['merchantName']) : null,
+    );
+  }
+
+  String messageForLanguageCode(String languageCode) {
+    final name = merchantName?.trim();
+    if (languageCode.trim().toLowerCase().startsWith('en')) {
+      return name == null
+          ? 'A store in your cart is currently closed. Remove its items or try again when it opens.'
+          : '“$name” is currently closed. Remove its items or try again when it opens.';
+    }
+    return name == null
+        ? 'أحد المتاجر في سلتك مغلق حالياً. احذف منتجاته أو حاول بعد فتحه.'
+        : 'متجر «$name» مغلق حالياً. احذف منتجاته من السلة أو حاول بعد فتحه.';
+  }
+}
+
 /// تفاصيل PRODUCT_OUT_OF_STOCK المنظمة القادمة من backend عند رفض
 /// مراجعة الطلب أو إنشائه، لعرض رسالة مفهومة بدل "تعذر مراجعة الطلب الآن".
 class OutOfStockDetails {

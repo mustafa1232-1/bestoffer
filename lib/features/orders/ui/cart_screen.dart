@@ -33,17 +33,10 @@ class CartScreen extends ConsumerStatefulWidget {
 
 class _CartScreenState extends ConsumerState<CartScreen> {
   final ScrollController _scrollController = ScrollController();
-  final noteCtrl = TextEditingController();
-  final budgetCtrl = TextEditingController();
   final couponCtrl = TextEditingController();
   final GlobalKey _itemsSectionKey = GlobalKey();
-  final GlobalKey _noteBudgetSectionKey = GlobalKey();
   final GlobalKey _addressSectionKey = GlobalKey();
   final GlobalKey _couponSectionKey = GlobalKey();
-  final GlobalKey _summarySectionKey = GlobalKey();
-  int? budgetCapIqd;
-  bool optimizingBudget = false;
-  int splitPeople = 1;
   bool openingFinalReview = false;
   OutOfStockDetails? _outOfStockDetails;
 
@@ -65,18 +58,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   @override
   void initState() {
     super.initState();
-    final draftNote = ref.read(cartControllerProvider).draftNote;
-    if (draftNote != null && draftNote.isNotEmpty) {
-      noteCtrl.text = draftNote;
-      noteCtrl.selection = TextSelection.collapsed(offset: draftNote.length);
-    }
-    noteCtrl.addListener(_persistDraftNote);
     ref.read(liveCartSyncProvider).cartOpened();
     Future.microtask(() async {
       if (!mounted) return;
       await ref.read(deliveryAddressControllerProvider.notifier).bootstrap();
-      if (!mounted) return;
-      await _loadBudgetCap();
     });
     if (AppFeatureFlags.electronicPayments) {
       Future.microtask(_loadPaymentOptions);
@@ -158,31 +143,11 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     await _runFibPayment(checkout);
   }
 
-  void _persistDraftNote() {
-    ref.read(cartControllerProvider.notifier).setDraftNote(noteCtrl.text);
-  }
-
   @override
   void dispose() {
     _scrollController.dispose();
-    noteCtrl.removeListener(_persistDraftNote);
-    noteCtrl.dispose();
-    budgetCtrl.dispose();
     couponCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _scrollToSection(GlobalKey sectionKey) async {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final sectionContext = sectionKey.currentContext;
-      if (sectionContext == null) return;
-      Scrollable.ensureVisible(
-        sectionContext,
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-        alignment: 0.05,
-      );
-    });
   }
 
   Future<void> _validateCoupon() async {
@@ -284,99 +249,11 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     });
   }
 
-  Future<void> _loadBudgetCap() async {
-    final userId = ref.read(authControllerProvider).user?.id;
-    if (userId == null) return;
-    final raw = await ref
-        .read(secureStoreProvider)
-        .readString('cart_budget_cap_iqd:$userId');
-    final parsed = int.tryParse(raw ?? '');
-    if (!mounted || parsed == null || parsed <= 0) return;
-    setState(() {
-      budgetCapIqd = parsed;
-      budgetCtrl.text = '$parsed';
-    });
-  }
-
-  Future<void> _saveBudgetCap(int? value) async {
-    final userId = ref.read(authControllerProvider).user?.id;
-    if (userId == null) return;
-    final store = ref.read(secureStoreProvider);
-    if (value == null || value <= 0) {
-      await store.delete('cart_budget_cap_iqd:$userId');
-      return;
-    }
-    await store.writeString('cart_budget_cap_iqd:$userId', '$value');
-  }
-
-  int? _parseBudgetInput(String value) {
-    final digits = value.replaceAll(RegExp(r'[^\d]'), '');
-    final parsed = int.tryParse(digits);
-    if (parsed == null || parsed <= 0) return null;
-    return parsed;
-  }
-
-  Future<void> _applyBudgetOptimization() async {
-    final cap = budgetCapIqd;
-    if (cap == null || cap <= 0 || optimizingBudget) return;
-    final notifier = ref.read(cartControllerProvider.notifier);
-    if (ref.read(cartControllerProvider).total <= cap) return;
-    setState(() => optimizingBudget = true);
-    var loops = 0;
-    while (loops < 600) {
-      loops++;
-      final current = ref.read(cartControllerProvider);
-      if (current.items.isEmpty || current.total <= cap) break;
-      final sorted = [...current.items]
-        ..sort((a, b) {
-          final pa = a.product.discountedPrice ?? a.product.price;
-          final pb = b.product.discountedPrice ?? b.product.price;
-          return pb.compareTo(pa);
-        });
-      final withQty = sorted.where((e) => e.quantity > 1).toList();
-      if (withQty.isNotEmpty) {
-        notifier.decrementItem(
-          withQty.first.product.id,
-          merchantId: withQty.first.merchantId,
-          selectedModifiers: withQty.first.selectedModifiers,
-          selectedVariantId: withQty.first.selectedVariantId,
-          selectedVariantSelections: withQty.first.selectedVariantSelections,
-        );
-      } else if (sorted.length > 1) {
-        notifier.removeItem(
-          sorted.first.product.id,
-          merchantId: sorted.first.merchantId,
-          selectedModifiers: sorted.first.selectedModifiers,
-          selectedVariantId: sorted.first.selectedVariantId,
-          selectedVariantSelections: sorted.first.selectedVariantSelections,
-        );
-      } else {
-        break;
-      }
-    }
-    if (!mounted) return;
-    setState(() => optimizingBudget = false);
-    final success = ref.read(cartControllerProvider).total <= cap;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? 'تم ضبط السلة ضمن الميزانية (${formatIqd(cap.toDouble())})'
-              : 'تم التقليل قدر الإمكان لكن الإجمالي ما زال أعلى من الميزانية',
-        ),
-      ),
-    );
-  }
-
   Map<String, dynamic> _buildCheckoutPayload({
     required CartState cart,
     required int addressId,
   }) {
-    final cleanedNote = noteCtrl.text.trim();
-    final payload = <String, dynamic>{
-      'note': cleanedNote.isEmpty ? null : cleanedNote,
-      'addressId': addressId,
-    };
+    final payload = <String, dynamic>{'note': null, 'addressId': addressId};
     if (cart.storesCount > 1) {
       payload['storeOrders'] = cart.storeSections
           .map(
@@ -711,7 +588,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       final ok = await ref
           .read(ordersControllerProvider.notifier)
           .checkout(
-            note: noteCtrl.text,
+            note: '',
             couponId: (_appliedCoupon?['id'] as num?)?.toInt(),
             couponCode: _appliedCoupon?['code']?.toString(),
           );
@@ -719,12 +596,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     } catch (e) {
       if (mounted) {
         final outOfStock = OutOfStockDetails.fromError(e);
+        final merchantClosed = MerchantClosedDetails.fromError(e);
         if (outOfStock != null) {
           setState(() => _outOfStockDetails = outOfStock);
         }
-        final localeMessage = outOfStock?.messageForLanguageCode(
-          Localizations.localeOf(context).languageCode,
-        );
+        final languageCode = Localizations.localeOf(context).languageCode;
+        final localeMessage =
+            outOfStock?.messageForLanguageCode(languageCode) ??
+            merchantClosed?.messageForLanguageCode(languageCode);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -753,20 +632,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final selectedAddress = ref
         .watch(deliveryAddressControllerProvider)
         .selectedAddress;
-    final providerDraft = cart.draftNote ?? '';
-    if (noteCtrl.text != providerDraft) {
-      noteCtrl.value = noteCtrl.value.copyWith(
-        text: providerDraft,
-        selection: TextSelection.collapsed(offset: providerDraft.length),
-        composing: TextRange.empty,
-      );
-    }
-    final budget = budgetCapIqd;
-    final budgetOver = budget != null && cart.total > budget;
-    final budgetProgress = budget == null || budget <= 0
-        ? 0.0
-        : (cart.total / budget).clamp(0.0, 1.0);
-    final peopleCount = splitPeople <= 0 ? 1 : splitPeople;
     final finalTotal = (cart.total - _couponDiscount)
         .clamp(0, double.infinity)
         .toDouble();
@@ -778,14 +643,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       }
     });
 
-    final tokens = context.maslakiTokens;
-
     return Scaffold(
       appBar: MaslakiTopBar(
         title: cart.merchantName == null
             ? 'سلة التسوق'
             : 'سلة ${cart.merchantName}',
-        subtitle: 'مراجعة الطلب والعنوان والخصومات قبل الإرسال',
+        subtitle: 'راجع المنتجات ثم أكّد طلبك',
         actions: [
           IconButton(
             tooltip: 'الدعم / مشكلة في السلة',
@@ -798,28 +661,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             ),
             icon: const Icon(Icons.support_agent_rounded),
           ),
-          if (cart.items.isNotEmpty)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
-              child: FilledButton.icon(
-                onPressed:
-                    (orders.placingOrder ||
-                        openingFinalReview ||
-                        needsPhoneVerification)
-                    ? null
-                    : _submitCheckout,
-                icon: (orders.placingOrder || openingFinalReview)
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.check_circle_outline_rounded),
-                label: Text(
-                  needsPhoneVerification ? 'أكّد رقمك أولاً' : 'مراجعة نهائية',
-                ),
-              ),
-            ),
         ],
       ),
       bottomNavigationBar: cart.items.isEmpty
@@ -827,55 +668,21 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           : SafeArea(
               top: false,
               minimum: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: MaslakiCard(
-                backgroundColor: tokens.surfacePrimary,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '${cart.totalItems} منتج',
-                            textDirection: TextDirection.rtl,
-                            style: TextStyle(
-                              color: tokens.textMuted,
-                              fontSize: 12,
-                            ),
-                          ),
-                          Text(
-                            formatIqd(finalTotal),
-                            textDirection: TextDirection.rtl,
-                            style: TextStyle(
-                              color: tokens.textPrimary,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 17,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    SizedBox(
-                      width: 160,
-                      child: MaslakiPrimaryButton(
-                        label: needsPhoneVerification
-                            ? 'أكّد رقمك أولاً'
-                            : 'مراجعة نهائية',
-                        onPressed:
-                            (orders.placingOrder ||
-                                openingFinalReview ||
-                                needsPhoneVerification)
-                            ? null
-                            : _submitCheckout,
-                        icon: needsPhoneVerification
-                            ? Icons.verified_user_outlined
-                            : Icons.done_all_rounded,
-                      ),
-                    ),
-                  ],
-                ),
+              child: MaslakiPrimaryButton(
+                key: const ValueKey('cart-confirm-order'),
+                label: needsPhoneVerification
+                    ? 'أكّد رقم الهاتف لإكمال الطلب'
+                    : 'تأكيد الطلب • ${formatIqd(finalTotal)}',
+                onPressed: (orders.placingOrder || openingFinalReview)
+                    ? null
+                    : needsPhoneVerification
+                    ? _verifyPhoneForCheckout
+                    : _submitCheckout,
+                icon: (orders.placingOrder || openingFinalReview)
+                    ? null
+                    : needsPhoneVerification
+                    ? Icons.verified_user_outlined
+                    : Icons.check_circle_rounded,
               ),
             ),
       body: SafeArea(
@@ -985,93 +792,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           onTap: () => _runFibPayment(_pendingPayment!),
                         ),
                       ),
-                    SizedBox(
-                      height: 90,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        reverse: true,
-                        children: [
-                          _CartQuickCard(
-                            icon: Icons.shopping_bag_outlined,
-                            title: 'المنتجات',
-                            subtitle: '${cart.totalItems} عنصر',
-                            onTap: () => _scrollToSection(_itemsSectionKey),
-                          ),
-                          const SizedBox(width: 8),
-                          _CartQuickCard(
-                            icon: Icons.note_alt_outlined,
-                            title: 'ملاحظات',
-                            subtitle: 'و الميزانية',
-                            onTap: () =>
-                                _scrollToSection(_noteBudgetSectionKey),
-                          ),
-                          const SizedBox(width: 8),
-                          _CartQuickCard(
-                            icon: Icons.place_outlined,
-                            title: 'العنوان',
-                            subtitle: 'تحديد التوصيل',
-                            onTap: () => _scrollToSection(_addressSectionKey),
-                          ),
-                          const SizedBox(width: 8),
-                          _CartQuickCard(
-                            icon: Icons.confirmation_number_outlined,
-                            title: 'الكوبون',
-                            subtitle: 'تطبيق خصم',
-                            onTap: () => _scrollToSection(_couponSectionKey),
-                          ),
-                          const SizedBox(width: 8),
-                          _CartQuickCard(
-                            icon: Icons.receipt_long_outlined,
-                            title: 'الملخص',
-                            subtitle: formatIqd(finalTotal),
-                            onTap: () => _scrollToSection(_summarySectionKey),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _chip(
-                              Icons.storefront_outlined,
-                              '${cart.storesCount} متجر',
-                            ),
-                            _chip(
-                              Icons.shopping_bag_outlined,
-                              '${cart.totalItems} منتج',
-                            ),
-                            _chip(
-                              Icons.receipt_outlined,
-                              'قبل الخصم ${formatIqd(cart.grossSubtotal)}',
-                            ),
-                            _chip(
-                              Icons.payments_outlined,
-                              'تقديري ${formatIqd(finalTotal)}',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (cart.isMultiStore) ...[
-                      const SizedBox(height: 10),
-                      Card(
-                        color: Colors.amber.withValues(alpha: 0.12),
-                        child: const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: Text(
-                            'الطلب يحتوي على أكثر من متجر، وقد يستغرق وقتًا أطول قليلًا في التجهيز والتسليم.',
-                            textDirection: TextDirection.rtl,
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 4),
                     KeyedSubtree(
                       key: _itemsSectionKey,
                       child: Card(
@@ -1167,6 +888,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       children: [
                                         IconButton(
+                                          tooltip: 'تقليل الكمية',
                                           onPressed: () => ref
                                               .read(
                                                 cartControllerProvider.notifier,
@@ -1185,7 +907,25 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                             Icons.remove_circle_outline,
                                           ),
                                         ),
+                                        Semantics(
+                                          label: 'الكمية ${item.quantity}',
+                                          child: Container(
+                                            constraints: const BoxConstraints(
+                                              minWidth: 44,
+                                              minHeight: 44,
+                                            ),
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              '${item.quantity}',
+                                              style: const TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                         IconButton(
+                                          tooltip: 'زيادة الكمية',
                                           onPressed: () => ref
                                               .read(
                                                 cartControllerProvider.notifier,
@@ -1206,6 +946,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                           ),
                                         ),
                                         IconButton(
+                                          tooltip: 'حذف المنتج',
                                           onPressed: () => ref
                                               .read(
                                                 cartControllerProvider.notifier,
@@ -1230,113 +971,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                 ),
                               );
                             }).toList(),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    KeyedSubtree(
-                      key: _noteBudgetSectionKey,
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              TextField(
-                                controller: noteCtrl,
-                                minLines: 2,
-                                maxLines: 4,
-                                decoration: const InputDecoration(
-                                  labelText: 'ملاحظات على الطلب (اختياري)',
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              TextField(
-                                controller: budgetCtrl,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'سقف الميزانية (دينار عراقي)',
-                                ),
-                                onSubmitted: (v) async {
-                                  final parsed = _parseBudgetInput(v);
-                                  setState(() => budgetCapIqd = parsed);
-                                  await _saveBudgetCap(parsed);
-                                },
-                              ),
-                              if (budget != null) ...[
-                                const SizedBox(height: 8),
-                                LinearProgressIndicator(
-                                  value: budgetProgress,
-                                  minHeight: 8,
-                                  borderRadius: BorderRadius.circular(999),
-                                  backgroundColor: context
-                                      .maslakiTokens
-                                      .cardPrimary
-                                      .withValues(alpha: 0.1),
-                                  color: budgetOver
-                                      ? Colors.redAccent
-                                      : Colors.greenAccent,
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  budgetOver
-                                      ? 'فوق الميزانية بـ ${formatIqd((cart.total - budget).toDouble())}'
-                                      : 'المتبقي ${formatIqd((budget - cart.total).toDouble())}',
-                                  style: TextStyle(
-                                    color: budgetOver
-                                        ? Colors.red.shade300
-                                        : Colors.green.shade300,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                OutlinedButton.icon(
-                                  onPressed: optimizingBudget
-                                      ? null
-                                      : _applyBudgetOptimization,
-                                  icon: optimizingBudget
-                                      ? const SizedBox(
-                                          width: 14,
-                                          height: 14,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Icon(Icons.auto_fix_high_rounded),
-                                  label: const Text('ضبط السلة ضمن الميزانية'),
-                                ),
-                              ],
-                              const Divider(height: 20),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [1, 2, 4, 6, 8]
-                                    .map(
-                                      (count) => ChoiceChip(
-                                        label: Text('$count أشخاص'),
-                                        selected: splitPeople == count,
-                                        onSelected: (_) =>
-                                            setState(() => splitPeople = count),
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                              Slider(
-                                min: 1,
-                                max: 12,
-                                divisions: 11,
-                                value: peopleCount.toDouble(),
-                                onChanged: (v) =>
-                                    setState(() => splitPeople = v.round()),
-                              ),
-                              Text(
-                                'حصة الشخص: ${formatIqd(cart.total / peopleCount)}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
                           ),
                         ),
                       ),
@@ -1477,65 +1111,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    KeyedSubtree(
-                      key: _summarySectionKey,
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            children: [
-                              _SummaryRow(
-                                '\u0625\u062c\u0645\u0627\u0644\u064a \u0642\u0628\u0644 \u0627\u0644\u062e\u0635\u0645',
-                                formatIqd(cart.grossSubtotal),
-                              ),
-                              if (cart.productDiscountTotal > 0)
-                                _SummaryRow(
-                                  '\u062e\u0635\u0648\u0645\u0627\u062a \u0627\u0644\u0639\u0631\u0648\u0636',
-                                  '- ${formatIqd(cart.productDiscountTotal)}',
-                                  color: Colors.greenAccent,
-                                ),
-                              _SummaryRow(
-                                '\u0627\u0644\u0645\u062c\u0645\u0648\u0639 \u0628\u0639\u062f \u0627\u0644\u0639\u0631\u0648\u0636',
-                                formatIqd(cart.subtotal),
-                              ),
-                              _SummaryRow(
-                                'رسوم الخدمة التقديرية',
-                                formatIqd(cart.serviceFee, withCode: false),
-                              ),
-                              _SummaryRow(
-                                cart.deliveryFee <= 0
-                                    ? 'أجور التوصيل (توصيل مجاني)'
-                                    : 'أجور التوصيل',
-                                formatIqd(cart.deliveryFee),
-                              ),
-                              if (cart.storesCount > 1)
-                                const Padding(
-                                  padding: EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    '1000 د.ع لأول متجر، و500 د.ع لكل متجر إضافي، بحد أقصى 2000 د.ع.',
-                                    textAlign: TextAlign.right,
-                                    textDirection: TextDirection.rtl,
-                                    style: TextStyle(fontSize: 12),
-                                  ),
-                                ),
-                              if (_couponDiscount > 0)
-                                _SummaryRow(
-                                  'خصم الكوبون',
-                                  '- ${formatIqd(_couponDiscount.toDouble())}',
-                                  color: Colors.greenAccent,
-                                ),
-                              const Divider(),
-                              _SummaryRow(
-                                'الإجمالي التقديري',
-                                formatIqd(finalTotal),
-                                bold: true,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
                     if (AppFeatureFlags.electronicPayments &&
                         !onlinePaymentsHidden) ...[
                       const SizedBox(height: 10),
@@ -1552,21 +1127,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   ],
                 ),
         ),
-      ),
-    );
-  }
-
-  Widget _chip(IconData icon, String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.09),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [Icon(icon, size: 15), const SizedBox(width: 5), Text(text)],
       ),
     );
   }
@@ -1632,77 +1192,6 @@ Widget _buildCartReviewItem(
       ],
     ),
   );
-}
-
-class _CartQuickCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _CartQuickCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Ink(
-          width: 162,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: scheme.surfaceContainerHighest.withValues(alpha: 0.42),
-            border: Border.all(color: scheme.primary.withValues(alpha: 0.2)),
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: scheme.primary.withValues(alpha: 0.18),
-                child: Icon(icon, size: 17, color: scheme.primary),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      title,
-                      textDirection: TextDirection.rtl,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      textDirection: TextDirection.rtl,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurface.withValues(alpha: 0.72),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _SummaryRow extends StatelessWidget {

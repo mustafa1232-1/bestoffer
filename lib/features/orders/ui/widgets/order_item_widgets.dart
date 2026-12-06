@@ -138,9 +138,8 @@ class OrderItemSpecsChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) return const SizedBox.shrink();
-    final style = Theme.of(
-      context,
-    ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700);
+    final style = Theme.of(context).textTheme.labelMedium
+        ?.copyWith(fontWeight: FontWeight.w700);
     return Padding(
       padding: padding,
       child: Column(
@@ -151,9 +150,8 @@ class OrderItemSpecsChips extends StatelessWidget {
               title!,
               textDirection: ui.TextDirection.rtl,
               style: style?.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.78),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.78),
               ),
             ),
             const SizedBox(height: 6),
@@ -176,9 +174,8 @@ class OrderItemSpecsChips extends StatelessWidget {
                           .withValues(alpha: 0.72),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.outline.withValues(alpha: 0.18),
+                        color: Theme.of(context).colorScheme.outline
+                            .withValues(alpha: 0.18),
                       ),
                     ),
                     child: Row(
@@ -244,28 +241,29 @@ class OrderItemPriceBreakdownRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textStyle = Theme.of(
-      context,
-    ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700);
+    final textStyle = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(fontWeight: FontWeight.w700);
     final discount = lineDiscountTotal ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
           textDirection: ui.TextDirection.rtl,
+          alignment: WrapAlignment.spaceBetween,
+          runAlignment: WrapAlignment.spaceBetween,
+          spacing: 12,
+          runSpacing: 4,
           children: [
             Text(
               formatIqd(lineTotal),
               style: textStyle?.copyWith(fontSize: compact ? 14 : 15),
             ),
-            const Spacer(),
             Text(
               '$quantity x ${formatIqd(unitPrice)}',
               textDirection: ui.TextDirection.rtl,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.75),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.75),
               ),
             ),
           ],
@@ -313,12 +311,10 @@ class OrderItemMiniCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = Theme.of(
-      context,
-    ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.42);
-    final border = Theme.of(
-      context,
-    ).colorScheme.outline.withValues(alpha: 0.14);
+    final background = Theme.of(context).colorScheme.surfaceContainerHighest
+        .withValues(alpha: 0.42);
+    final border = Theme.of(context).colorScheme.outline
+        .withValues(alpha: 0.14);
     final card = Container(
       padding: EdgeInsets.all(compact ? 10 : 12),
       decoration: BoxDecoration(
@@ -350,9 +346,8 @@ class OrderItemMiniCard extends StatelessWidget {
                         textDirection: ui.TextDirection.rtl,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ),
                     if (item.hasNote) ...[
@@ -372,9 +367,8 @@ class OrderItemMiniCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.7),
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.7),
                     ),
                   ),
                 ],
@@ -425,9 +419,8 @@ class OrderItemMiniCard extends StatelessWidget {
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.76),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.76),
                       ),
                     ),
                   ],
@@ -514,9 +507,8 @@ class OrderItemsSummaryList extends StatelessWidget {
               Text(
                 group.label!,
                 textDirection: ui.TextDirection.rtl,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
             ],
@@ -591,9 +583,8 @@ class OrderInvoiceSection extends StatelessWidget {
         Text(
           title!,
           textDirection: ui.TextDirection.rtl,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 8),
       ],
@@ -643,21 +634,18 @@ class OrderInvoiceSection extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            color: Theme.of(
-              context,
-            ).colorScheme.primary.withValues(alpha: 0.08),
+            color: Theme.of(context).colorScheme.primary
+                .withValues(alpha: 0.08),
             border: Border.all(
-              color: Theme.of(
-                context,
-              ).colorScheme.primary.withValues(alpha: 0.18),
+              color: Theme.of(context).colorScheme.primary
+                  .withValues(alpha: 0.18),
             ),
           ),
           child: Text(
             helperText!,
             textDirection: ui.TextDirection.rtl,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -667,9 +655,8 @@ class OrderInvoiceSection extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        color: Theme.of(
-          context,
-        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.38),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest
+            .withValues(alpha: 0.38),
         border: Border.all(
           color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.12),
         ),
@@ -736,9 +723,8 @@ class _MetaChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: Theme.of(
-          context,
-        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.65),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest
+            .withValues(alpha: 0.65),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
           color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.14),
@@ -747,9 +733,8 @@ class _MetaChip extends StatelessWidget {
       child: Text(
         '$label: $value',
         textDirection: ui.TextDirection.rtl,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -811,17 +796,15 @@ class _NoteBadge extends StatelessWidget {
         color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: Theme.of(
-            context,
-          ).colorScheme.secondary.withValues(alpha: 0.20),
+          color: Theme.of(context).colorScheme.secondary
+              .withValues(alpha: 0.20),
         ),
       ),
       child: Text(
         text,
         textDirection: ui.TextDirection.rtl,
-        style: Theme.of(
-          context,
-        ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(fontWeight: FontWeight.w800),
       ),
     );
   }

@@ -99,3 +99,22 @@ test("a customer cancels before anyone accepts, and has at most three open", asy
   assert.equal((await p.listMyParcels(customer)).length, 4);
   assert.ok((await p.adminList({ status: "cancelled" })).some((x) => x.id === a.id));
 });
+
+test("back office can assign and reassign a pending parcel", async () => {
+  const customer = await user();
+  const courierA = await user("delivery", "approved");
+  const courierB = await user("delivery", "approved");
+  const made = await p.createParcel(customer, p.validateParcelInput(body()));
+  const assigned = await p.adminAssignParcel(made.id, courierA);
+  assert.equal(assigned.status, "accepted");
+  assert.equal(assigned.courier.userId, courierA);
+  assert.equal(assigned.recipientPhone, "07701234567");
+  const reassigned = await p.adminAssignParcel(made.id, courierB);
+  assert.equal(reassigned.courier.userId, courierB);
+  assert.ok((await p.adminCouriers()).some((x) => x.userId === courierB));
+  await p.courierStep(courierB, made.id, "pickup");
+  await assert.rejects(
+    p.adminAssignParcel(made.id, courierA),
+    code("PARCEL_ASSIGNMENT_LOCKED"),
+  );
+});

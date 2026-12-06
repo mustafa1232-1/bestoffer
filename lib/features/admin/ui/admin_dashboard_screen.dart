@@ -9,6 +9,7 @@ import '../../../core/widgets/desktop_dashboard_frame.dart';
 import '../../auth/state/auth_controller.dart';
 import '../../notifications/ui/notifications_bell.dart';
 import '../../notifications/ui/notifications_screen.dart';
+import '../../parcels/ui/admin_parcels_screen.dart';
 import '../models/admin_financial_kpi_model.dart';
 import '../models/admin_orders_overview_model.dart';
 import '../state/admin_controller.dart';
@@ -678,6 +679,20 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 mode: MonitoringOperationsMode.orders,
               ),
             ),
+          ),
+        if (auth.isAdmin)
+          AppUserDrawerItem(
+            icon: Icons.local_shipping_rounded,
+            label: navText(
+              ar: 'توصيل الطلبات للزبائن',
+              en: 'Customer parcel delivery',
+            ),
+            subtitle: navText(
+              ar: 'متابعة أغراض الزبائن من الاستلام حتى التسليم',
+              en: 'Track customer parcels from pickup to delivery',
+            ),
+            group: groupOrders,
+            onTap: (_) => _openPage(const AdminParcelsScreen()),
           ),
         if (canPermission('delivery.couriers.read'))
           AppUserDrawerItem(

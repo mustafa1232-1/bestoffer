@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../calls/in_app_call_overlay_coordinator.dart';
 import '../platform/app_flavor.dart';
 import '../../features/parcels/ui/courier_parcels_screen.dart';
+import '../../features/parcels/ui/admin_parcels_screen.dart';
 import '../../features/parcels/ui/parcels_screens.dart';
 import '../platform/app_platform_capabilities.dart';
 import '../../features/accountant/ui/accountant_dashboard_screen.dart';
@@ -166,6 +167,7 @@ enum NotificationScreen {
   accountantDashboard,
   adminOrderDetails,
   adminOrdersMonitoring,
+  adminParcels,
   adminLiveCarts,
   adminTaxiRideDetails,
   adminTaxiRides,
@@ -1295,6 +1297,9 @@ class NotificationNavigation {
     }
 
     if (auth.isBackoffice || auth.isStaff) {
+      if (target == 'admin_parcels') {
+        return to(NotificationScreen.adminParcels);
+      }
       if (target == 'admin_live_carts') {
         return to(NotificationScreen.adminLiveCarts, id: entityId);
       }
@@ -1880,6 +1885,7 @@ class NotificationNavigation {
           mode: MonitoringOperationsMode.orders,
         ),
       ),
+      NotificationScreen.adminParcels => page(const AdminParcelsScreen()),
       NotificationScreen.adminLiveCarts => page(
         AdminLiveCartsScreen(initialCartId: id),
       ),

@@ -10,7 +10,7 @@ const releaseVersion = String(
 const updateUrl = "https://maslaki-app.web.app/";
 const title = "تحديث إجباري لتطبيق مسلكي";
 const body =
-  "تم نشر تحسينات وإصلاحات جديدة. افتح مسلكي واضغط «تحديث الآن» لاستخدام أحدث نسخة.";
+  "تم نشر تحسينات مهمة للسلة وإتمام الطلب. افتح مسلكي واضغط «تحديث الآن» لاستخدام أحدث نسخة.";
 
 function loadFirebaseCredential() {
   const raw = String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "").trim();

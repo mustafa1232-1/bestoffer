@@ -63,7 +63,7 @@ void main() {
 
     expect(find.text('Preparing Maslaki'), findsOneWidget);
     expect(find.text('Everything around you.'), findsOneWidget);
-    expect(find.text('Maslaki Restaurants'), findsOneWidget);
+    expect(find.text('Shop Everything'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
   });
 

@@ -437,7 +437,7 @@ Future<void> _pumpFor(WidgetTester tester, Duration d) async {
 }
 
 Future<void> _openReviewAndConfirm(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.done_all_rounded));
+  await tester.tap(find.byKey(const ValueKey('cart-confirm-order')));
   await _pumpFor(tester, const Duration(milliseconds: 800));
   await tester.tap(find.byKey(const ValueKey('review-confirm')));
   await _pumpFor(tester, const Duration(milliseconds: 800));
@@ -461,7 +461,7 @@ void main() {
     await _pumpCart(tester, orders: orders, payments: payments);
 
     expect(find.text('طريقة الدفع'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.done_all_rounded));
+    await tester.tap(find.byKey(const ValueKey('cart-confirm-order')));
     await _pumpFor(tester, const Duration(milliseconds: 800));
     expect(find.textContaining('نقداً عند الاستلام'), findsWidgets);
     expect(find.text('تأكيد نهائي'), findsOneWidget);
@@ -485,7 +485,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('pay-fib')));
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.done_all_rounded));
+      await tester.tap(find.byKey(const ValueKey('cart-confirm-order')));
       await _pumpFor(tester, const Duration(milliseconds: 800));
       expect(
         find.textContaining('دفع إلكتروني عبر FIB'),
@@ -627,7 +627,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('pay-card')));
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.done_all_rounded));
+      await tester.tap(find.byKey(const ValueKey('cart-confirm-order')));
       await _pumpFor(tester, const Duration(milliseconds: 800));
       expect(find.textContaining('بطاقة بنكية'), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('review-confirm')));
@@ -662,7 +662,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('pay-zaincash')));
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.done_all_rounded));
+      await tester.tap(find.byKey(const ValueKey('cart-confirm-order')));
       await _pumpFor(tester, const Duration(milliseconds: 800));
       expect(find.textContaining('زين كاش'), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('review-confirm')));

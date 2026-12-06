@@ -13,6 +13,7 @@ import '../../../core/notifications/local_notification_service.dart';
 import '../../../core/notifications/push_notification_service.dart';
 import '../../../core/widgets/maslaki_brand_mark.dart';
 import '../../../core/widgets/maslaki_wordmark.dart';
+
 import 'package:core_maps/core_maps.dart';
 
 class MaslakiOnboardingScreen extends ConsumerStatefulWidget {
@@ -63,13 +64,13 @@ class _MaslakiOnboardingScreenState
       kind: _OnboardingSlideKind.shopping,
     ),
     _OnboardingServiceTileData(
-      title: context.l10n.customerDiscoveryHubPharmacyTitle,
-      icon: Icons.local_pharmacy_rounded,
+      title: context.lt(ar: 'سوق بسماية المفتوح', en: 'Bismayah Open Market'),
+      icon: Icons.storefront_rounded,
       accent: const Color(0xFF3E7156),
     ),
     _OnboardingServiceTileData(
-      title: context.l10n.deliveryAppTitle,
-      icon: Icons.local_shipping_rounded,
+      title: context.lt(ar: 'خدمات مسلكي', en: 'Maslaki Services'),
+      icon: Icons.home_repair_service_rounded,
       accent: const Color(0xFFB88A2D),
     ),
     _OnboardingServiceTileData(
@@ -77,18 +78,6 @@ class _MaslakiOnboardingScreenState
       icon: Icons.local_taxi_rounded,
       accent: const Color(0xFFC69B3C),
       kind: _OnboardingSlideKind.taxi,
-    ),
-    _OnboardingServiceTileData(
-      title: context.l10n.jobsHubPlatformTitle,
-      icon: Icons.work_outline_rounded,
-      accent: const Color(0xFF2F7D4E),
-      kind: _OnboardingSlideKind.jobs,
-    ),
-    _OnboardingServiceTileData(
-      title: context.l10n.socialExploreHeroTitle,
-      icon: Icons.groups_rounded,
-      accent: const Color(0xFF142D51),
-      kind: _OnboardingSlideKind.community,
     ),
   ];
 
@@ -116,22 +105,6 @@ class _MaslakiOnboardingScreenState
       accent: const Color(0xFFC69B3C),
       icon: Icons.local_taxi_rounded,
       visual: const _YellowTaxiVisual(),
-    ),
-    _OnboardingSlide(
-      kind: _OnboardingSlideKind.jobs,
-      title: context.l10n.onboardingJobsTitle,
-      description: context.l10n.onboardingJobsDescription,
-      accent: const Color(0xFF2F7D4E),
-      icon: Icons.work_outline_rounded,
-      visual: const _JobsVisual(),
-    ),
-    _OnboardingSlide(
-      kind: _OnboardingSlideKind.community,
-      title: context.l10n.onboardingCommunityTitle,
-      description: context.l10n.onboardingCommunityDescription,
-      accent: const Color(0xFF142D51),
-      icon: Icons.groups_rounded,
-      visual: const _CommunityVisual(),
     ),
     _OnboardingSlide(
       kind: _OnboardingSlideKind.permissions,
@@ -574,14 +547,7 @@ class _MaslakiOnboardingScreenState
   }
 }
 
-enum _OnboardingSlideKind {
-  restaurants,
-  shopping,
-  taxi,
-  jobs,
-  community,
-  permissions,
-}
+enum _OnboardingSlideKind { restaurants, shopping, taxi, permissions }
 
 class _OnboardingSlide {
   final _OnboardingSlideKind kind;
@@ -842,6 +808,8 @@ class _FoodVisual extends StatelessWidget {
   }
 }
 
+// Kept as an available lightweight illustration for future onboarding variants.
+// ignore: unused_element
 class _CommunityVisual extends StatelessWidget {
   const _CommunityVisual();
 

@@ -10,11 +10,12 @@
  * «قبول» together can never both get the same parcel.
  *
  * Mounted at /api/parcels (customers), /api/delivery/parcels (couriers, the
- * delivery surface) and /api/admin/parcels (back office, read only).
+ * delivery surface) and /api/admin/parcels (back office operations).
  */
 import { Router } from "express";
 
-import { q } from "../../config/db.js";
+import { pool, q } from "../../config/db.js";
+import { env } from "../../config/env.js";
 import { requireAuth } from "../../shared/middleware/auth.middleware.js";
 import { requireBackoffice } from "../../shared/middleware/backoffice.middleware.js";
 import { requireCustomer } from "../../shared/middleware/customer.middleware.js";
@@ -159,16 +160,123 @@ async function couriersToAlert() {
   const r = await q(
     `SELECT u.id,
             EXISTS (SELECT 1 FROM courier_presence cp
-                     WHERE cp.courier_user_id = u.id AND cp.is_online = TRUE) AS online
+                     WHERE cp.courier_user_id = u.id
+                       AND cp.is_online = TRUE
+                       AND cp.updated_at >= NOW() - ($1::int * INTERVAL '1 second')) AS online
        FROM app_user u
       WHERE u.role = 'delivery'
         AND u.delivery_account_approved = TRUE
         AND u.is_account_disabled = FALSE
         AND NOT EXISTS (SELECT 1 FROM taxi_captain_profile t WHERE t.user_id = u.id)
-      LIMIT 500`
+      LIMIT 500`,
+    [Number(env.courierPresenceMaxAgeSeconds || 90)],
   );
   const online = r.rows.filter((x) => x.online);
   return (online.length ? online : r.rows).map((x) => Number(x.id));
+}
+
+async function backofficeUsersToAlert() {
+  const result = await q(
+    `SELECT id
+       FROM app_user
+      WHERE role IN ('admin', 'deputy_admin')
+        AND COALESCE(is_account_disabled, FALSE) = FALSE
+        AND COALESCE(account_deleted, FALSE) = FALSE
+      LIMIT 500`,
+  );
+  return result.rows.map((row) => Number(row.id));
+}
+
+async function autoAssignParcel(parcelId) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('parcel-auto-assignment'))");
+    const courierResult = await client.query(
+      `SELECT u.id
+         FROM app_user u
+         JOIN courier_presence cp ON cp.courier_user_id = u.id
+        WHERE u.role = 'delivery'
+          AND u.delivery_account_approved = TRUE
+          AND COALESCE(u.is_account_disabled, FALSE) = FALSE
+          AND COALESCE(u.account_deleted, FALSE) = FALSE
+          AND cp.is_online = TRUE
+          AND cp.updated_at >= NOW() - ($1::int * INTERVAL '1 second')
+          AND NOT EXISTS (
+            SELECT 1 FROM taxi_captain_profile t WHERE t.user_id = u.id
+          )
+          AND (
+            SELECT COUNT(*)
+              FROM parcel_request active
+             WHERE active.courier_user_id = u.id
+               AND active.status IN ('accepted', 'picked_up')
+          ) < $2
+        ORDER BY (
+          SELECT COUNT(*)
+            FROM parcel_request active
+           WHERE active.courier_user_id = u.id
+             AND active.status IN ('accepted', 'picked_up')
+        ) ASC,
+        cp.updated_at DESC,
+        u.id ASC
+        LIMIT 1`,
+      [Number(env.courierPresenceMaxAgeSeconds || 90), MAX_ACTIVE_PER_COURIER],
+    );
+    const courierId = Number(courierResult.rows[0]?.id || 0);
+    if (!courierId) {
+      await client.query("COMMIT");
+      return null;
+    }
+    const assigned = await client.query(
+      `UPDATE parcel_request
+          SET status = 'accepted',
+              courier_user_id = $2,
+              accepted_at = NOW(),
+              updated_at = NOW()
+        WHERE id = $1 AND status = 'pending'
+        RETURNING id`,
+      [Number(parcelId), courierId],
+    );
+    await client.query("COMMIT");
+    return assigned.rowCount ? courierId : null;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+function notifyParcelAssigned(row, { reassigned = false } = {}) {
+  const parcelId = Number(row.id);
+  const courierId = Number(row.courier_user_id || 0);
+  if (courierId > 0) {
+    void notify({
+      userId: courierId,
+      type: reassigned ? "parcel.request.reassigned" : "parcel.request.assigned",
+      title: "لديك طلب توصيل جديد 📦",
+      body: `${row.item_name}: ${row.pickup_address} ← ${row.dropoff_address}`,
+      payload: {
+        parcelId,
+        entityId: parcelId,
+        targetEntity: "parcel",
+        target: "delivery_parcels",
+        requiresAction: true,
+      },
+    });
+  }
+  void notify({
+    userId: Number(row.customer_user_id),
+    type: "parcel.request.accepted",
+    title: "تم تعيين مندوب لطلب التوصيل 🛵",
+    body: `${row.courier_name || "مندوب مسلكي"} سيتوجه لاستلام «${row.item_name}».`,
+    payload: {
+      parcelId,
+      entityId: parcelId,
+      targetEntity: "parcel",
+      target: "customer_parcel",
+    },
+  });
 }
 
 // ---- customers
@@ -194,17 +302,48 @@ export async function createParcel(customerUserId, input, imageUrl = null) {
       price.deliveryFee, price.serviceFee, price.total,
     ]
   );
-  const row = await readParcel(Number(r.rows[0].id));
-  const couriers = await couriersToAlert();
-  if (couriers.length) {
+  const parcelId = Number(r.rows[0].id);
+  const autoCourierId = await autoAssignParcel(parcelId).catch((error) => {
+    console.warn(JSON.stringify({
+      event: "parcel_auto_assign_failed",
+      parcelId,
+      code: error?.code || error?.message,
+    }));
+    return null;
+  });
+  const row = await readParcel(parcelId);
+  if (autoCourierId) {
+    notifyParcelAssigned(row);
+  } else {
+    const couriers = await couriersToAlert().catch(() => []);
+    if (couriers.length) {
+      void createManyNotifications(
+        couriers.map((userId) => ({
+          userId,
+          type: "parcel.request.created",
+          title: "طلب توصيل أغراض جديد 📦",
+          body: `${row.item_name}: ${row.pickup_address} ← ${row.dropoff_address} • ${price.total} د.ع`,
+          payload: { parcelId: Number(row.id), entityId: Number(row.id), targetEntity: "parcel", target: "delivery_parcels", requiresAction: true },
+        })),
+      ).catch(() => {});
+    }
+  }
+  const admins = await backofficeUsersToAlert().catch(() => []);
+  if (admins.length) {
     void createManyNotifications(
-      couriers.map((userId) => ({
+      admins.map((userId) => ({
         userId,
-        type: "parcel.request.created",
-        title: "طلب توصيل أغراض جديد 📦",
-        body: `${row.item_name}: ${row.pickup_address} ← ${row.dropoff_address} • ${price.total} د.ع`,
-        payload: { parcelId: Number(row.id), entityId: Number(row.id), targetEntity: "parcel", target: "delivery_parcels", requiresAction: true },
-      }))
+        type: "parcel.request.admin.created",
+        title: "طلب توصيل زبون جديد 📦",
+        body: `${row.item_name}: ${row.pickup_address} ← ${row.dropoff_address}`,
+        payload: {
+          parcelId,
+          entityId: parcelId,
+          targetEntity: "parcel",
+          target: "admin_parcels",
+          requiresAction: true,
+        },
+      })),
     ).catch(() => {});
   }
   return presentParcel(row);
@@ -338,6 +477,134 @@ export async function adminList({ status } = {}) {
   return r.rows.map((row) => presentParcel(row, { viewer: "admin" }));
 }
 
+export async function adminCouriers() {
+  const result = await q(
+    `SELECT u.id,
+            u.full_name,
+            u.phone,
+            COALESCE(cp.is_online, FALSE)
+              AND cp.updated_at >= NOW() - ($1::int * INTERVAL '1 second') AS is_online,
+            COALESCE(active.active_count, 0)::int AS active_count
+       FROM app_user u
+       LEFT JOIN courier_presence cp ON cp.courier_user_id = u.id
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*)::int AS active_count
+           FROM parcel_request p
+          WHERE p.courier_user_id = u.id
+            AND p.status IN ('accepted', 'picked_up')
+       ) active ON TRUE
+      WHERE u.role = 'delivery'
+        AND u.delivery_account_approved = TRUE
+        AND COALESCE(u.is_account_disabled, FALSE) = FALSE
+        AND COALESCE(u.account_deleted, FALSE) = FALSE
+        AND NOT EXISTS (
+          SELECT 1 FROM taxi_captain_profile t WHERE t.user_id = u.id
+        )
+      ORDER BY is_online DESC, active_count ASC, u.full_name ASC`,
+    [Number(env.courierPresenceMaxAgeSeconds || 90)],
+  );
+  return result.rows.map((row) => ({
+    userId: Number(row.id),
+    name: row.full_name,
+    phone: row.phone,
+    online: row.is_online === true,
+    activeCount: Number(row.active_count || 0),
+    available: Number(row.active_count || 0) < MAX_ACTIVE_PER_COURIER,
+  }));
+}
+
+export async function adminAssignParcel(parcelId, courierUserId) {
+  const id = idOf(parcelId);
+  const courierId = idOf(courierUserId);
+  const before = await readParcel(id);
+  if (!before) throw new AppError("PARCEL_NOT_FOUND", { status: 404 });
+  if (!["pending", "accepted"].includes(before.status)) {
+    throw new AppError("PARCEL_ASSIGNMENT_LOCKED", { status: 409 });
+  }
+  const updated = await q(
+    `UPDATE parcel_request p
+        SET status = 'accepted',
+            courier_user_id = $2,
+            accepted_at = COALESCE(p.accepted_at, NOW()),
+            updated_at = NOW()
+      WHERE p.id = $1
+        AND p.status IN ('pending', 'accepted')
+        AND EXISTS (
+          SELECT 1
+            FROM app_user u
+           WHERE u.id = $2
+             AND u.role = 'delivery'
+             AND u.delivery_account_approved = TRUE
+             AND COALESCE(u.is_account_disabled, FALSE) = FALSE
+             AND COALESCE(u.account_deleted, FALSE) = FALSE
+             AND NOT EXISTS (
+               SELECT 1 FROM taxi_captain_profile t WHERE t.user_id = u.id
+             )
+        )
+        AND (
+          SELECT COUNT(*)
+            FROM parcel_request active
+           WHERE active.courier_user_id = $2
+             AND active.id <> $1
+             AND active.status IN ('accepted', 'picked_up')
+        ) < $3
+      RETURNING p.id`,
+    [id, courierId, MAX_ACTIVE_PER_COURIER],
+  );
+  if (!updated.rowCount) {
+    throw new AppError("PARCEL_COURIER_NOT_AVAILABLE", { status: 409 });
+  }
+  const row = await readParcel(id);
+  if (Number(before.courier_user_id || 0) > 0 && Number(before.courier_user_id) !== courierId) {
+    void notify({
+      userId: Number(before.courier_user_id),
+      type: "parcel.request.unassigned",
+      title: "تم تحويل طلب التوصيل",
+      body: `تم تحويل طلب «${before.item_name}» إلى مندوب آخر.`,
+      payload: { parcelId: id, target: "delivery_parcels" },
+    });
+  }
+  notifyParcelAssigned(row, { reassigned: Number(before.courier_user_id || 0) > 0 });
+  return presentParcel(row, { viewer: "admin" });
+}
+
+export async function adminCancelParcel(parcelId, reason = "") {
+  const id = idOf(parcelId);
+  const result = await q(
+    `UPDATE parcel_request
+        SET status = 'cancelled',
+            cancel_reason = NULLIF($2, ''),
+            cancelled_at = NOW(),
+            updated_at = NOW()
+      WHERE id = $1 AND status IN ('pending', 'accepted')
+      RETURNING id`,
+    [id, text(reason, 200)],
+  );
+  if (!result.rowCount) {
+    const row = await readParcel(id);
+    if (!row) throw new AppError("PARCEL_NOT_FOUND", { status: 404 });
+    throw new AppError("PARCEL_CANNOT_CANCEL", { status: 409 });
+  }
+  const row = await readParcel(id);
+  void notify({
+    userId: Number(row.customer_user_id),
+    type: "parcel.request.cancelled",
+    title: "تم إلغاء طلب التوصيل",
+    body: reason ? `السبب: ${text(reason, 200)}` : `تم إلغاء طلب «${row.item_name}».`,
+    payload: { parcelId: id, entityId: id, target: "customer_parcel" },
+  });
+  if (Number(row.courier_user_id || 0) > 0) {
+    void notify({
+      userId: Number(row.courier_user_id),
+      type: "parcel.request.cancelled",
+      title: "تم إلغاء طلب التوصيل",
+      body: `تم إلغاء طلب «${row.item_name}».`,
+      payload: { parcelId: id, target: "delivery_parcels" },
+    });
+  }
+  return presentParcel(row, { viewer: "admin" });
+}
+
 // ---- routes
 
 const handle = (fn, status = 200) => async (req, res, next) => {
@@ -385,3 +652,16 @@ for (const step of Object.keys(NEXT)) {
 export const parcelsAdminRouter = Router();
 parcelsAdminRouter.use(requireAuth, requireBackoffice);
 parcelsAdminRouter.get("/", handle(async (req) => ({ parcels: await adminList({ status: req.query.status }) })));
+parcelsAdminRouter.get("/couriers", handle(async () => ({ couriers: await adminCouriers() })));
+parcelsAdminRouter.post(
+  "/:parcelId(\\d+)/assign",
+  handle(async (req) => ({
+    parcel: await adminAssignParcel(req.params.parcelId, req.body?.courierUserId),
+  })),
+);
+parcelsAdminRouter.post(
+  "/:parcelId(\\d+)/cancel",
+  handle(async (req) => ({
+    parcel: await adminCancelParcel(req.params.parcelId, req.body?.reason),
+  })),
+);

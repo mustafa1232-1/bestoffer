@@ -51,16 +51,16 @@ class _MaslakiSplashScreenState extends State<MaslakiSplashScreen>
 
   static const List<_ServiceIconDatum> _serviceIcons = [
     _ServiceIconDatum(
-      icon: Icons.restaurant_rounded,
+      icon: Icons.shopping_bag_rounded,
       color: Color(0xFFB88A2D),
       angleDeg: -94,
-      label: _SplashServiceLabel.food,
+      label: _SplashServiceLabel.shopping,
     ),
     _ServiceIconDatum(
-      icon: Icons.shopping_bag_rounded,
+      icon: Icons.storefront_rounded,
       color: Color(0xFF2F5D46),
       angleDeg: -22,
-      label: _SplashServiceLabel.shopping,
+      label: _SplashServiceLabel.openMarket,
     ),
     _ServiceIconDatum(
       icon: Icons.local_taxi_rounded,
@@ -69,29 +69,23 @@ class _MaslakiSplashScreenState extends State<MaslakiSplashScreen>
       label: _SplashServiceLabel.taxi,
     ),
     _ServiceIconDatum(
-      icon: Icons.work_rounded,
+      icon: Icons.home_repair_service_rounded,
       color: Color(0xFF2F7D4E),
       angleDeg: 124,
-      label: _SplashServiceLabel.jobs,
-    ),
-    _ServiceIconDatum(
-      icon: Icons.groups_rounded,
-      color: Color(0xFF17324A),
-      angleDeg: 196,
-      label: _SplashServiceLabel.community,
+      label: _SplashServiceLabel.services,
     ),
   ];
 
   static const List<_SplashFeatureDatum> _features = [
     _SplashFeatureDatum(
-      icon: Icons.restaurant_menu_rounded,
+      icon: Icons.shopping_bag_outlined,
       color: Color(0xFFB88A2D),
-      kind: _SplashFeatureKind.restaurants,
+      kind: _SplashFeatureKind.shopping,
     ),
     _SplashFeatureDatum(
-      icon: Icons.shopping_bag_outlined,
+      icon: Icons.storefront_rounded,
       color: Color(0xFF2F5D46),
-      kind: _SplashFeatureKind.shopping,
+      kind: _SplashFeatureKind.openMarket,
     ),
     _SplashFeatureDatum(
       icon: Icons.local_taxi_rounded,
@@ -99,14 +93,9 @@ class _MaslakiSplashScreenState extends State<MaslakiSplashScreen>
       kind: _SplashFeatureKind.taxi,
     ),
     _SplashFeatureDatum(
-      icon: Icons.work_outline_rounded,
+      icon: Icons.home_repair_service_rounded,
       color: Color(0xFF2F7D4E),
-      kind: _SplashFeatureKind.jobs,
-    ),
-    _SplashFeatureDatum(
-      icon: Icons.groups_rounded,
-      color: Color(0xFF17324A),
-      kind: _SplashFeatureKind.community,
+      kind: _SplashFeatureKind.services,
     ),
   ];
 
@@ -138,27 +127,24 @@ class _MaslakiSplashScreenState extends State<MaslakiSplashScreen>
   String _serviceLabel(BuildContext context, _SplashServiceLabel label) {
     final l10n = context.l10n;
     switch (label) {
-      case _SplashServiceLabel.food:
-        return l10n.splashServiceFood;
       case _SplashServiceLabel.shopping:
         return l10n.splashServiceShopping;
+      case _SplashServiceLabel.openMarket:
+        return Localizations.localeOf(context).languageCode == 'ar'
+            ? 'السوق المفتوح'
+            : 'Open market';
       case _SplashServiceLabel.taxi:
         return l10n.splashServiceTaxi;
-      case _SplashServiceLabel.jobs:
-        return l10n.splashServiceJobs;
-      case _SplashServiceLabel.community:
-        return l10n.splashServiceCommunity;
+      case _SplashServiceLabel.services:
+        return Localizations.localeOf(context).languageCode == 'ar'
+            ? 'الخدمات'
+            : 'Services';
     }
   }
 
   (String, String) _featureCopy(BuildContext context, _SplashFeatureKind kind) {
     final l10n = context.l10n;
     switch (kind) {
-      case _SplashFeatureKind.restaurants:
-        return (
-          l10n.onboardingRestaurantsTitle,
-          l10n.onboardingRestaurantsDescription,
-        );
       case _SplashFeatureKind.shopping:
         return (
           l10n.onboardingShoppingTitle,
@@ -166,12 +152,23 @@ class _MaslakiSplashScreenState extends State<MaslakiSplashScreen>
         );
       case _SplashFeatureKind.taxi:
         return (l10n.onboardingTaxiTitle, l10n.onboardingTaxiDescription);
-      case _SplashFeatureKind.jobs:
-        return (l10n.onboardingJobsTitle, l10n.onboardingJobsDescription);
-      case _SplashFeatureKind.community:
+      case _SplashFeatureKind.openMarket:
         return (
-          l10n.onboardingCommunityTitle,
-          l10n.onboardingCommunityDescription,
+          Localizations.localeOf(context).languageCode == 'ar'
+              ? 'سوق بسماية المفتوح'
+              : 'Bismayah Open Market',
+          Localizations.localeOf(context).languageCode == 'ar'
+              ? 'بيع واشتري بسهولة من أهل منطقتك.'
+              : 'Buy and sell easily in your neighborhood.',
+        );
+      case _SplashFeatureKind.services:
+        return (
+          Localizations.localeOf(context).languageCode == 'ar'
+              ? 'خدمات مسلكي'
+              : 'Maslaki Services',
+          Localizations.localeOf(context).languageCode == 'ar'
+              ? 'احجز الخدمة التي تحتاجها بخطوات واضحة.'
+              : 'Book the service you need in clear steps.',
         );
     }
   }
@@ -531,9 +528,9 @@ class _MaslakiSplashScreenState extends State<MaslakiSplashScreen>
   }
 }
 
-enum _SplashServiceLabel { food, shopping, taxi, jobs, community }
+enum _SplashServiceLabel { shopping, openMarket, taxi, services }
 
-enum _SplashFeatureKind { restaurants, shopping, taxi, jobs, community }
+enum _SplashFeatureKind { shopping, openMarket, taxi, services }
 
 class _ServiceIconDatum {
   final IconData icon;

@@ -2221,6 +2221,10 @@ async function calculateStoreOrderDraft({
   if (!merchant.is_open) {
     const err = new Error("MERCHANT_CLOSED");
     err.status = 400;
+    err.details = {
+      merchantId: Number(merchant.id),
+      merchantName: merchant.name,
+    };
     throw err;
   }
   if (merchant.is_disabled) {
@@ -2679,6 +2683,10 @@ export async function createOrderWithItems({
     if (!merchant.is_open) {
       const err = new Error("MERCHANT_CLOSED");
       err.status = 400;
+      err.details = {
+        merchantId: Number(merchant.id),
+        merchantName: merchant.name,
+      };
       throw err;
     }
     if (merchant.is_disabled) {

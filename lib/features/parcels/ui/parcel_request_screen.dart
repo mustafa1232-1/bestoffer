@@ -214,7 +214,8 @@ class _ParcelRequestScreenState extends ConsumerState<ParcelRequestScreen> {
               _field(
                 key: 'parcel-recipient-phone',
                 controller: _recipientPhone,
-                label: 'رقم المستلم',
+                label: 'رقم هاتف المستلم (مطلوب للمندوب)',
+                hint: 'يظهر للمندوب والإدارة بعد تعيين الطلب',
                 icon: Icons.phone_in_talk_rounded,
                 keyboard: TextInputType.phone,
                 validator: _phone,

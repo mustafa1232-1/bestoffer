@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maslaki/features/parcels/data/parcels_api.dart';
+import 'package:maslaki/features/parcels/ui/admin_parcels_screen.dart';
 import 'package:maslaki/features/parcels/ui/courier_parcels_screen.dart';
 import 'package:maslaki/features/parcels/ui/parcel_home_card.dart';
 import 'package:maslaki/features/parcels/ui/parcels_screens.dart';
@@ -35,6 +36,8 @@ class _FakeApi extends ParcelsApi {
   var open = [_parcel(1, 'pending', phones: false)];
   var held = <Map<String, dynamic>>[];
   var cancelled = false;
+  int? adminAssignedCourier;
+  var adminCancelled = false;
 
   @override
   Future<({List<Map<String, dynamic>> open, List<Map<String, dynamic>> mine})>
@@ -59,6 +62,44 @@ class _FakeApi extends ParcelsApi {
     cancelled = true;
     return _parcel(id, 'cancelled');
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> adminList({String? status}) async {
+    final all = [_parcel(1, 'pending'), _parcel(2, 'delivered')];
+    return status == null
+        ? all
+        : all.where((item) => item['status'] == status).toList();
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> adminCouriers() async => [
+    {
+      'userId': 9,
+      'name': 'كرار',
+      'phone': '07722222222',
+      'online': true,
+      'activeCount': 0,
+      'available': true,
+    },
+  ];
+
+  @override
+  Future<Map<String, dynamic>> adminAssign(
+    int parcelId,
+    int courierUserId,
+  ) async {
+    adminAssignedCourier = courierUserId;
+    return _parcel(parcelId, 'accepted');
+  }
+
+  @override
+  Future<Map<String, dynamic>> adminCancel(
+    int parcelId, {
+    String? reason,
+  }) async {
+    adminCancelled = true;
+    return _parcel(parcelId, 'cancelled');
+  }
 }
 
 Widget _app(Widget home, _FakeApi api) => ProviderScope(
@@ -69,6 +110,32 @@ Widget _app(Widget home, _FakeApi api) => ProviderScope(
 );
 
 void main() {
+  testWidgets('admin sees customer parcel delivery separately from shopping', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = _FakeApi();
+    await tester.pumpWidget(_app(const AdminParcelsScreen(), api));
+    await tester.pumpAndSettle();
+
+    expect(find.text('توصيل الطلبات للزبائن'), findsOneWidget);
+    expect(find.byKey(const ValueKey('admin-parcel-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('admin-parcel-2')), findsOneWidget);
+    final completedFilter = find.byKey(
+      const ValueKey('admin-parcel-filter-delivered'),
+    );
+    await tester.scrollUntilVisible(
+      completedFilter,
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(completedFilter);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('admin-parcel-1')), findsNothing);
+    expect(find.byKey(const ValueKey('admin-parcel-2')), findsOneWidget);
+  });
+
   testWidgets('a courier sees an open parcel without phones and accepts it', (
     tester,
   ) async {
@@ -85,6 +152,21 @@ void main() {
     expect(find.text('استلمت الغرض'), findsOneWidget);
     expect(find.textContaining('07701234567'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('admin assigns a parcel to an available courier', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = _FakeApi();
+    await tester.pumpWidget(_app(const AdminParcelsScreen(), api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('admin-parcel-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('admin-parcel-assign-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('admin-parcel-courier-9')));
+    await tester.pumpAndSettle();
+    expect(api.adminAssignedCourier, 9);
   });
 
   testWidgets('the customer follows a parcel and cancels it while pending', (

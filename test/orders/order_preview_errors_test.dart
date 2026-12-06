@@ -19,6 +19,28 @@ DioException _outOfStockError(Map<String, dynamic>? details) {
 }
 
 void main() {
+  test('parses MERCHANT_CLOSED and names the blocking store', () {
+    final requestOptions = RequestOptions(path: '/api/orders/preview');
+    final error = DioException(
+      requestOptions: requestOptions,
+      response: Response(
+        requestOptions: requestOptions,
+        statusCode: 400,
+        data: {
+          'message': 'MERCHANT_CLOSED',
+          'details': {'merchantId': 8, 'merchantName': 'برونتو'},
+        },
+      ),
+    );
+
+    final parsed = MerchantClosedDetails.fromError(error);
+    expect(parsed, isNotNull);
+    expect(parsed!.merchantId, 8);
+    expect(parsed.messageForLanguageCode('ar'), contains('برونتو'));
+    expect(parsed.messageForLanguageCode('en'), contains('برونتو'));
+    expect(MerchantClosedDetails.fromError(Exception('boom')), isNull);
+  });
+
   test('parses structured PRODUCT_OUT_OF_STOCK details from backend', () {
     final parsed = OutOfStockDetails.fromError(
       _outOfStockError({

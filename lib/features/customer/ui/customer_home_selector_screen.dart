@@ -757,6 +757,14 @@ class _CustomerHomeSelectorScreenState
   }
 
   Future<bool> _ensureSectionAccess(HomeMainSection section) {
+    if (section != HomeMainSection.shopping &&
+        section != HomeMainSection.taxi &&
+        section != HomeMainSection.services) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('هذا القسم غير متاح في النسخة الحالية.')),
+      );
+      return Future<bool>.value(false);
+    }
     return guardSectionAccess(
       context,
       ref,
@@ -1204,6 +1212,10 @@ class _CustomerHomeSelectorScreenState
       required List<Color> gradient,
     }) {
       final entry = entryForSection(section);
+      final includedInCurrentApp =
+          section == HomeMainSection.shopping ||
+          section == HomeMainSection.taxi ||
+          section == HomeMainSection.services;
       return MainCategoryItem(
         title: title,
         subtitle: subtitle,
@@ -1211,7 +1223,7 @@ class _CustomerHomeSelectorScreenState
         gradient: gradient,
         onTap: () => _openSection(section),
         enabled: entry.isOpen,
-        isVisible: entry.isVisible,
+        isVisible: includedInCurrentApp && entry.isVisible,
         badgeLabel: entry.badgeLabel,
         mimoId: 'section:${_sectionKeyFor(section)}',
       );
