@@ -6,12 +6,15 @@ project 'Runner', {
   'Debug' => :debug,
   'Debug-captain' => :debug,
   'Debug-delivery' => :debug,
+  'Debug-store' => :debug,
   'Profile' => :release,
   'Profile-captain' => :release,
   'Profile-delivery' => :release,
+  'Profile-store' => :release,
   'Release' => :release,
   'Release-captain' => :release,
   'Release-delivery' => :release,
+  'Release-store' => :release,
 }
 
 def flutter_root
