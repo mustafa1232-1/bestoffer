@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/app_localizations_context.dart';
+import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/maslaki_brand_mark.dart';
@@ -343,7 +344,8 @@ class _RoleLoginScreenState extends ConsumerState<RoleLoginScreen> {
                                   style: const TextStyle(color: Colors.white),
                                 ),
                               ),
-                            if (widget.scope == RoleLoginScope.taxiCaptain)
+                            if (widget.scope == RoleLoginScope.taxiCaptain &&
+                                !providerSignupHidden)
                               TextButton(
                                 onPressed: () {
                                   Navigator.of(context).push(
