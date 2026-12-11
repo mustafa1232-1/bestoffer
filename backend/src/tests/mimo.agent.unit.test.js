@@ -20,9 +20,24 @@ import {
 } from "../modules/mimo/mimo.controller.js";
 import { createMimoLlm } from "../modules/mimo/mimo.llm.js";
 import { buildMimoSystemPrompt } from "../modules/mimo/mimo.persona.js";
-import { createMimoToolbox } from "../modules/mimo/mimo.tools.js";
+import { createMimoToolbox, MIMO_TOOL_SCHEMAS } from "../modules/mimo/mimo.tools.js";
 
 const DAY = 24 * 60 * 60 * 1000;
+
+test("Mimo cannot retrieve or disclose coupon codes", async () => {
+  const deps = fakeDeps();
+  deps.coupons = async () => [{ code: "SECRET10", discount_type: "percent", discount_value: 10 }];
+  const box = createMimoToolbox({ deps, userId: 7, lang: "ar" });
+  const result = await box.run("my_coupons", {});
+
+  assert.equal(result.hidden, true);
+  assert.deepEqual(result.coupons, []);
+  assert.doesNotMatch(JSON.stringify(result), /SECRET10/);
+  assert.equal(
+    MIMO_TOOL_SCHEMAS.some((tool) => tool.function?.name === "my_coupons"),
+    false,
+  );
+});
 
 function fakeDeps() {
   const stores = [

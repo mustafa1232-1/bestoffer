@@ -25,7 +25,7 @@ test("normalizer repairs the observed coupon voice transcription", () => {
   assert.equal(normalizeMimoText("كود الكاربوت"), "كود قسيمه");
   assert.equal(normalizeMimoText("شوف منتجات الكربون"), "شوف منتجات الكربون");
   assert.equal(classifyMimoIntent("رمز الكاربون").intent, MIMO_INTENTS.CART_DELIVERY_MATH);
-  assert.equal(initialMimoToolChoice("رمز الكاربون").function?.name, "my_coupons");
+  assert.equal(initialMimoToolChoice("رمز الكاربون").function?.name, "app_guide");
 });
 
 test("normalizer understands common Iraqi request and time words without losing negation", () => {
@@ -69,7 +69,7 @@ test("clear live-data requests force their authoritative first tool", () => {
   const tool = (question) => initialMimoToolChoice(question).function?.name;
   assert.equal(tool("وين صار طلبي؟"), "my_recent_orders");
   assert.equal(tool("شلون الغي طلب؟"), "my_recent_orders");
-  assert.equal(tool("اكو كوبونات خصم؟"), "my_coupons");
+  assert.equal(tool("اكو كوبونات خصم؟"), "app_guide");
   assert.equal(tool("احتاج شاحن ايفون"), "search_products");
   assert.equal(tool("اريد ملابس رجالية"), "find_stores");
   assert.equal(tool("اريد احچي ويه الإدارة، الطلب غلط"), "escalate_to_admin");

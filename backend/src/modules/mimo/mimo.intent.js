@@ -76,7 +76,7 @@ const RULES = Object.freeze([
     intent: MIMO_INTENTS.CART_DELIVERY_MATH,
     score: 0.94,
     pattern: /(?:احسب|calculate|checkout total|guessed fees|three stores|سله|المجموع|مجموع|توصيل|قسيمه|خصم|قسم|نقسم|تقسيم الحساب|علي \d+|كم يطلع|كم يصير|كم المبلغ|اجور|رسوم|دينار|iqd|الفرق بين خيارين|ثلاثه متاجر)/u,
-    tools: ["quote_order", "calculate", "my_coupons"],
+    tools: ["quote_order", "calculate"],
   },
   {
     intent: MIMO_INTENTS.CATALOG_SEARCH,
@@ -137,7 +137,7 @@ export function initialMimoToolChoice(value, classification = classifyMimoIntent
     classification.intent === MIMO_INTENTS.COMPLAINT_ESCALATION
     && /(?:اريد|ابي|ارفع|حولني|احچي|اتكلم).*(?:دعم|اداره|موظف)|(?:دعم|اداره).*(?:اريد|مباشر)/u.test(n)
   ) name = "escalate_to_admin";
-  else if (/(?:كوبون|coupon|قسيمه)/u.test(n) && !/(?:احسب|المجموع|كم يطلع|كم يصير)/u.test(n)) name = "my_coupons";
+  else if (/(?:كوبون|coupon|قسيمه)/u.test(n) && !/(?:احسب|المجموع|كم يطلع|كم يصير)/u.test(n)) name = "app_guide";
   else if (classification.intent === MIMO_INTENTS.CATALOG_SEARCH) {
     if (/(?:اختارلي|اختار لي|اختر لي|اختار انت)/u.test(n)) name = "pick_for_me";
     else {

@@ -132,7 +132,6 @@ export const MIMO_TOOL_SCHEMAS = [
     },
     ["order_id", "reason_code"]
   ),
-  fn("my_coupons", "Coupons the user can use right now."),
   fn(
     "calculate",
     "Exact arithmetic for multi-item totals, budgets, per-person costs and what's left. Put ALL the sums you need in ONE call (e.g. [\"2*12000+18000\", \"50000-(2*12000+18000)\"]). Not needed for a single price.",
@@ -1495,19 +1494,13 @@ export function createMimoToolbox({
     },
 
     async my_coupons() {
-      const rows = await deps.coupons(userId);
       return {
-        coupons: rows.slice(0, 8).map((c) => ({
-          code: c.code,
-          discount:
-            c.discount_type === "fixed"
-              ? `${num(c.discount_value)} IQD`
-              : `${num(c.discount_value)}%`,
-          minOrder: num(c.min_order_total),
-          scope: c.scope_kind,
-          store: c.merchant_name || c.company_name || null,
-          validUntil: c.valid_until || null,
-        })),
+        coupons: [],
+        hidden: true,
+        message:
+          lang === "en"
+            ? "Coupon codes are not disclosed by Mimo. Enter a code you already received in checkout to validate it."
+            : "ميمو ما يعرض رموز الخصم. إذا وصلك رمز من حملة رسمية، اكتبه بالسلة حتى يتحقق منه السيرفر.",
       };
     },
   };

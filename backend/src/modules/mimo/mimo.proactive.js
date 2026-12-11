@@ -102,12 +102,12 @@ export async function pickNudge(deps, userId, { now = new Date(), lang = "ar" } 
     const value = soon.c.discount_type === "fixed" ? `${Number(soon.c.discount_value)} د.ع` : `${Number(soon.c.discount_value)}%`;
     const when = soon.left < 1 ? (ar ? "اليوم" : "today") : ar ? "قريباً" : "soon";
     return {
-      id: `coupon:${soon.c.code}:${today}`,
+      id: `coupon:${soon.c.id || "eligible"}:${today}`,
       kind: "coupon",
       mood: "wink",
       text: ar
-        ? `${hi}عندك كوبون ${soon.c.code} خصم ${value} يخلص ${when}! 🎁`
-        : `${hi}your coupon ${soon.c.code} (${value}) expires ${when}! 🎁`,
+        ? `${hi}عندك خصم متاح بقيمة ${value} يخلص ${when}! افتح العروض حتى تعرف الشروط. 🎁`
+        : `${hi}you have an available ${value} discount expiring ${when}. Open Offers to review its terms. 🎁`,
       action: { type: "section", section: "offers" },
     };
   }

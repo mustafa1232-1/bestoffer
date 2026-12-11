@@ -130,7 +130,8 @@ test("no nudge while an order is in progress; coupon nudge when one is expiring"
     { now: THURSDAY_EVENING }
   );
   assert.equal(coupon.kind, "coupon");
-  assert.match(coupon.text, /MIMO10 خصم 10% يخلص اليوم/);
+  assert.match(coupon.text, /خصم متاح بقيمة 10% يخلص اليوم/);
+  assert.doesNotMatch(coupon.text, /MIMO10/);
   assert.equal(coupon.action.section, "offers");
 });
 
