@@ -16,9 +16,9 @@ const billingProfile = {
 };
 
 test("free delivery campaign uses Baghdad midnight boundaries", () => {
-  assert.equal(isFreeDeliveryCampaignActive("2026-10-01T20:59:59.999Z"), false);
+  assert.equal(isFreeDeliveryCampaignActive("2026-12-10T20:59:59.999Z"), false);
   assert.equal(isFreeDeliveryCampaignActive(FREE_DELIVERY_CAMPAIGN.startsAt), true);
-  assert.equal(isFreeDeliveryCampaignActive("2026-10-09T20:59:59.999Z"), true);
+  assert.equal(isFreeDeliveryCampaignActive("2026-12-31T20:59:59.999Z"), true);
   assert.equal(isFreeDeliveryCampaignActive(FREE_DELIVERY_CAMPAIGN.endsAt), false);
 });
 
@@ -45,7 +45,7 @@ test("campaign charges the customer zero while preserving the raw delivery fee",
       subtotal: 10000,
       delivery_type: "delivery",
       courier_source: "app",
-      created_at: "2026-10-05T12:00:00.000Z",
+      created_at: "2026-12-20T12:00:00.000Z",
     },
     billingProfile,
   );
@@ -81,7 +81,7 @@ test("stored campaign snapshots remain free after the campaign closes", () => {
       subtotal: 10000,
       delivery_type: "delivery",
       courier_source: "app",
-      created_at: "2026-10-03T09:00:00.000Z",
+      created_at: "2026-12-15T09:00:00.000Z",
     },
     billingProfile,
   );

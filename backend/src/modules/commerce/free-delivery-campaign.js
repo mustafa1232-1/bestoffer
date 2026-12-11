@@ -1,8 +1,10 @@
-const STARTS_AT = "2026-10-01T21:00:00.000Z";
-const ENDS_AT = "2026-10-09T21:00:00.000Z";
+// Baghdad is UTC+3. The campaign stays active through the full day of
+// 2026-12-31 and stops exactly at 2027-01-01 00:00 Asia/Baghdad.
+const STARTS_AT = "2026-12-10T21:00:00.000Z";
+const ENDS_AT = "2026-12-31T21:00:00.000Z";
 
 export const FREE_DELIVERY_CAMPAIGN = Object.freeze({
-  id: "free_delivery_2026_10_02",
+  id: "free_delivery_through_2026_12_31",
   label: "\u0627\u0644\u062a\u0648\u0635\u064a\u0644 \u0645\u062c\u0627\u0646\u0627",
   labelEn: "Free delivery",
   startsAt: STARTS_AT,
