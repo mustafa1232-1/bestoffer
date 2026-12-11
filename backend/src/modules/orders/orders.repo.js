@@ -5014,6 +5014,12 @@ export async function listOwnerOrdersForReport(ownerUserId, period) {
  * - هذه الدالة تفصل بين صلاحية owner وصلاحية delivery؛ لا تخلطها مع
  *   transitions الخاصة بالمندوب.
  */
+function scopeCancelRole(scopeColumn) {
+  if (scopeColumn === "m.id") return "admin";
+  if (scopeColumn === "m.company_id") return "company";
+  return "merchant";
+}
+
 async function updateScopedOwnerOrderStatus(
   scopeColumn,
   scopeValue,
@@ -5112,6 +5118,20 @@ async function updateScopedOwnerOrderStatus(
            delivered_at = CASE
              WHEN $9::boolean THEN COALESCE(o.delivered_at, NOW())
              ELSE o.delivered_at
+           END,
+           -- Record who cancelled: ~20% of orders were cancelled with no
+           -- trace of the actor, so cancellations could not be analysed.
+           cancelled_at = CASE
+             WHEN $1::text LIKE 'cancelled%' THEN COALESCE(o.cancelled_at, NOW())
+             ELSE o.cancelled_at
+           END,
+           cancelled_by_role = CASE
+             WHEN $1::text LIKE 'cancelled%' THEN COALESCE(o.cancelled_by_role, $11::text)
+             ELSE o.cancelled_by_role
+           END,
+           cancellation_reason_code = CASE
+             WHEN $1::text LIKE 'cancelled%' THEN COALESCE(o.cancellation_reason_code, $12::text)
+             ELSE o.cancellation_reason_code
            END
        WHERE o.id=$10
        RETURNING
@@ -5133,6 +5153,8 @@ async function updateScopedOwnerOrderStatus(
         status === "arrived",
         status === "delivered",
         Number(orderId),
+        scopeCancelRole(scopeColumn),
+        `${scopeCancelRole(scopeColumn)}_cancel`,
       ],
     );
 

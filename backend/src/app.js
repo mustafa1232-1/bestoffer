@@ -73,7 +73,7 @@ import { staffRouter } from "./modules/employees/staff.routes.js";
 import { guidesRouter } from "./modules/guides/guides.routes.js";
 import { gamesRouter } from "./modules/games/games.routes.js";
 import { accountRouter, usersRouter } from "./modules/users/users.routes.js";
-import { requireAuth } from "./shared/middleware/auth.middleware.js";
+import { optionalAuth, requireAuth } from "./shared/middleware/auth.middleware.js";
 import { createOpsRouter } from "./ops/routes/ops.routes.js";
 import { createOpsWebhooksRouter } from "./ops/routes/opsWebhooks.routes.js";
 import { attachDatadogRequestMetrics } from "./ops/tools/datadogTool.js";
@@ -295,6 +295,7 @@ function isPublicCatalogPath(path) {
   if (path === "/api/merchants/discovery/options") return true;
   if (path === "/api/catalog-search/suggest") return true;
   if (path === "/api/catalog-search/products") return true;
+  if (path === "/api/catalog-search/lookup") return true;
   return /^\/api\/merchants\/\d+(?:\/(?:products|categories))?$/.test(path);
 }
 
@@ -416,6 +417,11 @@ function registerPublicCatalogRoutes(prefix = "/api") {
     catalogSearchRateLimiter,
     catalogSearchController.searchProducts
   );
+  app.get(
+    `${prefix}/catalog-search/lookup`,
+    catalogSearchRateLimiter,
+    catalogSearchController.lookup
+  );
   app.get(`${prefix}/merchants`, merchantsController.list);
   app.get(`${prefix}/merchants/activities`, merchantsController.listActivities);
   app.get(
@@ -476,7 +482,13 @@ function mountApiSurface(prefix = "/api") {
   app.use(`${prefix}/company`, companyRouter);
   app.use(`${prefix}/hr`, hrRouter);
   app.use(`${prefix}/accountant`, accountantRouter);
-  app.post(`${prefix}/system/crash-events`, adminOpsController.reportCrashEvent);
+  // optionalAuth: the app always sends its token, so crashes are tied to the
+  // user/role; an invalid token still records the crash anonymously.
+  app.post(
+    `${prefix}/system/crash-events`,
+    optionalAuth,
+    adminOpsController.reportCrashEvent
+  );
   // WebRTC TURN/ICE config for in-app calls. Authenticated so TURN credentials
   // (and their cost) are never handed to anonymous callers.
   app.get(`${prefix}/system/rtc-config`, requireAuth, async (req, res, next) => {

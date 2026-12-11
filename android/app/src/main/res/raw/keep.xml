@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sounds referenced only by name from Dart (flutter_local_notifications)
+     look unused to R8 resource shrinking; keep them in release builds. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/maslaki_attention,@raw/*" />

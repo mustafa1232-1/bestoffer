@@ -23,6 +23,7 @@ import 'widgets/order_item_widgets.dart';
 import 'widgets/order_revision_widgets.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum CustomerOrdersFilter {
   all('all'),
@@ -93,6 +94,51 @@ class _CustomerOrdersScreenState extends ConsumerState<CustomerOrdersScreen> {
     await _ordersController.loadMyOrders();
     if (!mounted) return;
     _ordersController.startLiveOrders();
+    unawaited(_maybePromptRating());
+  }
+
+  static const _ratingPromptedKey = 'maslaki.orders.rating_prompted.v1';
+
+  /// Asks once per order for a store rating after a recent delivery: only 5
+  /// ratings existed because the rating buttons sat unseen inside the order card.
+  Future<void> _maybePromptRating() async {
+    final orders = ref.read(ordersControllerProvider).orders;
+    final now = DateTime.now();
+    final candidates =
+        orders.where((o) {
+          if (o.status != 'delivered' || o.merchantRating != null) return false;
+          final at = o.deliveredAt ?? o.createdAt;
+          return at != null && now.difference(at).inDays < 3;
+        }).toList()..sort(
+          (a, b) => (b.deliveredAt ?? b.createdAt ?? now).compareTo(
+            a.deliveredAt ?? a.createdAt ?? now,
+          ),
+        );
+    if (candidates.isEmpty) return;
+    final order = candidates.first;
+    final prefs = await SharedPreferences.getInstance();
+    final prompted = prefs.getStringList(_ratingPromptedKey) ?? <String>[];
+    if (prompted.contains('${order.id}')) return;
+    await prefs.setStringList(_ratingPromptedKey, [
+      ...prompted.skip(prompted.length > 40 ? prompted.length - 40 : 0),
+      '${order.id}',
+    ]);
+    if (!mounted) return;
+    final result = await _showRatingDialog(
+      context,
+      title: context.lt(
+        ar: 'كيف كان طلبك من ${order.merchantName}؟',
+        en: 'How was your order from ${order.merchantName}?',
+      ),
+    );
+    if (result == null || !mounted) return;
+    await ref
+        .read(ordersControllerProvider.notifier)
+        .rateMerchant(
+          orderId: order.id,
+          rating: result.rating,
+          review: result.review,
+        );
   }
 
   @override
@@ -1116,72 +1162,6 @@ class _OrderTrackingDetailsScreenState
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('تم نسخ التحديث إلى الحاظة')));
-  }
-
-  Future<_RatingResult?> _showRatingDialog(
-    BuildContext context, {
-    required String title,
-  }) async {
-    final reviewCtrl = TextEditingController();
-    int rating = 5;
-    final out = await showDialog<_RatingResult>(
-      context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
-            title: Text(title),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Wrap(
-                  spacing: 4,
-                  children: List.generate(5, (index) {
-                    final value = index + 1;
-                    final selected = value <= rating;
-                    return IconButton(
-                      onPressed: () => setState(() => rating = value),
-                      icon: Icon(
-                        selected
-                            ? Icons.star_rounded
-                            : Icons.star_border_rounded,
-                        color: selected ? Colors.amber : null,
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: reviewCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '\u0645\u0644\u0627\u062d\u0638\u0627\u062a (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)',
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('\u0625\u0644\u063a\u0627\u0621'),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(
-                    context,
-                    _RatingResult(
-                      rating: rating,
-                      review: reviewCtrl.text.trim(),
-                    ),
-                  );
-                },
-                child: const Text('\u0625\u0631\u0633\u0627\u0644'),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-    reviewCtrl.dispose();
-    return out;
   }
 }
 
@@ -2347,4 +2327,65 @@ class _RatingResult {
   final String review;
 
   const _RatingResult({required this.rating, required this.review});
+}
+
+Future<_RatingResult?> _showRatingDialog(
+  BuildContext context, {
+  required String title,
+}) async {
+  final reviewCtrl = TextEditingController();
+  int rating = 5;
+  final out = await showDialog<_RatingResult>(
+    context: context,
+    builder: (_) => StatefulBuilder(
+      builder: (context, setState) {
+        return AlertDialog(
+          title: Text(title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                spacing: 4,
+                children: List.generate(5, (index) {
+                  final value = index + 1;
+                  final selected = value <= rating;
+                  return IconButton(
+                    onPressed: () => setState(() => rating = value),
+                    icon: Icon(
+                      selected ? Icons.star_rounded : Icons.star_border_rounded,
+                      color: selected ? Colors.amber : null,
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: reviewCtrl,
+                decoration: const InputDecoration(
+                  labelText: '\u0645\u0644\u0627\u062d\u0638\u0627\u062a (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('\u0625\u0644\u063a\u0627\u0621'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(
+                  context,
+                  _RatingResult(rating: rating, review: reviewCtrl.text.trim()),
+                );
+              },
+              child: const Text('\u0625\u0631\u0633\u0627\u0644'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  reviewCtrl.dispose();
+  return out;
 }

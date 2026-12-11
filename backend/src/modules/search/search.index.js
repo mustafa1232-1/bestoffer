@@ -928,6 +928,26 @@ export function getSearchIndex() {
   return defaultManager.getIndex();
 }
 
+const docsByIdCache = new WeakMap();
+
+/** Orderable docs for the given product ids (missing = not orderable now). */
+export async function lookupDocs(ids = []) {
+  const index = await defaultManager.getIndex();
+  let byId = docsByIdCache.get(index);
+  if (!byId) {
+    byId = new Map(index.docs.map((doc) => [Number(doc.id), doc]));
+    docsByIdCache.set(index, byId);
+  }
+  const found = [];
+  const missingIds = [];
+  for (const id of ids) {
+    const doc = byId.get(Number(id));
+    if (doc) found.push(doc);
+    else missingIds.push(Number(id));
+  }
+  return { found, missingIds };
+}
+
 export function suggest(query, opts = {}) {
   return defaultManager.suggest(query, opts);
 }

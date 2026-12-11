@@ -1292,6 +1292,18 @@ export async function getMerchantsDiscoveryBase({
      LEFT JOIN user_recent ur ON ur.merchant_id = m.id
      WHERE m.is_approved = TRUE
        AND m.is_disabled = FALSE
+       -- Hide storefronts with nothing to order (empty shelves read as a
+       -- broken app). Pharmacies stay: they also sell by conversation.
+       AND (
+         m.activity_type = 'pharmacy'
+         OR COALESCE(m.supports_pharmacy_workflow, FALSE) = TRUE
+         OR EXISTS (
+           SELECT 1 FROM product hp
+           WHERE hp.merchant_id = m.id
+             AND hp.deleted_at IS NULL
+             AND hp.is_available = TRUE
+         )
+       )
        AND ($1::text IS NULL OR m.type::text = $1::text)
        AND ($3::text IS NULL OR m.activity_type = $3::text)
         AND (

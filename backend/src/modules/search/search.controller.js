@@ -83,3 +83,21 @@ export async function searchProducts(req, res, next) {
     return next(e);
   }
 }
+
+export async function lookup(req, res, next) {
+  try {
+    const raw = req.query?.ids;
+    const list = (Array.isArray(raw) ? raw.join(",") : String(raw ?? ""))
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+    if (!list.length || list.length > service.LOOKUP_MAX_IDS || list.some((v) => !/^\d{1,12}$/.test(v))) {
+      return sendValidation(res, ["ids"]);
+    }
+    const out = await service.lookupCatalogProducts(list.map(Number));
+    res.set("Cache-Control", "private, no-store");
+    return res.json(out);
+  } catch (e) {
+    return next(e);
+  }
+}

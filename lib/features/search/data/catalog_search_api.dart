@@ -204,6 +204,31 @@ class CatalogSearchApi {
         .toList(growable: false);
   }
 
+  /// Current price/availability for products already in the cart.
+  Future<CatalogLookupResult> lookup(List<int> productIds) async {
+    final ids = productIds.toSet().take(60).toList(growable: false);
+    if (ids.isEmpty) {
+      return const CatalogLookupResult(items: {}, unavailableIds: {});
+    }
+    final response = await dio.get(
+      '/api/catalog-search/lookup',
+      queryParameters: {'ids': ids.join(',')},
+      options: _publicOptions,
+    );
+    final data = response.data is Map ? response.data as Map : const {};
+    final items = <int, Map<String, dynamic>>{};
+    for (final raw in (data['items'] as List? ?? const []).whereType<Map>()) {
+      final item = Map<String, dynamic>.from(raw);
+      final id = int.tryParse('${item['productId'] ?? item['id'] ?? ''}');
+      if (id != null) items[id] = item;
+    }
+    final unavailable = (data['unavailableIds'] as List? ?? const [])
+        .map((v) => int.tryParse('$v'))
+        .whereType<int>()
+        .toSet();
+    return CatalogLookupResult(items: items, unavailableIds: unavailable);
+  }
+
   Future<CatalogSearchPage> searchProducts(
     String q, {
     int offset = 0,
@@ -238,3 +263,13 @@ final catalogSearchApiProvider = Provider<CatalogSearchApi>((ref) {
   final dio = ref.read(dioClientProvider).dio;
   return CatalogSearchApi(dio);
 });
+
+class CatalogLookupResult {
+  const CatalogLookupResult({
+    required this.items,
+    required this.unavailableIds,
+  });
+
+  final Map<int, Map<String, dynamic>> items;
+  final Set<int> unavailableIds;
+}

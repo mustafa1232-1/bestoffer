@@ -514,7 +514,11 @@ class MaslakiRealtimeService implements MaslakiRealtimeClient {
   }
 
   Future<void> _restoreLiveTopics() async {
-    for (final entry in _topics.values) {
+    // Snapshot: the awaits below let other code add/remove topics, and
+    // _failTopic removes from _topics (ConcurrentModificationError crash).
+    final entries = _topics.values.toList(growable: false);
+    for (final entry in entries) {
+      if (!identical(_topics[entry.topic], entry)) continue;
       if (entry.listeners <= 0) continue;
       final connected = await _ensureTopicConnected(entry);
       if (!connected) {

@@ -405,6 +405,46 @@ export async function closeIdleCarts() {
   return r.rowCount;
 }
 
+/**
+ * Claims abandoned carts that deserve one reminder push: the customer showed
+ * intent (opened the cart or reached checkout), did not order afterwards, and
+ * got no other cart reminder in the last day. Claimed atomically so two
+ * workers never remind twice. Quiet hours (Baghdad 23:00-09:00) are skipped;
+ * a cart is only eligible for 2 hours after it was abandoned.
+ */
+export async function claimCartReminders({ limit = 50 } = {}) {
+  const r = await q(
+    `UPDATE live_cart lc SET reminder_sent_at = NOW()
+      WHERE lc.id IN (
+        SELECT c.id FROM live_cart c
+         WHERE c.status = 'abandoned'
+           AND c.reminder_sent_at IS NULL
+           AND c.customer_user_id IS NOT NULL
+           AND c.items_count > 0
+           AND c.stage IN ('serious', 'checkout')
+           AND c.closed_at >= NOW() - INTERVAL '2 hours'
+           AND c.closed_at <= NOW() - INTERVAL '15 minutes'
+           AND EXTRACT(HOUR FROM NOW() AT TIME ZONE 'Asia/Baghdad') BETWEEN 9 AND 22
+           AND NOT EXISTS (
+             SELECT 1 FROM customer_order o
+              WHERE o.customer_user_id = c.customer_user_id
+                AND o.created_at >= c.started_at
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM live_cart p
+              WHERE p.customer_user_id = c.customer_user_id
+                AND p.reminder_sent_at >= NOW() - INTERVAL '24 hours'
+           )
+         ORDER BY c.closed_at
+         LIMIT $1
+         FOR UPDATE SKIP LOCKED
+      )
+      RETURNING lc.id, lc.customer_user_id, lc.items_count`,
+    [limit]
+  );
+  return r.rows;
+}
+
 /** Old carts become nameless statistics: no customer, order link or history. */
 export async function anonymizeOldCarts() {
   return transaction(async (client) => {

@@ -219,6 +219,26 @@ export async function statsForStaff(days) {
   return { days, stages };
 }
 
+/** One gentle push per abandoned cart (see repo.claimCartReminders). */
+export async function sendAbandonedCartReminders() {
+  const carts = await repo.claimCartReminders();
+  if (!carts.length) return 0;
+  await createManyNotifications(
+    carts.map((cart) => ({
+      userId: Number(cart.customer_user_id),
+      type: "cart_reminder",
+      title: "سلتك بانتظارك 🛒",
+      body: "منتجاتك ما زالت في السلة، أكمل طلبك بضغطة واحدة.",
+      textEn: {
+        title: "Your cart is waiting 🛒",
+        body: "Your items are still in the cart. Finish your order in one tap.",
+      },
+      payload: { target: "customer_cart", liveCartId: Number(cart.id) },
+    }))
+  );
+  return carts.length;
+}
+
 let timer = null;
 let inFlight = null;
 
@@ -232,6 +252,11 @@ export function startLiveCartWorker() {
         await repo.anonymizeOldCarts();
       } catch (error) {
         console.warn("[live-carts] maintenance failed", error?.message || error);
+      }
+      try {
+        await sendAbandonedCartReminders();
+      } catch (error) {
+        console.warn("[live-carts] reminders failed", error?.message || error);
       } finally {
         inFlight = null;
       }

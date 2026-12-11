@@ -21,6 +21,7 @@ import '../state/cart_controller.dart';
 import '../state/delivery_address_controller.dart';
 import '../state/live_cart_sync.dart';
 import '../state/orders_controller.dart';
+import '../../search/data/catalog_search_api.dart';
 import 'delivery_addresses_screen.dart';
 import 'widgets/order_item_widgets.dart';
 
@@ -59,12 +60,49 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   void initState() {
     super.initState();
     ref.read(liveCartSyncProvider).cartOpened();
+    Future.microtask(_refreshCartFromCatalog);
     Future.microtask(() async {
       if (!mounted) return;
       await ref.read(deliveryAddressControllerProvider.notifier).bootstrap();
     });
     if (AppFeatureFlags.electronicPayments) {
       Future.microtask(_loadPaymentOptions);
+    }
+  }
+
+  /// The cart is restored from the device, so prices can be days old. Refresh
+  /// them (and drop sold-out items) as soon as the cart opens.
+  Future<void> _refreshCartFromCatalog() async {
+    final ids = ref
+        .read(cartControllerProvider)
+        .items
+        .map((item) => item.product.id)
+        .toList(growable: false);
+    if (ids.isEmpty) return;
+    try {
+      final result = await ref.read(catalogSearchApiProvider).lookup(ids);
+      if (!mounted) return;
+      final outcome = ref
+          .read(cartControllerProvider.notifier)
+          .applyCatalogRefresh(
+            fresh: result.items,
+            unavailableIds: result.unavailableIds,
+          );
+      if (!outcome.changed) return;
+      final parts = <String>[
+        if (outcome.removed.isNotEmpty)
+          'لم يعد متوفرًا وحُذف من السلة: ${outcome.removed.join('، ')}',
+        if (outcome.repriced.isNotEmpty)
+          'تغيّر سعر: ${outcome.repriced.join('، ')}',
+      ];
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(parts.join('\n')),
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    } catch (_) {
+      // Offline or older server: the checkout review still re-prices.
     }
   }
 

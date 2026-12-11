@@ -95,6 +95,24 @@ export function toSearchItem(doc, { rich = null, offer = null, score = null } = 
   return item;
 }
 
+export const LOOKUP_MAX_IDS = 60;
+
+/**
+ * Current price/availability for products already in a customer's cart, so
+ * the cart reflects price changes and sold-out items before checkout.
+ */
+export async function lookupCatalogProducts(ids = []) {
+  const unique = [...new Set(ids.map(Number))]
+    .filter((id) => Number.isInteger(id) && id > 0)
+    .slice(0, LOOKUP_MAX_IDS);
+  if (!unique.length) return { items: [], unavailableIds: [] };
+  const { found, missingIds } = await searchIndex.lookupDocs(unique);
+  return {
+    items: found.map((doc) => toSearchItem(doc, { offer: doc.activeOffer || null })),
+    unavailableIds: missingIds,
+  };
+}
+
 export async function suggestCatalog(query, opts = {}) {
   return searchIndex.suggest(query, opts);
 }

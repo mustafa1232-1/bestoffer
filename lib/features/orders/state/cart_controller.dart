@@ -234,6 +234,72 @@ class CartController extends StateNotifier<CartState> {
     super.dispose();
   }
 
+  /// Applies fresh catalog prices to the cart and drops items that can no
+  /// longer be ordered. Variant/modifier lines keep their own pricing (the
+  /// checkout review re-prices them). Returns what changed, for the UI.
+  CartRefreshOutcome applyCatalogRefresh({
+    required Map<int, Map<String, dynamic>> fresh,
+    required Set<int> unavailableIds,
+  }) {
+    final removed = <String>[];
+    final repriced = <String>[];
+    final next = <CartItemModel>[];
+    for (final item in state.items) {
+      final id = item.product.id;
+      if (unavailableIds.contains(id)) {
+        removed.add(item.product.name);
+        continue;
+      }
+      final f = fresh[id];
+      if (f == null || item.hasVariantSelections) {
+        next.add(item);
+        continue;
+      }
+      final price = double.tryParse('${f['price'] ?? ''}');
+      final discounted = f['discountedPrice'] == null
+          ? null
+          : double.tryParse('${f['discountedPrice']}');
+      if (price == null || price <= 0) {
+        next.add(item);
+        continue;
+      }
+      final samePrice =
+          (price - item.product.price).abs() < 0.01 &&
+          ((discounted ?? -1) - (item.product.discountedPrice ?? -1)).abs() <
+              0.01;
+      if (samePrice) {
+        next.add(item);
+        continue;
+      }
+      final json = _productToJson(item.product)
+        ..['price'] = price
+        ..['discountedPrice'] = discounted
+        ..['offerLabel'] = f['offerLabel']
+        ..['activeOfferId'] = f['activeOfferId']
+        ..['activeOfferType'] = f['activeOfferType']
+        ..['activeOfferTitle'] = f['activeOfferTitle']
+        ..['activeOfferDiscountValue'] = f['activeOfferDiscountValue']
+        ..['activeOfferBuyQuantity'] = f['activeOfferBuyQuantity']
+        ..['activeOfferGetQuantity'] = f['activeOfferGetQuantity'];
+      repriced.add(item.product.name);
+      next.add(
+        CartItemModel(
+          product: ProductModel.fromJson(json),
+          quantity: item.quantity,
+          merchantId: item.merchantId,
+          merchantName: item.merchantName,
+          selectedModifiers: item.selectedModifiers,
+          selectedVariantId: item.selectedVariantId,
+          selectedVariantSelections: item.selectedVariantSelections,
+        ),
+      );
+    }
+    if (removed.isNotEmpty || repriced.isNotEmpty) {
+      _setState(state.copyWith(items: next));
+    }
+    return CartRefreshOutcome(removed: removed, repriced: repriced);
+  }
+
   CartAddStatus addItem({
     required ProductModel product,
     required int merchantId,
@@ -518,3 +584,12 @@ Map<String, dynamic> _productToJson(ProductModel product) => {
       )
       .toList(growable: false),
 };
+
+class CartRefreshOutcome {
+  const CartRefreshOutcome({required this.removed, required this.repriced});
+
+  final List<String> removed;
+  final List<String> repriced;
+
+  bool get changed => removed.isNotEmpty || repriced.isNotEmpty;
+}

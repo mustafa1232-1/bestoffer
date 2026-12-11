@@ -7,6 +7,7 @@ import 'dart:ui';
 import 'package:app_links/app_links.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
@@ -276,6 +277,12 @@ Future<void> _reportCrashEvent({
       ),
     );
 
+    // APP_VERSION is rarely passed at build time ("dev"); use the installed
+    // version so crashes can be tied to a release.
+    var appVersion = _appVersionName;
+    if (appVersion.trim().isEmpty || appVersion == 'dev') {
+      appVersion = (await BuildInfo.load()).appVersion;
+    }
     await dio.post(
       '/api/system/crash-events',
       data: {
@@ -283,8 +290,11 @@ Future<void> _reportCrashEvent({
         'message': '$error',
         'stackTrace': '$stack',
         'platform': appPlatformName,
-        'appVersion': _appVersionName,
-        'extra': {'fingerprint': fingerprint, 'environment': _appEnvName},
+        'appVersion': appVersion,
+        'extra': {
+          'fingerprint': fingerprint,
+          'environment': kReleaseMode ? 'production' : _appEnvName,
+        },
       },
     );
   } catch (_) {

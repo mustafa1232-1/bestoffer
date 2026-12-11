@@ -22,6 +22,7 @@ import '../../features/admin/ui/admin_taxi_captain_requests_screen.dart';
 import '../../features/admin/ui/admin_taxi_cash_payments_screen.dart';
 import '../../features/admin/ui/admin_taxi_governance_screen.dart';
 import '../../features/admin/ui/admin_live_carts_screen.dart';
+import '../../features/orders/ui/cart_screen.dart';
 import '../../features/admin/ui/monitoring_detail_screen.dart';
 import '../../features/admin/ui/monitoring_operations_list_screen.dart';
 import '../../features/admin/ui/monitoring_taxi_rides_screen.dart';
@@ -109,6 +110,7 @@ enum NotificationScreen {
   customerNotifications,
   customerOrderTracking,
   customerOrders,
+  customerCart,
   supportTicketDetails,
   supportTickets,
   taxiMap,
@@ -979,6 +981,9 @@ class NotificationNavigation {
       if (target == 'customer_shopping' || target == 'customer_offers') {
         return to(NotificationScreen.customerShopping);
       }
+      if (target == 'customer_cart') {
+        return to(NotificationScreen.customerCart);
+      }
       if (target == 'customer_merchant' &&
           payload.targetEntity == 'merchant' &&
           payload.entityId != null) {
@@ -1701,6 +1706,7 @@ class NotificationNavigation {
       NotificationScreen.customerOrders => page(
         CustomerOrdersScreen(initialOrderId: id),
       ),
+      NotificationScreen.customerCart => page(const CartScreen()),
       NotificationScreen.supportTicketDetails => page(
         SupportTicketDetailsScreen(ticketId: requiredId),
       ),
