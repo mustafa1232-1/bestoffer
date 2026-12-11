@@ -130,6 +130,7 @@ function toBrowseMerchantPayload(row) {
       row.supportsPharmacyWorkflow === true ||
       row.supports_pharmacy_workflow === true,
     smartRankScore: Number(row.smartRankScore ?? row.smart_rank_score ?? 0),
+    displayPriority: toNullableInt(row.displayPriority ?? row.display_priority),
   };
 }
 
@@ -434,6 +435,14 @@ export async function listMerchants(type, search, options = {}) {
         };
       })
       .sort((a, b) => {
+        // Admin-pinned stores (display_priority, lower first) always lead.
+        const pa = toNullableInt(a.display_priority);
+        const pb = toNullableInt(b.display_priority);
+        if (pa !== pb) {
+          if (pa === null) return 1;
+          if (pb === null) return -1;
+          return pa - pb;
+        }
         const scoreDiff =
           Number(b.smart_rank_score || 0) - Number(a.smart_rank_score || 0);
         if (scoreDiff !== 0) return scoreDiff;
@@ -556,6 +565,7 @@ function mapPublicMerchantRow(row) {
     logoUrl: normalizeOptional(row.logo_url),
     coverImageUrl: normalizeOptional(row.cover_image_url),
     isVerified: row.is_verified === true,
+    displayPriority: toNullableInt(row.display_priority),
     nextOpenAt: toIsoOrNull(row.next_open_at),
     deliveryEtaMinMinutes: toNullableInt(row.delivery_eta_min_minutes),
     deliveryEtaMaxMinutes: toNullableInt(row.delivery_eta_max_minutes),
