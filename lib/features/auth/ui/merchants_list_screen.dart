@@ -651,11 +651,26 @@ class _MerchantsListScreenState extends ConsumerState<MerchantsListScreen> {
     Map<int, double> insightScoreByMerchantId,
   ) {
     final sorted = [...merchants];
+    // Admin-pinned stores (display_priority) always lead, in priority order,
+    // whatever sort mode the customer picked.
+    int comparePinned(MerchantModel a, MerchantModel b) {
+      final pa = a.displayPriority;
+      final pb = b.displayPriority;
+      if (pa == null && pb == null) return 0;
+      if (pa == null) return 1;
+      if (pb == null) return -1;
+      return pa.compareTo(pb);
+    }
+
     int compareByName(MerchantModel a, MerchantModel b) {
+      final pinned = comparePinned(a, b);
+      if (pinned != 0) return pinned;
       return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     }
 
     int compareByOpen(MerchantModel a, MerchantModel b) {
+      final pinned = comparePinned(a, b);
+      if (pinned != 0) return pinned;
       final openDiff = (b.isOpen ? 1 : 0).compareTo(a.isOpen ? 1 : 0);
       if (openDiff != 0) return openDiff;
       return compareByName(a, b);
@@ -667,6 +682,8 @@ class _MerchantsListScreenState extends ConsumerState<MerchantsListScreen> {
         return sorted;
       case _CustomerMerchantSort.offersFirst:
         sorted.sort((a, b) {
+          final pinned = comparePinned(a, b);
+          if (pinned != 0) return pinned;
           final offerA =
               ((a.hasDiscountOffer ? 1 : 0) + (a.hasFreeDeliveryOffer ? 1 : 0));
           final offerB =
@@ -681,6 +698,8 @@ class _MerchantsListScreenState extends ConsumerState<MerchantsListScreen> {
         return sorted;
       case _CustomerMerchantSort.recommended:
         sorted.sort((a, b) {
+          final pinned = comparePinned(a, b);
+          if (pinned != 0) return pinned;
           final scoreA = _merchantScore(
             a,
             favoriteMerchantIds,

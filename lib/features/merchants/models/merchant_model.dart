@@ -46,6 +46,8 @@ class MerchantModel {
   final String? coverImageUrl;
   final bool isVerified;
   final DateTime? nextOpenAt;
+  /// Admin-set pin: lower shows first in customer store lists; null = not pinned.
+  final int? displayPriority;
   final int? deliveryEtaMinMinutes;
   final int? deliveryEtaMaxMinutes;
   final double? deliveryFee;
@@ -83,6 +85,7 @@ class MerchantModel {
     this.coverImageUrl,
     this.isVerified = false,
     this.nextOpenAt,
+    this.displayPriority,
     this.deliveryEtaMinMinutes,
     this.deliveryEtaMaxMinutes,
     this.deliveryFee,
@@ -157,6 +160,9 @@ class MerchantModel {
     ),
     isVerified: j['is_verified'] ?? j['isVerified'] ?? false,
     nextOpenAt: _toNullableDate(j['next_open_at'] ?? j['nextOpenAt']),
+    displayPriority: parseNullableInt(
+      j['display_priority'] ?? j['displayPriority'],
+    ),
     deliveryEtaMinMinutes: parseNullableInt(
       j['delivery_eta_min_minutes'] ?? j['deliveryEtaMinMinutes'],
     ),
