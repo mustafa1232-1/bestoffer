@@ -55,6 +55,7 @@ import '../../services/ui/services_marketplace_screen.dart';
 import '../../social/ui/social_shell_screen.dart';
 import 'customer_cars_hub_screen.dart';
 import 'customer_discovery_screen.dart';
+import 'customer_global_product_search_screen.dart';
 import 'customer_main_market_screen.dart';
 import 'home_games_banner.dart';
 import '../../games/data/home_banner_api.dart';
@@ -430,6 +431,20 @@ class _CustomerHomeSelectorScreenState
       ref.read(recentActivityControllerProvider.notifier).load(force: true),
       _loadOpenStores(),
     ]);
+  }
+
+  /// Opens the cross-store product search (before entering any store).
+  Future<void> _openProductSearch({String query = ''}) async {
+    if (!await _ensureSectionAccess(HomeMainSection.shopping)) return;
+    if (!mounted) return;
+    final initial = query.trim();
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CustomerGlobalProductSearchScreen(
+          initialQuery: initial.isEmpty ? null : initial,
+        ),
+      ),
+    );
   }
 
   Future<void> _openShopping({
@@ -1453,8 +1468,9 @@ class _CustomerHomeSelectorScreenState
                         home: true,
                         alignX: 0.11,
                         child: HomeSearchBar(
-                          onTap: () => _openShopping(),
-                          onSubmitted: (query) => _openShopping(query: query),
+                          onTap: () => _openProductSearch(),
+                          onSubmitted: (query) =>
+                              _openProductSearch(query: query),
                         ),
                       ),
                     ),
@@ -2364,7 +2380,10 @@ class HomeSearchBar extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'ابحث عن مطاعم، متاجر، خدمات وأكثر…',
+                  context.lt(
+                    ar: 'ابحث عن أي منتج… جبن، حليب، رز',
+                    en: 'Search any product… cheese, milk, rice',
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textDirection: TextDirection.rtl,

@@ -141,6 +141,22 @@ export async function invalidateMerchantBrowseCache() {
   ]);
 }
 
+/**
+ * Current merchant browse/catalog version (bumped on catalog and store
+ * changes), read-only. Returns null when Redis is unavailable; "none" when
+ * the key does not exist yet. Used by the catalog search index to refresh.
+ */
+export async function getMerchantBrowseVersionValue() {
+  const redis = await getRedisClient().catch(() => null);
+  if (!redis) return null;
+  try {
+    const hit = await redis.get(MERCHANT_BROWSE_VERSION_KEY);
+    return hit == null ? "none" : String(hit);
+  } catch (_) {
+    return null;
+  }
+}
+
 export async function getCachedMerchantBrowseList({
   type,
   search,

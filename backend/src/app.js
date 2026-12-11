@@ -31,6 +31,7 @@ import {
   merchantsRouter,
 } from "./modules/merchants/merchants.routes.js";
 import * as merchantsController from "./modules/merchants/merchants.controller.js";
+import * as catalogSearchController from "./modules/search/search.controller.js";
 import { notificationsRouter } from "./modules/notifications/notifications.routes.js";
 import {
   openMarketAdminRouter,
@@ -292,6 +293,8 @@ function isPublicCatalogPath(path) {
   if (path === "/api/merchants") return true;
   if (path === "/api/merchants/activities") return true;
   if (path === "/api/merchants/discovery/options") return true;
+  if (path === "/api/catalog-search/suggest") return true;
+  if (path === "/api/catalog-search/products") return true;
   return /^\/api\/merchants\/\d+(?:\/(?:products|categories))?$/.test(path);
 }
 
@@ -388,7 +391,31 @@ function sendReelOpenPage(req, res) {
 </html>`);
 }
 
+// Catalog search is public (guests search before login) and keystroke-driven,
+// so it gets its own per-client ceilings instead of the global limiter.
+const catalogSuggestRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 300,
+  keyPrefix: "catalog-search-suggest",
+  backend: "local",
+});
+const catalogSearchRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 120,
+  keyPrefix: "catalog-search-products",
+});
+
 function registerPublicCatalogRoutes(prefix = "/api") {
+  app.get(
+    `${prefix}/catalog-search/suggest`,
+    catalogSuggestRateLimiter,
+    catalogSearchController.suggest
+  );
+  app.get(
+    `${prefix}/catalog-search/products`,
+    catalogSearchRateLimiter,
+    catalogSearchController.searchProducts
+  );
   app.get(`${prefix}/merchants`, merchantsController.list);
   app.get(`${prefix}/merchants/activities`, merchantsController.listActivities);
   app.get(

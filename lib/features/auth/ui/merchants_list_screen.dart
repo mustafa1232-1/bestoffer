@@ -36,6 +36,7 @@ import '../../coupons/ui/customer_coupons_hub_screen.dart';
 import '../../taxi/ui/taxi_customer_tools_screen.dart';
 import '../../customer/models/customer_ad_board_item.dart';
 import '../../customer/state/customer_ad_board_controller.dart';
+import '../../customer/ui/customer_global_product_search_screen.dart';
 import '../../customer/ui/widgets/marketplace_ad_card.dart';
 import '../state/auth_controller.dart';
 import 'add_merchant_screen.dart';
@@ -832,6 +833,19 @@ class _MerchantsListScreenState extends ConsumerState<MerchantsListScreen> {
     );
   }
 
+  /// Opens the cross-store product search (main market search field).
+  Future<void> _openGlobalProductSearch() async {
+    FocusScope.of(context).unfocus();
+    final seeded = searchCtrl.text.trim();
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CustomerGlobalProductSearchScreen(
+          initialQuery: seeded.isEmpty ? null : seeded,
+        ),
+      ),
+    );
+  }
+
   /// Routes a tapped MARKETPLACE_CATEGORY ad to its target store. External links
   /// are handled inside the ad card; store targets are resolved here.
   Future<void> _handleCategoryAdTap(CustomerAdBoardItem ad) async {
@@ -1459,10 +1473,15 @@ class _MerchantsListScreenState extends ConsumerState<MerchantsListScreen> {
                     controller: searchCtrl,
                     hintText: showShoppingCards
                         ? context.lt(
-                            ar: 'ابحث عن المتاجر أو المنتجات في بسمّاية ...',
-                            en: 'Search stores or products in Basmaya ...',
+                            ar: 'ابحث عن أي منتج… جبن، حليب، رز',
+                            en: 'Search any product… cheese, milk, rice',
                           )
                         : _resolvedSearchHintText(),
+                    // Main market: the field opens the cross-store product
+                    // search instead of filtering the store list.
+                    onTapReadOnly: showShoppingCards
+                        ? _openGlobalProductSearch
+                        : null,
                     onChanged: (value) => setState(() => searchQuery = value),
                     onClear: searchQuery.isEmpty
                         ? null
@@ -2074,11 +2093,16 @@ class _ShoppingSearchField extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback? onClear;
 
+  /// When set, the field is a read-only tap target that calls this instead of
+  /// accepting typed text.
+  final VoidCallback? onTapReadOnly;
+
   const _ShoppingSearchField({
     required this.controller,
     required this.hintText,
     required this.onChanged,
     required this.onClear,
+    this.onTapReadOnly,
   });
 
   @override
@@ -2101,8 +2125,15 @@ class _ShoppingSearchField extends StatelessWidget {
         ],
       ),
       child: TextField(
+        key: onTapReadOnly == null
+            ? null
+            : const Key('shopping_market_product_search_field'),
         controller: controller,
         textDirection: TextDirection.rtl,
+        readOnly: onTapReadOnly != null,
+        showCursor: onTapReadOnly == null,
+        enableInteractiveSelection: onTapReadOnly == null,
+        onTap: onTapReadOnly,
         onChanged: onChanged,
         cursorColor: tokens.primaryAccent,
         decoration: InputDecoration(

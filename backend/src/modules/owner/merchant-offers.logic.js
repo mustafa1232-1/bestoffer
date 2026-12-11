@@ -219,3 +219,35 @@ export function applyMerchantOfferPricing({
     fallbackDiscountedPrice,
   });
 }
+
+/**
+ * Catalog display overlay for a product row with an active merchant offer:
+ * the discounted unit price shown on cards (none for buy-x-get-y), the offer
+ * label and the active_offer_* fields. Shared by the store catalog
+ * (merchants.service listMerchantProducts) and the global catalog search.
+ */
+export function buildCatalogOfferOverlay(row, offer) {
+  if (!offer) return null;
+  const pricing = applyMerchantOfferPricing({
+    baseUnitPrice: Number(row?.price),
+    quantity: 1,
+    offer,
+    fallbackDiscountedPrice: null,
+  });
+  return {
+    discounted_price:
+      offer.offer_type === "buy_x_get_y"
+        ? null
+        : pricing.displayDiscountedUnitPrice,
+    offer_label: pricing.offerLabel,
+    active_offer_id: Number(offer.id),
+    active_offer_type: offer.offer_type,
+    active_offer_title: offer.title,
+    active_offer_discount_value:
+      offer.discount_value == null ? null : Number(offer.discount_value),
+    active_offer_buy_quantity:
+      offer.buy_quantity == null ? null : Number(offer.buy_quantity),
+    active_offer_get_quantity:
+      offer.get_quantity == null ? null : Number(offer.get_quantity),
+  };
+}

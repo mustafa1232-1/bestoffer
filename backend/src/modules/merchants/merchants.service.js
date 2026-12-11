@@ -2,7 +2,7 @@ import { hashPin } from "../../shared/utils/hash.js";
 import { runWithGeneratedAppUserUsername } from "../auth/auth.service.js";
 import * as repo from "./merchants.repo.js";
 import {
-  applyMerchantOfferPricing,
+  buildCatalogOfferOverlay,
 } from "../owner/merchant-offers.logic.js";
 import {
   listLatestEligibleOffersByProductIds,
@@ -497,35 +497,9 @@ export async function listMerchantProducts(merchantId, query = {}) {
     };
     if (!activeOffer) return applyFreeDeliveryCampaignToProduct(base);
 
-    const pricing = applyMerchantOfferPricing({
-      baseUnitPrice: Number(row.price),
-      quantity: 1,
-      offer: activeOffer,
-      fallbackDiscountedPrice: null,
-    });
-
     return applyFreeDeliveryCampaignToProduct({
       ...base,
-      discounted_price:
-        activeOffer.offer_type === "buy_x_get_y"
-          ? null
-          : pricing.displayDiscountedUnitPrice,
-      offer_label: pricing.offerLabel,
-      active_offer_id: Number(activeOffer.id),
-      active_offer_type: activeOffer.offer_type,
-      active_offer_title: activeOffer.title,
-      active_offer_discount_value:
-        activeOffer.discount_value == null
-          ? null
-          : Number(activeOffer.discount_value),
-      active_offer_buy_quantity:
-        activeOffer.buy_quantity == null
-          ? null
-          : Number(activeOffer.buy_quantity),
-      active_offer_get_quantity:
-        activeOffer.get_quantity == null
-          ? null
-          : Number(activeOffer.get_quantity),
+      ...buildCatalogOfferOverlay(row, activeOffer),
     });
   });
 }

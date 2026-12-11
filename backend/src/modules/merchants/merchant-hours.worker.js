@@ -1,4 +1,5 @@
 import { q } from "../../config/db.js";
+import { invalidateMerchantBrowseCache } from "./merchants.repo.js";
 
 const DEFAULT_INTERVAL_MS = 60_000;
 const DEFAULT_TIME_ZONE = "Asia/Baghdad";
@@ -99,6 +100,7 @@ export async function reconcileMerchantWorkingHours({
 
   let checked = 0;
   let updated = 0;
+  let openStateChanged = 0;
   for (const merchant of merchants.rows) {
     const policyHours = restaurantHoursPolicy(merchant);
     const effectiveHours = policyHours || merchant.working_hours;
@@ -109,7 +111,7 @@ export async function reconcileMerchantWorkingHours({
     const hoursNeedUpdate =
       policyHours != null && String(merchant.working_hours || "").trim() !== policyHours;
     if (merchant.is_open === shouldOpen && !hoursNeedUpdate) continue;
-    await q(
+    const result = await q(
       `UPDATE merchant
        SET is_open = $2,
            working_hours = COALESCE($3::text, working_hours),
@@ -122,6 +124,13 @@ export async function reconcileMerchantWorkingHours({
       [Number(merchant.id), shouldOpen, policyHours],
     );
     updated += 1;
+    if (merchant.is_open !== shouldOpen && Number(result?.rowCount || 0) > 0) {
+      openStateChanged += 1;
+    }
+  }
+  // Open/closed state feeds the browse list and the catalog search index.
+  if (openStateChanged > 0) {
+    await invalidateMerchantBrowseCache().catch(() => {});
   }
   return { checked, updated };
 }

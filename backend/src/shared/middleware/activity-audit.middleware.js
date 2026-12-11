@@ -13,6 +13,9 @@ const skipAuditPrefixes = [
   "/api/games/chathab/rooms",
   "/api/games/chathab/live",
   "/api/admin/live-carts",
+  // Search-as-you-type: one request per keystroke, not a behaviour event.
+  "/api/catalog-search",
+  "/api/v1/catalog-search",
 ];
 
 function shouldSkip(req) {
