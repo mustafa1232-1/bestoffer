@@ -1338,6 +1338,11 @@ export async function directAssignDeliveryOrderTx(
     assignedByStore = true,
   },
 ) {
+  // A courier picked by hand (store owner or admin) may carry several active
+  // orders from different customers and stores at once; only automatic
+  // assignment keeps the one-active-order rule.
+  const allowBusyForAssignment =
+    Boolean(allowBusyCourier) || explicitCourierUserId != null;
   const currentResult = await client.query(
     `SELECT
        o.id,
@@ -1466,7 +1471,7 @@ export async function directAssignDeliveryOrderTx(
       customerBlock: customerBlock ?? current.customer_block ?? null,
       courierId: Number(explicitCourierUserId),
       forceMerchantCourier,
-      allowBusyCourier,
+      allowBusyCourier: allowBusyForAssignment,
       allowStalePresenceCourier,
     });
     if (explicit) eligibleRows.push(explicit);
@@ -1533,7 +1538,7 @@ export async function directAssignDeliveryOrderTx(
         customerBlock: customerBlock ?? current.customer_block ?? null,
         courierId: Number(candidate.id),
         forceMerchantCourier,
-        allowBusyCourier,
+        allowBusyCourier: allowBusyForAssignment,
         allowStalePresenceCourier,
       });
       if (!candidateLock) {
@@ -1541,7 +1546,7 @@ export async function directAssignDeliveryOrderTx(
         continue;
       }
 
-      if (!allowBusyCourier) {
+      if (!allowBusyForAssignment) {
         const activeAssignmentCheck = await client.query(
           `SELECT 1
            FROM customer_order active_order

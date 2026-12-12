@@ -220,23 +220,14 @@ test("monitoring can manually assign a second active order to a busy courier", a
     client.release();
   }
 
-  await assert.rejects(
-    async () =>
-      assignOrderCourierForMonitoring({
-        actorUserId: adminId,
-        orderId: orderB,
-        courierUserId: courierId,
-        allowBusyCourier: false,
-      }),
-    /COURIER_NOT_AVAILABLE/,
-  );
-
+  // A hand-picked courier is assigned even when already carrying an order,
+  // with or without the explicit busy override.
   const second = await assignOrderCourierForMonitoring({
     actorUserId: adminId,
     orderId: orderB,
     courierUserId: courierId,
-    allowBusyCourier: true,
-    note: "test manual busy override",
+    allowBusyCourier: false,
+    note: "test manual multi-order assignment",
   });
   assert.equal(second.assignmentStatus, "ASSIGNED");
   assert.equal(Number(second.driver.id), courierId);
