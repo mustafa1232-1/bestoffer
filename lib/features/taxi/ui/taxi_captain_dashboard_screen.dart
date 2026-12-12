@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:maslaki/features/taxi/data/taxi_route_service.dart';
 import 'package:maslaki/features/taxi/domain/taxi_assignment_contract.dart';
 import 'package:maslaki/features/taxi/domain/taxi_fare_policy.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -2842,178 +2844,183 @@ class _TaxiCaptainDashboardScreenState
   }
 
   Widget _topPanel() {
+    final tokens = context.maslakiTokens;
     final t = _lastSync;
     final last = t == null
         ? '--:--'
         : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xC01D1551), Color(0xAA040D2B)],
-        ),
-        border: Border.all(color: Colors.white24),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF53B8FF).withValues(alpha: 0.14),
-            blurRadius: 16,
-            spreadRadius: 0.4,
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Icon(
-                _streamConnected ? Icons.wifi : Icons.wifi_off,
-                color: _streamConnected ? Colors.greenAccent : Colors.amber,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                _streamConnected
-                    ? _t('تحديث حي', 'Live update')
-                    : _t('جارٍ إعادة الاتصال', 'Reconnecting'),
-                style: const TextStyle(color: Colors.white),
-              ),
-              if (_routeLoading)
-                const Padding(
-                  padding: EdgeInsets.only(right: 8),
-                  child: SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-              const Spacer(),
-              Text(
-                '${_t('آخر مزامنة', 'Last sync')}: $last',
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+    final rideCredit = (_sub?['rideCredit'] is Map)
+        ? Map<String, dynamic>.from(_sub!['rideCredit'] as Map)
+        : const <String, dynamic>{};
+    final packageRides = (_asInt(rideCredit['packageRides']) ?? 30).clamp(
+      1,
+      1000,
+    );
+    final remaining = _remainingRides;
+    final creditRatio = (remaining / packageRides).clamp(0.0, 1.0).toDouble();
+    final creditColor = remaining <= 0
+        ? tokens.danger
+        : (remaining <= 5 ? tokens.warning : tokens.success);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          decoration: BoxDecoration(
+            color: tokens.cardPrimary.withValues(alpha: 0.84),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: tokens.borderSubtle),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.18),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              color: Colors.amber.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.amber.withValues(alpha: 0.55)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.local_taxi, color: Colors.amberAccent),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _t('الرحلات المتبقية', 'Remaining rides'),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  _CaptainLiveDot(
+                    color: _streamConnected ? tokens.success : tokens.warning,
+                    pulsing: _streamConnected,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      _streamConnected
+                          ? _t('متصل مباشرة', 'Live')
+                          : _t('جارٍ إعادة الاتصال…', 'Reconnecting…'),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  '$_remainingRides',
-                  style: const TextStyle(
-                    color: Colors.amberAccent,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
+                  if (_routeLoading) ...[
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: tokens.primaryAccent,
+                      ),
+                    ),
+                  ],
+                  const Spacer(),
+                  Icon(Icons.sync_rounded, size: 14, color: tokens.textMuted),
+                  const SizedBox(width: 4),
+                  Text(
+                    last,
+                    style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _CaptainOnlineButton(
+                      online: _online,
+                      locked: _locked,
+                      label: _locked
+                          ? _t('الحساب موقوف، اشحن رصيدك', 'Locked, top up')
+                          : (_online
+                                ? _t('أنت متاح الآن', 'You are online')
+                                : _t('ابدأ استقبال الرحلات', 'Go online')),
+                      hint: _locked
+                          ? null
+                          : (_online
+                                ? _t('اضغط للتوقف', 'Tap to go offline')
+                                : _t('اضغط للتشغيل', 'Tap to start')),
+                      onTap: _locked ? null : () => _setOnline(!_online),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Tooltip(
+                    message: _t('الرحلات المتبقية', 'Remaining rides'),
+                    child: SizedBox(
+                      width: 58,
+                      height: 58,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox.expand(
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0, end: creditRatio),
+                              duration: const Duration(milliseconds: 700),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, value, _) =>
+                                  CircularProgressIndicator(
+                                    value: value,
+                                    strokeWidth: 5,
+                                    strokeCap: StrokeCap.round,
+                                    backgroundColor: tokens.borderSubtle,
+                                    color: creditColor,
+                                  ),
+                            ),
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '$remaining',
+                                style: TextStyle(
+                                  color: tokens.textPrimary,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 17,
+                                  height: 1,
+                                ),
+                              ),
+                              Text(
+                                _t('رحلة', 'rides'),
+                                style: TextStyle(
+                                  color: tokens.textMuted,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (widget.initialIntent !=
+                      TaxiCaptainDashboardIntent.defaultHome ||
+                  _focusedRideId != null) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _CaptainPill(
+                        text: _intentTitle(widget.initialIntent),
+                        color: tokens.primaryAccent,
+                      ),
+                      if (_focusedRideId != null)
+                        _CaptainPill(
+                          text:
+                              '${_t('رحلة مستهدفة', 'Focused ride')} #$_focusedRideId',
+                          color: tokens.warning,
+                        ),
+                    ],
                   ),
                 ),
               ],
-            ),
-          ),
-          Row(
-            children: [
-              Text(
-                _t('متاح للطلبات', 'Available for requests'),
-                style: const TextStyle(color: Colors.white70),
-              ),
-              const Spacer(),
-              Switch(value: _online, onChanged: _locked ? null : _setOnline),
             ],
           ),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: FilledButton.tonalIcon(
-              onPressed: _locked ? null : () => _setOnline(!_online),
-              icon: Icon(
-                _online ? Icons.power_settings_new : Icons.play_arrow_rounded,
-              ),
-              label: Text(
-                _online
-                    ? _t('إطفاء التكسي', 'Go offline')
-                    : _t('تشغيل التكسي', 'Go online'),
-              ),
-            ),
-          ),
-          if (widget.initialIntent != TaxiCaptainDashboardIntent.defaultHome ||
-              _focusedRideId != null)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.maslakiTokens.cardPrimary.withValues(
-                        alpha: 0.14,
-                      ),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      _intentTitle(widget.initialIntent),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  if (_focusedRideId != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '${_t('رحلة مستهدفة', 'Focused ride')} #$_focusedRideId',
-                        style: const TextStyle(
-                          color: Colors.orangeAccent,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          if (_locked)
-            Text(
-              _t(
-                'الحساب موقوف بسبب الاشتراك',
-                'Account locked by subscription',
-              ),
-              style: const TextStyle(
-                color: Colors.amber,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -3673,6 +3680,7 @@ class _TaxiCaptainDashboardScreenState
   }
 
   Widget _dashboardTab() {
+    final tokens = context.maslakiTokens;
     final m = (_dashboard?['metrics'] is Map)
         ? Map<String, dynamic>.from(_dashboard!['metrics'] as Map)
         : <String, dynamic>{};
@@ -3689,101 +3697,358 @@ class _TaxiCaptainDashboardScreenState
 
     int rides(String k) => _asInt((m[k] as Map?)?['ridesCount']) ?? 0;
     int earn(String k) => _asInt((m[k] as Map?)?['earningsIqd']) ?? 0;
+    final captainName =
+        ref.read(authControllerProvider).user?.fullName ??
+        _t('كابتن', 'Captain');
+    final greeting = DateTime.now().hour < 12
+        ? _t('صباح الخير', 'Good morning')
+        : _t('مساء الخير', 'Good evening');
 
     return Directionality(
       textDirection: context.appTextDirection,
-      child: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          _captainQuickTabs(currentTab: _tab, onSelectTab: _setTab),
-          const SizedBox(height: 10),
-          _subscriptionCard(compact: true),
-          const SizedBox(height: 10),
-          _metricCard(
-            _t('اليوم', 'Today'),
-            rides('day'),
-            earn('day'),
-            onTap: () => _switchDashboardPeriod('day'),
-          ),
-          _metricCard(
-            _t('الأسبوع', 'Week'),
-            rides('week'),
-            earn('week'),
-            onTap: () => _switchDashboardPeriod('week'),
-          ),
-          _metricCard(
-            _t('الشهر', 'Month'),
-            rides('month'),
-            earn('month'),
-            onTap: () => _switchDashboardPeriod('month'),
-          ),
-          _metricCard(
-            _t('الإجمالي', 'Total'),
-            rides('total'),
-            earn('total'),
-            onTap: () => _switchDashboardPeriod('all'),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            children: [
-              _periodChip('day', _t('اليوم', 'Today')),
-              _periodChip('week', _t('الأسبوع', 'Week')),
-              _periodChip('month', _t('الشهر', 'Month')),
-              _periodChip('all', _t('الكل', 'All')),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _t('سجل الرحلات', 'Ride history'),
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          if (_dashboardHistoryFilterStatus != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              '${_t('تصفية الحالة', 'Status filter')}: ${_status(_dashboardHistoryFilterStatus)}',
-              style: const TextStyle(color: Colors.orangeAccent),
-            ),
-          ],
-          const SizedBox(height: 6),
-          if (filteredHistory.isEmpty)
-            Text(
-              _t('لا توجد رحلات في هذه الفترة', 'No rides in this period'),
-              style: const TextStyle(color: Colors.white70),
-            )
-          else
-            ...filteredHistory.map(
-              (r) => ListTile(
-                onTap: () async {
-                  final rideId = _asInt(r['id']);
-                  if (rideId == null || rideId <= 0) return;
-                  await _replaceCaptainView(
-                    TaxiCaptainDashboardIntent.tripDetails,
-                    rideId: rideId,
-                  );
-                },
-                title: Text(
-                  '${_t('رحلة', 'Ride')} #${r['id']}',
-                  style: const TextStyle(color: Colors.white),
+      child: RefreshIndicator(
+        onRefresh: () async {
+          await _refreshMeta();
+          await _tick(full: true);
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+          children: [
+            _captainQuickTabs(currentTab: _tab, onSelectTab: _setTab),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: LinearGradient(
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                  // Darkened so white text stays readable in light and
+                  // dark themes (dark accents are pastel).
+                  colors: [
+                    Color.lerp(tokens.primaryAccent, Colors.black, 0.28)!,
+                    Color.lerp(
+                      Color.lerp(
+                        tokens.primaryAccent,
+                        tokens.secondaryAccent,
+                        0.7,
+                      )!,
+                      Colors.black,
+                      0.38,
+                    )!,
+                  ],
                 ),
-                subtitle: Text(
-                  '${_status(_str(r['status']))} - ${_str(r['createdAt']) ?? ''}',
-                  style: const TextStyle(color: Colors.white70),
-                ),
-                trailing: Text(
-                  _money(
-                    _asInt(r['agreedFareIqd']) ??
-                        _asInt(r['proposedFareIqd']) ??
-                        0,
+                boxShadow: [
+                  BoxShadow(
+                    color: tokens.primaryAccent.withValues(alpha: 0.28),
+                    blurRadius: 22,
+                    offset: const Offset(0, 10),
                   ),
-                  style: const TextStyle(color: Colors.greenAccent),
-                ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '$greeting، $captainName',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.92),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      _CaptainPill(
+                        text: _online
+                            ? _t('متاح', 'Online')
+                            : _t('غير متاح', 'Offline'),
+                        color: Colors.white,
+                        filled: true,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    _t('أرباح اليوم', "Today's earnings"),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: earn('day').toDouble()),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, _) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        _money(value.round()),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.local_taxi_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${rides('day')} ${_t('رحلة اليوم', 'rides today')}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-        ],
+            const SizedBox(height: 14),
+            _subscriptionCard(compact: true),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _metricCard(
+                    _t('اليوم', 'Today'),
+                    rides('day'),
+                    earn('day'),
+                    icon: Icons.today_rounded,
+                    color: tokens.primaryAccent,
+                    selected: _period == 'day',
+                    onTap: () => _switchDashboardPeriod('day'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _metricCard(
+                    _t('الأسبوع', 'Week'),
+                    rides('week'),
+                    earn('week'),
+                    icon: Icons.date_range_rounded,
+                    color: tokens.secondaryAccent,
+                    selected: _period == 'week',
+                    onTap: () => _switchDashboardPeriod('week'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _metricCard(
+                    _t('الشهر', 'Month'),
+                    rides('month'),
+                    earn('month'),
+                    icon: Icons.calendar_month_rounded,
+                    color: tokens.success,
+                    selected: _period == 'month',
+                    onTap: () => _switchDashboardPeriod('month'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _metricCard(
+                    _t('الإجمالي', 'Total'),
+                    rides('total'),
+                    earn('total'),
+                    icon: Icons.workspace_premium_rounded,
+                    color: tokens.warning,
+                    selected: _period == 'all',
+                    onTap: () => _switchDashboardPeriod('all'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _t('سجل الرحلات', 'Ride history'),
+                    style: TextStyle(
+                      color: tokens.textPrimary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${filteredHistory.length}',
+                  style: TextStyle(color: tokens.textMuted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _periodChip('day', _t('اليوم', 'Today')),
+                  const SizedBox(width: 8),
+                  _periodChip('week', _t('الأسبوع', 'Week')),
+                  const SizedBox(width: 8),
+                  _periodChip('month', _t('الشهر', 'Month')),
+                  const SizedBox(width: 8),
+                  _periodChip('all', _t('الكل', 'All')),
+                ],
+              ),
+            ),
+            if (_dashboardHistoryFilterStatus != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${_t('تصفية الحالة', 'Status filter')}: ${_status(_dashboardHistoryFilterStatus)}',
+                style: TextStyle(color: tokens.warning),
+              ),
+            ],
+            const SizedBox(height: 10),
+            if (filteredHistory.isEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 28),
+                decoration: BoxDecoration(
+                  color: tokens.cardPrimary,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: tokens.borderSubtle),
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.route_rounded,
+                      size: 38,
+                      color: tokens.textMuted,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _t(
+                        'لا توجد رحلات في هذه الفترة',
+                        'No rides in this period',
+                      ),
+                      style: TextStyle(color: tokens.textSecondary),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...filteredHistory.map(_historyTile),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _historyTile(Map<String, dynamic> r) {
+    final tokens = context.maslakiTokens;
+    final status = _str(r['status']) ?? '';
+    final cancelled = status.contains('cancel');
+    final color = status == 'completed'
+        ? tokens.success
+        : (cancelled ? tokens.danger : tokens.warning);
+    final pickup = _str((r['pickup'] as Map?)?['label']);
+    final dropoff = _str((r['dropoff'] as Map?)?['label']);
+    final created = DateTime.tryParse(_str(r['createdAt']) ?? '')?.toLocal();
+    final when = created == null
+        ? ''
+        : '${created.day}/${created.month} · ${created.hour.toString().padLeft(2, '0')}:${created.minute.toString().padLeft(2, '0')}';
+    final fare =
+        _asInt(r['agreedFareIqd']) ?? _asInt(r['proposedFareIqd']) ?? 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: tokens.cardPrimary,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () async {
+            final rideId = _asInt(r['id']);
+            if (rideId == null || rideId <= 0) return;
+            await _replaceCaptainView(
+              TaxiCaptainDashboardIntent.tripDetails,
+              rideId: rideId,
+            );
+          },
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: tokens.borderSubtle),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    status == 'completed'
+                        ? Icons.check_rounded
+                        : (cancelled
+                              ? Icons.close_rounded
+                              : Icons.local_taxi_rounded),
+                    color: color,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        (pickup != null || dropoff != null)
+                            ? '${pickup ?? '-'}  ←  ${dropoff ?? '-'}'
+                            : '${_t('رحلة', 'Ride')} #${r['id']}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: tokens.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        [
+                          _status(status),
+                          if (when.isNotEmpty) when,
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _money(fare),
+                  style: TextStyle(
+                    color: cancelled ? tokens.textMuted : tokens.success,
+                    fontWeight: FontWeight.w800,
+                    decoration: cancelled ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -3834,6 +4099,7 @@ class _TaxiCaptainDashboardScreenState
   }
 
   Widget _subscriptionCard({required bool compact}) {
+    final tokens = context.maslakiTokens;
     final s = _sub;
     final can = s?['canAccess'] == true;
     final pending = s?['cashPaymentPending'] == true;
@@ -3845,60 +4111,112 @@ class _TaxiCaptainDashboardScreenState
     final fee =
         _asInt(rideCredit['packageAmountIqd']) ??
         _asInt(s?['discountedMonthlyFeeIqd']) ??
-        20000;
+        15000;
+    final perRide = packageRides > 0 ? (fee / packageRides).round() : 0;
     final discount = _asInt(s?['discountPercent']) ?? 0;
+    final ratio = packageRides > 0
+        ? (remainingRides / packageRides).clamp(0.0, 1.0).toDouble()
+        : 0.0;
+    final low = can && remainingRides <= 5;
+    final accent = !can
+        ? (pending ? tokens.warning : tokens.danger)
+        : (low ? tokens.warning : tokens.success);
 
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: can
-            ? Colors.teal.withValues(alpha: 0.2)
-            : Colors.red.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(12),
+        color: tokens.cardPrimary,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: accent.withValues(alpha: 0.45)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            can
-                ? _t('رصيد الرحلات فعال', 'Ride credit active')
-                : (pending
-                      ? _t('بانتظار اعتماد الشحن', 'Top-up approval pending')
-                      : _t('رصيد الرحلات نافد', 'Ride credit empty')),
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            can
-                ? '${_t('الرحلات المتبقية', 'Remaining rides')}: $remainingRides'
-                : '${_t('حزمة الشحن', 'Top-up package')}: $packageRides ${_t('رحلة', 'rides')} / ${_money(fee)}',
-            style: const TextStyle(color: Colors.white70),
-          ),
-          Text(
-            '${_t('الشحن المسبق', 'Prepaid balance')}: $remainingRides ${_t('رحلة', 'rides')}',
-            style: const TextStyle(color: Colors.white70),
-          ),
-          if (discount > 0)
-            Text(
-              '${_t('الخصم', 'Discount')}: $discount%',
-              style: const TextStyle(color: Colors.white70),
-            ),
-          if (!can)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: FilledButton(
-                onPressed: (pending || _sending) ? null : _requestCashPayment,
-                child: Text(
-                  pending
-                      ? _t('تم إرسال طلب الشحن', 'Top-up request submitted')
-                      : _t('طلب شحن 30 رحلة', 'Request 30-ride top-up'),
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  can
+                      ? Icons.confirmation_number_rounded
+                      : (pending
+                            ? Icons.hourglass_top_rounded
+                            : Icons.lock_rounded),
+                  color: accent,
                 ),
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      can
+                          ? _t('رصيد الرحلات فعال', 'Ride credit active')
+                          : (pending
+                                ? _t(
+                                    'بانتظار اعتماد الشحن',
+                                    'Top-up approval pending',
+                                  )
+                                : _t('رصيد الرحلات نافد', 'Ride credit empty')),
+                      style: TextStyle(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${_t('الحزمة', 'Package')}: $packageRides ${_t('رحلة', 'rides')} · ${_money(fee)} (${_money(perRide)} ${_t('للرحلة', 'per ride')})',
+                      style: TextStyle(color: tokens.textMuted, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '$remainingRides',
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: ratio),
+              duration: const Duration(milliseconds: 800),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) => LinearProgressIndicator(
+                value: value,
+                minHeight: 8,
+                backgroundColor: tokens.borderSubtle,
+                color: accent,
+              ),
             ),
-          if (!compact && can && remainingRides <= 5)
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${_t('الرحلات المتبقية', 'Remaining rides')}: $remainingRides / $packageRides',
+            style: TextStyle(color: tokens.textSecondary, fontSize: 12),
+          ),
+          if (discount > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '${_t('الخصم', 'Discount')}: $discount%',
+                style: TextStyle(color: tokens.success, fontSize: 12),
+              ),
+            ),
+          if (low)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
@@ -3906,7 +4224,26 @@ class _TaxiCaptainDashboardScreenState
                   'تنبيه: رصيد الرحلات قريب من النفاد',
                   'Alert: ride credit is almost empty',
                 ),
-                style: const TextStyle(color: Colors.amber),
+                style: TextStyle(color: tokens.warning, fontSize: 12),
+              ),
+            ),
+          if (!can)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: (pending || _sending) ? null : _requestCashPayment,
+                  icon: const Icon(Icons.bolt_rounded),
+                  label: Text(
+                    pending
+                        ? _t('تم إرسال طلب الشحن', 'Top-up request submitted')
+                        : '${_t('طلب شحن', 'Request top-up')} $packageRides ${_t('رحلة', 'rides')} · ${_money(fee)}',
+                  ),
+                ),
               ),
             ),
         ],
@@ -3989,60 +4326,73 @@ class _TaxiCaptainDashboardScreenState
     int rides,
     int earnings, {
     VoidCallback? onTap,
+    IconData icon = Icons.insights_rounded,
+    Color? color,
+    bool selected = false,
   }) {
-    final card = Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: context.maslakiTokens.secondaryAccent.withValues(alpha: 0.24),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: TextStyle(
-                color: context.maslakiTokens.textPrimary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          Text(
-            '${_t('الرحلات', 'Rides')}: $rides',
-            style: TextStyle(
-              color: context.maslakiTokens.textPrimary.withValues(alpha: 0.7),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            _money(earnings),
-            style: TextStyle(
-              color: context.maslakiTokens.primaryAccent,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          if (onTap != null) ...[
-            const SizedBox(width: 8),
-            Icon(
-              Icons.chevron_left_rounded,
-              color: context.maslakiTokens.primaryAccent,
-              size: 20,
-            ),
-          ],
-        ],
-      ),
-    );
-    if (onTap == null) return card;
+    final tokens = context.maslakiTokens;
+    final accent = color ?? tokens.primaryAccent;
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
-        child: card,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: selected
+                ? accent.withValues(alpha: 0.12)
+                : tokens.cardPrimary,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected
+                  ? accent.withValues(alpha: 0.6)
+                  : tokens.borderSubtle,
+              width: selected ? 1.4 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, color: accent, size: 20),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      title,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: tokens.textSecondary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  _money(earnings),
+                  style: TextStyle(
+                    color: tokens.textPrimary,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '$rides ${_t('رحلة', 'rides')}',
+                style: TextStyle(color: tokens.textMuted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -4095,7 +4445,7 @@ class _TaxiCaptainDashboardScreenState
     return Material(
       color: selected
           ? context.maslakiTokens.primaryAccent.withValues(alpha: 0.16)
-          : Colors.white.withValues(alpha: 0.92),
+          : context.maslakiTokens.cardPrimary,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(
@@ -4386,4 +4736,227 @@ class _TaxiCaptainDashboardScreenState
   double? _sanitizeHeading(double v) =>
       (v.isFinite && v >= 0 && v <= 360) ? v : null;
   double? _sanitizeSpeed(double v) => (v.isFinite && v >= 0) ? v * 3.6 : null;
+}
+
+class _CaptainLiveDot extends StatefulWidget {
+  const _CaptainLiveDot({required this.color, required this.pulsing});
+
+  final Color color;
+  final bool pulsing;
+
+  @override
+  State<_CaptainLiveDot> createState() => _CaptainLiveDotState();
+}
+
+class _CaptainLiveDotState extends State<_CaptainLiveDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CaptainLiveDot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  void _sync() {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final animate = widget.pulsing && !reduceMotion;
+    if (animate && !_c.isAnimating) {
+      _c.repeat();
+    } else if (!animate && _c.isAnimating) {
+      _c
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 16,
+      height: 16,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) => Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 8 + 8 * _c.value,
+              height: 8 + 8 * _c.value,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: widget.color.withValues(alpha: 0.35 * (1 - _c.value)),
+              ),
+            ),
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: widget.color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CaptainOnlineButton extends StatelessWidget {
+  const _CaptainOnlineButton({
+    required this.online,
+    required this.locked,
+    required this.label,
+    required this.hint,
+    required this.onTap,
+  });
+
+  final bool online;
+  final bool locked;
+  final String label;
+  final String? hint;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.maslakiTokens;
+    final bg = locked
+        ? tokens.danger.withValues(alpha: 0.14)
+        : (online ? tokens.success : tokens.surfaceSecondary);
+    final fg = locked
+        ? tokens.danger
+        : (online ? Colors.white : tokens.textPrimary);
+    return Semantics(
+      button: true,
+      toggled: online,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap == null
+              ? null
+              : () {
+                  HapticFeedback.mediumImpact();
+                  onTap!();
+                },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(minHeight: 58),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: online ? Colors.transparent : tokens.borderSubtle,
+              ),
+              boxShadow: online
+                  ? [
+                      BoxShadow(
+                        color: tokens.success.withValues(alpha: 0.35),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: Icon(
+                    locked
+                        ? Icons.lock_rounded
+                        : (online
+                              ? Icons.power_settings_new_rounded
+                              : Icons.play_arrow_rounded),
+                    key: ValueKey('$online$locked'),
+                    color: fg,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: fg,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                      if (hint != null)
+                        Text(
+                          hint!,
+                          style: TextStyle(
+                            color: fg.withValues(alpha: 0.75),
+                            fontSize: 11.5,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CaptainPill extends StatelessWidget {
+  const _CaptainPill({
+    required this.text,
+    required this.color,
+    this.filled = false,
+  });
+
+  final String text;
+  final Color color;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: filled ? 0.22 : 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w800,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
 }
