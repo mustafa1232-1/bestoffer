@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:maslaki/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/app_localizations_context.dart';
@@ -971,7 +972,7 @@ class _Empty extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(12),
-      color: Colors.white.withValues(alpha: 0.06),
+      color: context.maslakiTokens.textPrimary.withValues(alpha: 0.06),
     ),
     child: Text(text, textAlign: TextAlign.center),
   );

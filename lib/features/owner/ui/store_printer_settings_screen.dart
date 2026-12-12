@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:printing/printing.dart';
 import 'package:core_design_system/core_design_system.dart'
-    show showMaslakiBottomSheet;
+    show showMaslakiBottomSheet, AppVisualThemeContextX;
 
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/platform/ipos_printer_bridge.dart';
@@ -646,8 +646,10 @@ class _SectionCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: Colors.white.withValues(alpha: 0.04),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.04),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.10),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

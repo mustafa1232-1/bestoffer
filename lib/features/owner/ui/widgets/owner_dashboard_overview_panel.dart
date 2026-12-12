@@ -458,7 +458,7 @@ class _OwnerHeroPanel extends StatelessWidget {
           colors: [
             context.maslakiTokens.primaryAccent.withValues(alpha: 0.18),
             context.maslakiTokens.secondaryAccent.withValues(alpha: 0.10),
-            Colors.white.withValues(alpha: 0.92),
+            context.maslakiTokens.cardPrimary.withValues(alpha: 0.92),
           ],
         ),
         border: Border.all(
@@ -1127,7 +1127,7 @@ class _PanelSectionCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        color: Colors.white.withValues(alpha: 0.95),
+        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.95),
         border: Border.all(
           color: context.maslakiTokens.secondaryAccent.withValues(alpha: 0.22),
         ),
@@ -1203,7 +1203,7 @@ class _HeroStatCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            color: Colors.white.withValues(alpha: 0.90),
+            color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.90),
             border: Border.all(color: accent.withValues(alpha: 0.34)),
           ),
           child: Column(
@@ -1312,7 +1312,7 @@ class _MetricCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        color: Colors.white.withValues(alpha: 0.96),
+        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.96),
         border: Border.all(color: accent.withValues(alpha: 0.28)),
       ),
       child: Row(
@@ -1389,7 +1389,7 @@ class _QuickActionTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            color: Colors.white.withValues(alpha: 0.96),
+            color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.96),
             border: Border.all(
               color: context.maslakiTokens.primaryAccent.withValues(
                 alpha: 0.20,
@@ -1476,7 +1476,7 @@ class _PeriodCard extends StatelessWidget {
               end: Alignment.bottomLeft,
               colors: [
                 spec.accent.withValues(alpha: 0.16),
-                Colors.white.withValues(alpha: 0.96),
+                context.maslakiTokens.cardPrimary.withValues(alpha: 0.96),
               ],
             ),
             border: Border.all(color: spec.accent.withValues(alpha: 0.34)),

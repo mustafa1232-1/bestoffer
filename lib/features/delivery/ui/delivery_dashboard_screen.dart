@@ -371,7 +371,9 @@ class _DeliveryDashboardScreenState
             child: Theme(
               data: Theme.of(context).copyWith(
                 cardTheme: CardThemeData(
-                  color: Colors.white.withValues(alpha: 0.96),
+                  color: context.maslakiTokens.cardPrimary.withValues(
+                    alpha: 0.96,
+                  ),
                   surfaceTintColor: Colors.transparent,
                   elevation: 2,
                   shape: RoundedRectangleBorder(
@@ -1882,7 +1884,9 @@ class DeliveryCurrentOrderCard extends ConsumerWidget {
                           ),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.12),
+                            color: context.maslakiTokens.textPrimary.withValues(
+                              alpha: 0.12,
+                            ),
                           ),
                         ),
                         child: Text(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core_design_system/core_design_system.dart'
-    show showMaslakiBottomSheet;
+    show showMaslakiBottomSheet, AppVisualThemeContextX;
 
 import '../../../core/utils/currency.dart';
 import '../models/merchant_offer_model.dart';
@@ -103,9 +103,8 @@ class _StoreOwnerOffersScreenState
     if (!mounted) return;
     final state = ref.read(ownerControllerProvider);
     if (state.error == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('تم حذف العرض.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('تم حذف العرض.')));
     }
   }
 
@@ -755,8 +754,10 @@ class _OfferInfoChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        color: Colors.white.withValues(alpha: 0.06),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.06),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.12),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

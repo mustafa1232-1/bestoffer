@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:core_design_system/core_design_system.dart'
-    show showMaslakiBottomSheet;
+    show showMaslakiBottomSheet, AppVisualThemeContextX;
 
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/utils/currency.dart';
@@ -68,9 +68,8 @@ class _StoreOwnerReceivablesScreenState
         : (latestState.error?.trim().isNotEmpty ?? false)
         ? latestState.error!
         : fallbackMessage;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openCreateRequest() async {
@@ -474,9 +473,8 @@ class _RequestListView extends StatelessWidget {
                 ),
                 trailing: Chip(
                   label: Text(_statusLabel(context, request.status)),
-                  backgroundColor: _statusColor(
-                    request.status,
-                  ).withValues(alpha: 0.12),
+                  backgroundColor: _statusColor(request.status)
+                      .withValues(alpha: 0.12),
                   side: BorderSide(color: _statusColor(request.status)),
                   labelStyle: TextStyle(
                     color: _statusColor(request.status),
@@ -504,8 +502,10 @@ class _SummaryChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        color: Colors.white.withValues(alpha: 0.04),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.04),
+        border: Border.all(
+          color: context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

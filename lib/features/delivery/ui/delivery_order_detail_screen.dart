@@ -20,6 +20,7 @@ import '../state/delivery_controller.dart';
 import 'delivery_reconciliation_sheets.dart';
 import '../../orders/ui/widgets/order_item_widgets.dart';
 import '../../orders/ui/widgets/order_revision_widgets.dart';
+
 import 'package:core_design_system/core_design_system.dart'
     show AppVisualThemeContextX;
 
@@ -229,9 +230,8 @@ class _DeliveryOrderDetailScreenState
         case 'picked_up':
           final pickup = await showCourierPickupSettlementSheet(
             context,
-            expectedStoreAmount: _money(
-              _invoice['subtotal'],
-            ).clamp(0, double.infinity),
+            expectedStoreAmount: _money(_invoice['subtotal'])
+                .clamp(0, double.infinity),
           );
           if (pickup == null) break;
           await controller.pickedUpOrder(
@@ -330,9 +330,8 @@ class _DeliveryOrderDetailScreenState
                       ar: 'طلب إلغاء من الدلفري',
                       en: 'Courier cancel request',
                     ),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
@@ -720,9 +719,8 @@ class _DeliveryOrderDetailScreenState
                             ),
                             textDirection: TextDirection.rtl,
                             style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.primary.withValues(alpha: 0.86),
+                              color: Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: 0.86),
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -751,9 +749,8 @@ class _DeliveryOrderDetailScreenState
                                         .withValues(alpha: 0.08),
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.12,
-                                      ),
+                                      color: context.maslakiTokens.textPrimary
+                                          .withValues(alpha: 0.12),
                                     ),
                                   ),
                                   child: Text(
@@ -946,9 +943,8 @@ class _SectionCard extends StatelessWidget {
             if ((title ?? '').trim().isNotEmpty) ...[
               Text(
                 title!,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
             ],
@@ -1013,9 +1009,8 @@ class _InfoRow extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -1073,9 +1068,8 @@ class _TimelineRow extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 if (time.isNotEmpty)
                   Text(time, style: Theme.of(context).textTheme.bodySmall),

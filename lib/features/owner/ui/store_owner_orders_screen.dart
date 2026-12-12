@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:core_design_system/core_design_system.dart'
-    show showMaslakiBottomSheet;
+    show showMaslakiBottomSheet, AppVisualThemeContextX;
 
 import '../../../core/i18n/locale_text.dart';
 import '../../../core/i18n/app_localizations_context.dart';
@@ -607,7 +607,7 @@ class _StoreOwnerOrdersScreenState
                                 'سجل العميل مع المتجر: ${ctx['totalOrdersCount'] ?? 0} طلب',
                                 textDirection: TextDirection.rtl,
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.72),
+                                  color: context.maslakiTokens.textSecondary,
                                   fontSize: 12,
                                 ),
                               ),
@@ -1106,9 +1106,13 @@ class _StoreOwnerOrdersScreenState
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
-                        color: Colors.white.withValues(alpha: 0.04),
+                        color: context.maslakiTokens.textPrimary.withValues(
+                          alpha: 0.04,
+                        ),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: context.maslakiTokens.textPrimary.withValues(
+                            alpha: 0.08,
+                          ),
                         ),
                       ),
                       child: Text(_emptyMessage(), textAlign: TextAlign.center),
@@ -1218,9 +1222,8 @@ class _StoreOwnerOrdersScreenState
               'راجع المنتجات والمواصفات قبل الموافقة',
               textDirection: TextDirection.rtl,
               style: TextStyle(
-                color: Theme.of(
-                  context,
-                ).colorScheme.primary.withValues(alpha: 0.86),
+                color: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: 0.86),
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1472,7 +1475,9 @@ class _SummaryGrid extends StatelessWidget {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    color: Colors.white.withValues(alpha: 0.05),
+                    color: context.maslakiTokens.textPrimary.withValues(
+                      alpha: 0.05,
+                    ),
                     border: Border.all(color: card.$4.withValues(alpha: 0.35)),
                   ),
                   child: Column(

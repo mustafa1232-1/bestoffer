@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:core_design_system/core_design_system.dart'
-    show showMaslakiBottomSheet;
+    show showMaslakiBottomSheet, AppVisualThemeContextX;
 
 import '../../../core/files/image_picker_service.dart';
 import '../../../core/files/local_image_file.dart';
@@ -528,9 +528,8 @@ class _ProductFormSheetState extends State<ProductFormSheet> {
         priceCtrl.text.trim().isEmpty ||
         categoryId == null ||
         !_selectedCategoryIsVisible) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(_categoryValidationMessage)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_categoryValidationMessage)));
       return;
     }
     final variantFiles = <LocalImageFile>[];
@@ -862,14 +861,16 @@ class _ProductFormSheetState extends State<ProductFormSheet> {
                                             decoration: BoxDecoration(
                                               color:
                                                   swatch ??
-                                                  Colors.white.withValues(
-                                                    alpha: 0.12,
-                                                  ),
+                                                  context
+                                                      .maslakiTokens
+                                                      .textPrimary
+                                                      .withValues(alpha: 0.12),
                                               shape: BoxShape.circle,
                                               border: Border.all(
-                                                color: Colors.white.withValues(
-                                                  alpha: 0.25,
-                                                ),
+                                                color: context
+                                                    .maslakiTokens
+                                                    .textPrimary
+                                                    .withValues(alpha: 0.25),
                                               ),
                                             ),
                                             alignment: Alignment.center,
@@ -1207,7 +1208,8 @@ class _ProductFormSheetState extends State<ProductFormSheet> {
                                   border: Border.all(
                                     color: isSelected
                                         ? Theme.of(context).colorScheme.primary
-                                        : Colors.white.withValues(alpha: 0.2),
+                                        : context.maslakiTokens.textPrimary
+                                              .withValues(alpha: 0.2),
                                     width: isSelected ? 2 : 1,
                                   ),
                                 ),
@@ -1230,9 +1232,8 @@ class _ProductFormSheetState extends State<ProductFormSheet> {
                       onPressed: () {
                         final value = controller.text.trim();
                         if (_parseHexColor(value) == null) return;
-                        Navigator.of(
-                          context,
-                        ).pop(value.startsWith('#') ? value : '#$value');
+                        Navigator.of(context)
+                            .pop(value.startsWith('#') ? value : '#$value');
                       },
                       child: const Text('اعتماد اللون'),
                     ),

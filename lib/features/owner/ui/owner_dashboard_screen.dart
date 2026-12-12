@@ -759,15 +759,13 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
   }
 
   Future<void> _openAccountSettings() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const SettingsAccountScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const SettingsAccountScreen()));
   }
 
   Future<void> _openSupportSettings() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const SupportTicketsScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const SupportTicketsScreen()));
   }
 
   Future<void> _openStorePrinterSettings() async {
@@ -783,9 +781,8 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
   }
 
   Future<void> _openHrWorkspace() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const HrDashboardScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const HrDashboardScreen()));
   }
 
   Future<void> _openAccountantWorkspace() async {
@@ -795,9 +792,8 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
   }
 
   Future<void> _openKpisWorkspace() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const StoreOwnerKpisScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const StoreOwnerKpisScreen()));
   }
 
   Future<void> _openReceivablesWorkspace() async {
@@ -1180,8 +1176,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
       AppUserDrawerItem(
         icon: Icons.local_offer_outlined,
         label: '\u0639\u0631\u0648\u0636 \u0627\u0644\u0645\u062a\u062c\u0631',
-        subtitle:
-            '\u0625\u062f\u0627\u0631\u0629 \u062e\u0635\u0648\u0645 \u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a \u0648\u0627\u0644\u0639\u0631\u0648\u0636 \u0627\u0644\u0645\u062c\u062f\u0648\u0644\u0629',
+        subtitle: '\u0625\u062f\u0627\u0631\u0629 \u062e\u0635\u0648\u0645 \u0627\u0644\u0645\u0646\u062a\u062c\u0627\u062a \u0648\u0627\u0644\u0639\u0631\u0648\u0636 \u0627\u0644\u0645\u062c\u062f\u0648\u0644\u0629',
         onTap: (_) async {
           await Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const StoreOwnerOffersScreen()),
@@ -1222,9 +1217,8 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
 
     ref.listen<OwnerState>(ownerControllerProvider, (prev, next) {
       if (next.error != null && next.error != prev?.error) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(next.error!)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(next.error!)));
       }
       _syncPendingOrderAlerts(next);
     });
@@ -1916,8 +1910,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        currentError ??
-                                            'تعذر تحميل تفاصيل المنتج. حاول مرة أخرى.',
+                                        currentError ?? 'تعذر تحميل تفاصيل المنتج. حاول مرة أخرى.',
                                       ),
                                     ),
                                   );
@@ -2144,13 +2137,13 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       color: isPending
           ? Colors.amber.withValues(alpha: 0.12)
-          : Colors.white.withValues(alpha: 0.04),
+          : context.maslakiTokens.textPrimary.withValues(alpha: 0.04),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
           color: isPending
               ? Colors.amber.withValues(alpha: 0.45)
-              : Colors.white.withValues(alpha: 0.08),
+              : context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
         ),
       ),
       child: Padding(
@@ -2266,7 +2259,9 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  color: Colors.white.withValues(alpha: 0.05),
+                  color: context.maslakiTokens.textPrimary.withValues(
+                    alpha: 0.05,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -2369,9 +2364,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                     messenger.showSnackBar(
                       SnackBar(
                         content: Text(
-                          printed
-                              ? 'تمت طباعة الطلب بنجاح.'
-                              : 'تعذر إرسال أمر الطباعة. تحقق من إعدادات الطابعة.',
+                          printed ? 'تمت طباعة الطلب بنجاح.' : 'تعذر إرسال أمر الطباعة. تحقق من إعدادات الطابعة.',
                         ),
                       ),
                     );
@@ -2583,7 +2576,7 @@ class _OwnerTabChip extends StatelessWidget {
       child: Material(
         color: selected
             ? context.maslakiTokens.primaryAccent
-            : Colors.white.withValues(alpha: 0.72),
+            : context.maslakiTokens.cardPrimary.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(18),
         shadowColor: context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
         elevation: selected ? 2 : 0,
@@ -2633,7 +2626,7 @@ class _OwnerMetricTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            color: Colors.white.withValues(alpha: 0.08),
+            color: context.maslakiTokens.textPrimary.withValues(alpha: 0.08),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2902,9 +2895,9 @@ class _OwnerFinancialTermsReviewView extends ConsumerWidget {
                             textAlign: TextAlign.center,
                             textDirection: TextDirection.rtl,
                             style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -2963,17 +2956,16 @@ class _OwnerFinancialTermsReviewView extends ConsumerWidget {
                                             )
                                             .acceptFinancialTerms();
                                         if (!context.mounted) return;
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              ok
-                                                  ? 'تم اعتماد الشروط المالية بنجاح.'
-                                                  : 'تعذر اعتماد الشروط المالية.',
-                                            ),
-                                          ),
-                                        );
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  ok
+                                                      ? 'تم اعتماد الشروط المالية بنجاح.'
+                                                      : 'تعذر اعتماد الشروط المالية.',
+                                                ),
+                                              ),
+                                            );
                                       },
                                 icon: loading
                                     ? const SizedBox(
@@ -3041,9 +3033,8 @@ class _FinancialTermsTile extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          color: Theme.of(
-            context,
-          ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest
+              .withValues(alpha: 0.35),
         ),
         child: Row(
           children: [
@@ -3666,13 +3657,13 @@ class _ProductTile extends StatelessWidget {
                   maxWidthDiskCache: 160,
                   maxHeightDiskCache: 160,
                   errorWidget: (context, error, stackTrace) => Container(
-                    color: Colors.white.withValues(alpha: 0.10),
+                    color: context.maslakiTokens.textPrimary.withValues(alpha: 0.10),
                     alignment: Alignment.center,
                     child: const Icon(Icons.broken_image, size: 18),
                   ),
                 )
               : Container(
-                  color: Colors.white.withValues(alpha: 0.10),
+                  color: context.maslakiTokens.textPrimary.withValues(alpha: 0.10),
                   alignment: Alignment.center,
                   child: const Icon(Icons.image, size: 18),
                 ),
@@ -3874,8 +3865,7 @@ class _ProductTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       PopupMenuButton<String>(
-                        tooltip:
-                            '\u062e\u064a\u0627\u0631\u0627\u062a \u0627\u0644\u0645\u0646\u062a\u062c',
+                        tooltip: '\u062e\u064a\u0627\u0631\u0627\u062a \u0627\u0644\u0645\u0646\u062a\u062c',
                         onSelected: (value) {
                           if (value == 'edit') onEdit();
                           if (value == 'delete') onDelete();
@@ -3923,8 +3913,7 @@ class _ProductTile extends StatelessWidget {
                     if (product.freeDelivery)
                       const _OfferChip(
                         icon: Icons.local_shipping_rounded,
-                        text:
-                            '\u062a\u0648\u0635\u064a\u0644 \u0645\u062c\u0627\u0646\u064a',
+                        text: '\u062a\u0648\u0635\u064a\u0644 \u0645\u062c\u0627\u0646\u064a',
                       ),
                     if (product.requiresPrescription)
                       _OfferChip(
@@ -4041,7 +4030,7 @@ class _ProductTile extends StatelessWidget {
 
   Widget _imagePlaceholder() {
     return Container(
-      color: Colors.white.withValues(alpha: 0.10),
+      color: Colors.grey.withValues(alpha: 0.18),
       alignment: Alignment.center,
       child: const Icon(Icons.image_outlined, size: 34),
     );
@@ -4059,7 +4048,7 @@ class _OfferChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.10),
+        color: context.maslakiTokens.textPrimary.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
