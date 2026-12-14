@@ -157,6 +157,7 @@ class _MapPageState extends ConsumerState<MapPage> with WidgetsBindingObserver {
   // Which taxi the customer wants: regular, women-only or junior (children).
   // The ride is offered only to captains who serve that category.
   String _rideCategory = 'regular';
+  bool _nearbyCaptainsReloadPending = false;
   static const String _rideCategoryPrefKey = 'maslaki.taxi.ride_category.v1';
   bool _sheetProgrammaticMotion = false;
   bool _sheetDragInProgress = false;
@@ -565,23 +566,27 @@ class _MapPageState extends ConsumerState<MapPage> with WidgetsBindingObserver {
   }
 
   Future<void> _loadNearbyCaptains() async {
-    if (_loadingNearbyCaptains ||
-        !_canUseTaxiApi ||
-        _activeRideEnvelope != null) {
+    if (!_canUseTaxiApi || _activeRideEnvelope != null) return;
+    if (_loadingNearbyCaptains) {
+      // A load is in flight (maybe for another taxi type): run again after it.
+      _nearbyCaptainsReloadPending = true;
       return;
     }
     final center = _myLocation ?? _pickupPoint ?? _dropoffPoint;
     if (center == null) return;
     _loadingNearbyCaptains = true;
+    final requestedCategory = _rideCategory;
     try {
       final items = await _taxiApi.listNearbyCaptains(
         latitude: center.latitude,
         longitude: center.longitude,
         radiusM: 15000,
         limit: 100,
-        rideCategory: _rideCategory,
+        rideCategory: requestedCategory,
       );
       if (!mounted) return;
+      // The customer switched taxi type mid-request: drop the stale result.
+      if (requestedCategory != _rideCategory) return;
       setState(() {
         _nearbyCaptainMarkers
           ..clear()
@@ -591,6 +596,10 @@ class _MapPageState extends ConsumerState<MapPage> with WidgetsBindingObserver {
       // Non-blocking helper layer; silence errors.
     } finally {
       _loadingNearbyCaptains = false;
+      if (_nearbyCaptainsReloadPending && mounted) {
+        _nearbyCaptainsReloadPending = false;
+        unawaited(_loadNearbyCaptains());
+      }
     }
   }
 
