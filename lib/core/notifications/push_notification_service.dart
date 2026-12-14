@@ -385,7 +385,7 @@ class PushNotificationService {
             urgent: urgent,
             payload: _tapPayloadToWebMap(parsed.$3),
           );
-        } else {
+        } else if (!_systemShowsNotification(message)) {
           await local.showRaw(
             title: parsed.$1,
             body: parsed.$2,
@@ -698,6 +698,12 @@ class PushNotificationService {
     _tapController.close();
   }
 }
+
+/// iOS shows pushes that carry an alert by itself, even while the app is open
+/// (see setForegroundNotificationPresentationOptions). Showing a local copy as
+/// well gave the user every notification twice.
+bool _systemShowsNotification(RemoteMessage message) =>
+    defaultTargetPlatform == TargetPlatform.iOS && message.notification != null;
 
 bool _shouldSuppressForegroundNotification(NotificationTapPayload payload) {
   return ActiveChatContextRegistry.matchesPayload(

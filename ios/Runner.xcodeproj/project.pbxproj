@@ -194,6 +194,7 @@
 				9740EEB61CF901F6004384FC /* Run Script */,
 				97C146EA1CF9000F007C117D /* Sources */,
 				97C146EB1CF9000F007C117D /* Frameworks */,
+				4666608788A37EB1FC190E8C /* Copy Firebase config */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
@@ -270,6 +271,25 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		4666608788A37EB1FC190E8C /* Copy Firebase config */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Firebase config";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\n# Push notifications need the customer app's Firebase config inside the app.\nsrc=\"${PROJECT_DIR}/Runner/GoogleService-Info.plist\"\nid=$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' \"$src\")\nif [ \"$id\" != \"${PRODUCT_BUNDLE_IDENTIFIER}\" ]; then echo \"error: $src is for $id, not ${PRODUCT_BUNDLE_IDENTIFIER}\"; exit 1; fi\ncp \"$src\" \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist\"\n";
+		};
 		34A7D9DB354E3A3A4186EB00 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;

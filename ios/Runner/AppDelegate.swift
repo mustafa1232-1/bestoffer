@@ -11,6 +11,8 @@ import flutter_callkit_incoming
   PKPushRegistryDelegate, CallkitIncomingAppDelegate
 {
   private var voipRegistry: PKPushRegistry?
+  private var launchObserver: NSObjectProtocol?
+  private var didPostFinishLaunching = false
 
   override func application(
     _ application: UIApplication,
@@ -18,6 +20,11 @@ import flutter_callkit_incoming
   ) -> Bool {
     if #available(iOS 10.0, *) {
       UNUserNotificationCenter.current().delegate = self
+    }
+    launchObserver = NotificationCenter.default.addObserver(
+      forName: UIApplication.didFinishLaunchingNotification, object: nil, queue: nil
+    ) { [weak self] _ in
+      self?.didPostFinishLaunching = true
     }
     // PushKit wakes the app (even when terminated) for incoming in-app calls;
     // the token reaches Dart via DID_UPDATE_DEVICE_PUSH_TOKEN_VOIP and is
@@ -31,6 +38,26 @@ import flutter_callkit_incoming
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    startFirebaseMessagingIfLaunchWasMissed(engineBridge.pluginRegistry)
+  }
+
+  /// firebase_messaging 15 registers for remote notifications only when it sees
+  /// didFinishLaunchingNotification. With UIScene the plugins are created after
+  /// that notification, so no APNs token ever arrives. Run its setup by hand.
+  private func startFirebaseMessagingIfLaunchWasMissed(_ registry: FlutterPluginRegistry) {
+    guard didPostFinishLaunching else { return }
+    let setup = NSSelectorFromString("application_onDidFinishLaunchingNotification:")
+    guard
+      let plugin = registry.valuePublished(byPlugin: "FLTFirebaseMessagingPlugin"),
+      plugin.responds(to: setup)
+    else {
+      NSLog("Push: firebase_messaging setup not found")
+      return
+    }
+    NSLog("Push: running the firebase_messaging launch setup")
+    _ = plugin.perform(
+      setup,
+      with: NSNotification(name: UIApplication.didFinishLaunchingNotification, object: nil))
   }
 
   // MARK: - PushKit
