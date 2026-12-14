@@ -194,9 +194,13 @@ void main() {
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
 
-    final aiReviewText = find.text('AI chat review', skipOffstage: false);
-    expect(aiReviewText, findsOneWidget);
-    expect(find.text('All orders'), findsOneWidget);
+    // Daily operations are open; rarely used tools start folded.
+    expect(find.text('Daily operations'), findsOneWidget);
+    expect(find.text('All orders', skipOffstage: false), findsOneWidget);
+    expect(
+      find.text('AI chat review', skipOffstage: false),
+      findsNothing,
+    );
 
     await tester.enterText(find.byType(TextField).first, 'AI chat review');
     await tester.pumpAndSettle();
@@ -253,6 +257,11 @@ void main() {
     expect(
       find.text('Could not load the orders summary right now.'),
       findsNothing,
+    );
+    await tester.scrollUntilVisible(
+      find.text('4'),
+      300,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('4'), findsWidgets);
   });

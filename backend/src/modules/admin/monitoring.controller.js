@@ -210,6 +210,14 @@ export async function overview(req, res, next) {
   }
 }
 
+export async function taxiCounters(req, res, next) {
+  try {
+    return res.json(await taxiService.getTaxiMonitoringCounters());
+  } catch (error) {
+    return next(error);
+  }
+}
+
 export async function taxiRides(req, res, next) {
   try {
     const status =

@@ -3816,6 +3816,84 @@ export async function raiseRideEmergency({
   };
 }
 
+export async function adminChangeRideFare({
+  adminUserId,
+  rideId,
+  fareIqd = null,
+  discountIqd = null,
+  reasonText,
+}) {
+  const result = await repo.adminChangeRideFare({
+    rideId,
+    adminUserId,
+    fareIqd,
+    discountIqd,
+  });
+  if (result.code === "RIDE_NOT_FOUND") {
+    throw new AppError("TAXI_RIDE_NOT_FOUND", { status: 404 });
+  }
+  if (result.code === "RIDE_NOT_EDITABLE") {
+    throw new AppError("TAXI_RIDE_ALREADY_CLOSED", {
+      status: 409,
+      details: { currentStatus: result.currentStatus },
+    });
+  }
+  if (result.code === "DISCOUNT_EXCEEDS_FARE") {
+    throw new AppError("VALIDATION_ERROR", {
+      status: 400,
+      details: { fields: { discountIqd: "EXCEEDS_FARE" } },
+    });
+  }
+
+  const ride = result.ride;
+  const message =
+    result.discountIqd > 0
+      ? `عدّلت الإدارة أجرة الرحلة إلى ${result.netFareIqd} د.ع بعد خصم ${result.discountIqd} د.ع.`
+      : `عدّلت الإدارة أجرة الرحلة إلى ${result.netFareIqd} د.ع.`;
+  await repo.createRideEvent({
+    rideRequestId: ride.id,
+    actorUserId: adminUserId,
+    eventType: "admin_fare_changed",
+    message,
+    payload: {
+      previousFareIqd: result.previousFareIqd,
+      baseFareIqd: result.baseFareIqd,
+      discountIqd: result.discountIqd,
+      netFareIqd: result.netFareIqd,
+      reasonText: reasonText || null,
+    },
+  });
+  await emitRideUpdate(ride, "fare_changed_by_admin", {
+    previousFareIqd: result.previousFareIqd,
+    netFareIqd: result.netFareIqd,
+    discountIqd: result.discountIqd,
+  });
+
+  const recipients = [ride.customerUserId, ride.assignedCaptainUserId].filter(
+    (id) => Number(id) > 0
+  );
+  for (const userId of recipients) {
+    try {
+      await createNotification({
+        userId,
+        type: "taxi_fare_changed",
+        title: "تم تعديل أجرة الرحلة",
+        body: message,
+        payload: { rideId: ride.id, target: "taxi_ride" },
+      });
+    } catch (_) {
+      // Notification is best-effort; the realtime update already went out.
+    }
+  }
+
+  return {
+    ride,
+    previousFareIqd: result.previousFareIqd,
+    netFareIqd: result.netFareIqd,
+    discountIqd: result.discountIqd,
+  };
+}
+
 export async function adminEmergencyCancelRide({
   adminUserId,
   rideId,

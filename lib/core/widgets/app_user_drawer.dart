@@ -83,6 +83,12 @@ class AppUserDrawer extends ConsumerStatefulWidget {
   final bool collapseGroupsByDefault;
   final String? searchHintText;
 
+  /// Groups listed here come first, in this order; the rest follow as found.
+  final List<String> groupOrder;
+
+  /// Groups that start folded (the person can still open them).
+  final Set<String> initiallyCollapsedGroups;
+
   const AppUserDrawer({
     super.key,
     required this.title,
@@ -96,6 +102,8 @@ class AppUserDrawer extends ConsumerStatefulWidget {
     this.enableGroupCollapse = false,
     this.collapseGroupsByDefault = false,
     this.searchHintText,
+    this.groupOrder = const <String>[],
+    this.initiallyCollapsedGroups = const <String>{},
   });
 
   @override
@@ -105,6 +113,13 @@ class AppUserDrawer extends ConsumerStatefulWidget {
 class _AppUserDrawerState extends ConsumerState<AppUserDrawer> {
   final TextEditingController _searchController = TextEditingController();
   final Set<String> _collapsedGroups = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _collapsedGroups.addAll(widget.initiallyCollapsedGroups);
+  }
+
   String _searchQuery = '';
 
   @override
@@ -583,6 +598,26 @@ class _AppUserDrawerState extends ConsumerState<AppUserDrawer> {
       groupedItems.putIfAbsent(group, () => <AppUserDrawerItem>[]).add(item);
     }
 
+    if (widget.groupOrder.isNotEmpty) {
+      final order = widget.groupOrder;
+      final entries = groupedItems.entries.toList();
+      int rank(String group) {
+        final index = order.indexOf(group);
+        return index < 0 ? order.length : index;
+      }
+
+      final indexed = [
+        for (var i = 0; i < entries.length; i++) (i, entries[i]),
+      ];
+      indexed.sort((a, b) {
+        final byRank = rank(a.$2.key).compareTo(rank(b.$2.key));
+        return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
+      });
+      groupedItems
+        ..clear()
+        ..addEntries(indexed.map((e) => e.$2));
+    }
+
     if (enableGroupCollapse && collapseGroupsByDefault) {
       for (final group in groupedItems.keys) {
         _collapsedGroups.add(group);
@@ -692,18 +727,17 @@ class _AppUserDrawerState extends ConsumerState<AppUserDrawer> {
                             style: Theme.of(context).textTheme.labelLarge
                                 ?.copyWith(
                                   fontWeight: FontWeight.w800,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.primary.withValues(alpha: 0.92),
+                                  color: Theme.of(context).colorScheme.primary
+                                      .withValues(alpha: 0.92),
                                 ),
                           ),
                           trailing: Text(
                             '${items.length}',
                             style: Theme.of(context).textTheme.labelMedium
                                 ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                           ),
                           onTap: enableGroupCollapse
@@ -720,7 +754,10 @@ class _AppUserDrawerState extends ConsumerState<AppUserDrawer> {
                         ),
                       ),
                     );
-                    if (enableGroupCollapse && isCollapsed) {
+                    // A search shows every match, even inside a folded group.
+                    if (enableGroupCollapse &&
+                        isCollapsed &&
+                        normalizedQuery.isEmpty) {
                       continue;
                     }
                     for (final item in items) {

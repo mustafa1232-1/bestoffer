@@ -124,6 +124,11 @@ adminRouter.post(
   requirePermission("taxi.rides.emergency_cancel"),
   taxiAdmin.emergencyCancelRide
 );
+adminRouter.patch(
+  "/taxi/rides/:rideId/fare",
+  requirePermission("taxi.rides.emergency_cancel"),
+  taxiAdmin.changeRideFare
+);
 
 // لوحة المتابعة الموحدة (المرحلة 3) — البطاقات حسب الصلاحيات + قوائم مُصفّحة.
 adminRouter.get(
@@ -135,6 +140,11 @@ adminRouter.get(
   "/monitoring/taxi/rides",
   requirePermission("taxi.rides.read"),
   monitoring.taxiRides
+);
+adminRouter.get(
+  "/monitoring/taxi/counters",
+  requirePermission("taxi.rides.read"),
+  monitoring.taxiCounters
 );
 adminRouter.get(
   "/monitoring/taxi/rides/:rideId",

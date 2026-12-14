@@ -188,6 +188,43 @@ class AdminApi {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
+  /// عدّادات رحلات التكسي (نشطة، بانتظار كابتن، اليوم، الإيراد).
+  Future<Map<String, dynamic>> monitoringTaxiCounters() async {
+    final response = await dio.get('/api/admin/monitoring/taxi/counters');
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  /// إلغاء رحلة تكسي من الإدارة مع ذكر السبب.
+  Future<Map<String, dynamic>> cancelTaxiRide(
+    int rideId, {
+    required String reasonText,
+  }) async {
+    final response = await dio.post(
+      '/api/admin/taxi/rides/$rideId/emergency-cancel',
+      data: {'reasonText': reasonText},
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  /// تعديل أجرة رحلة جارية أو منح خصم عليها.
+  Future<Map<String, dynamic>> changeTaxiRideFare(
+    int rideId, {
+    int? fareIqd,
+    int? discountIqd,
+    String? reasonText,
+  }) async {
+    final response = await dio.patch(
+      '/api/admin/taxi/rides/$rideId/fare',
+      data: {
+        'fareIqd': ?fareIqd,
+        'discountIqd': ?discountIqd,
+        if ((reasonText ?? '').trim().isNotEmpty)
+          'reasonText': reasonText!.trim(),
+      },
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
   /// قائمة الرحلات المُصفّحة خادمياً للوحة المتابعة.
   Future<Map<String, dynamic>> monitoringTaxiRides({
     String? status,

@@ -254,6 +254,60 @@ export async function emergencyCancelRide(req, res, next) {
   }
 }
 
+export async function changeRideFare(req, res, next) {
+  try {
+    const rideId = requireEntityId(req, res, "rideId", "rideId");
+    if (!rideId) return;
+    const body = req.body || {};
+    const errors = {};
+    const parseAmount = (value) => {
+      if (value === undefined || value === null || value === "") return null;
+      const n = Number(value);
+      return Number.isInteger(n) ? n : NaN;
+    };
+    const fareIqd = parseAmount(body.fareIqd);
+    const discountIqd = parseAmount(body.discountIqd);
+    const reasonText =
+      typeof body.reasonText === "string" ? body.reasonText.trim() : "";
+    if (Number.isNaN(fareIqd) || (fareIqd != null && (fareIqd < 0 || fareIqd > 1000000))) {
+      errors.fareIqd = "INVALID_NUMBER";
+    }
+    if (
+      Number.isNaN(discountIqd) ||
+      (discountIqd != null && (discountIqd < 0 || discountIqd > 1000000))
+    ) {
+      errors.discountIqd = "INVALID_NUMBER";
+    }
+    if (fareIqd == null && (discountIqd == null || discountIqd === 0)) {
+      errors.fareIqd = "REQUIRED";
+    }
+    if (reasonText.length > 500) errors.reasonText = "TOO_LONG";
+    if (Object.keys(errors).length) return badRequest(res, errors);
+
+    const out = await service.adminChangeRideFare({
+      adminUserId: req.userId,
+      rideId,
+      fareIqd,
+      discountIqd,
+      reasonText: reasonText || null,
+    });
+    void recordAudit({
+      ...auditContextFromReq(req),
+      actionKey: "taxi.rides.fare_change",
+      summary: `تعديل أجرة الرحلة #${rideId}`,
+      targetType: "taxi_ride",
+      targetId: rideId,
+      permissionKey: "taxi.rides.emergency_cancel",
+      reason: reasonText || null,
+      before: { fareIqd: out.previousFareIqd },
+      after: { fareIqd: out.netFareIqd, discountIqd: out.discountIqd },
+    });
+    return res.json(out);
+  } catch (error) {
+    return next(error);
+  }
+}
+
 export async function listContests(req, res, next) {
   try {
     const items = await loyaltyService.adminListContests(actorFromReq(req), req.query || {});

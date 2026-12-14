@@ -64,6 +64,7 @@ import 'admin_support_tickets_screen.dart';
 import 'admin_taxi_captain_requests_screen.dart';
 import 'admin_taxi_cash_payments_screen.dart';
 import 'admin_taxi_governance_screen.dart';
+import 'admin_home_widgets.dart';
 import 'monitoring_operations_list_screen.dart';
 import 'monitoring_taxi_rides_screen.dart';
 import '../../paid_upgrades/ui/admin_paid_upgrade_requests_screen.dart';
@@ -126,6 +127,31 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   bool _effectiveAdminWildcard = false;
   Map<String, int> _dashboardCounts = const <String, int>{};
   AdminFinancialKpiModel? _headlineFinancial;
+  Map<String, dynamic> _taxiCounters = const <String, dynamic>{};
+  bool _taxiLoading = true;
+  bool _taxiAvailable = true;
+
+  Future<void> _loadTaxiCounters() async {
+    try {
+      final data = await ref.read(adminApiProvider).monitoringTaxiCounters();
+      if (!mounted) return;
+      setState(() {
+        _taxiCounters = data;
+        _taxiAvailable = true;
+        _taxiLoading = false;
+      });
+    } on DioException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        // 403: this account cannot see taxi rides; hide the section.
+        if (error.response?.statusCode == 403) _taxiAvailable = false;
+        _taxiLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _taxiLoading = false);
+    }
+  }
 
   /// ÙŠØ­Ù…Ù„ snapshot Ø§Ù„Ø¨Ø¯Ø§ÙŠØ© Ù…Ù† `AdminController` Ø«Ù… ÙŠØ·Ù„Ø¨ summaries Ø§Ù„Ø¥Ø¶Ø§ÙÙŠØ©
   /// Ø§Ù„Ø®Ø§ØµØ© Ø¨Ø§Ù„Ø¹Ù†Ø§ÙˆÙŠÙ† Ø§Ù„Ø¹Ù„ÙŠØ§ ÙˆØ§Ù„ÙØªØ±Ø© Ø§Ù„Ù…Ø®ØªØ§Ø±Ø©.
@@ -140,6 +166,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   Future<void> _bootstrap() async {
     await Future.wait([
       _loadMyPermissions(),
+      _loadTaxiCounters(),
       _loadDashboardCounts(),
       _loadHeadlineSummary(),
       _loadPeriodSummary(),
@@ -288,6 +315,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   Future<void> _refreshAll() async {
     await Future.wait([
       _loadMyPermissions(),
+      _loadTaxiCounters(),
       _loadDashboardCounts(),
       _loadHeadlineSummary(),
       _loadPeriodSummary(),
@@ -507,40 +535,27 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         .startsWith('ar');
     String navText({required String ar, required String en}) =>
         isArabic ? ar : en;
-    final groupHome = l10n.adminDashboardGroupDashboard;
-    final groupApprovals = l10n.adminDashboardGroupApprovals;
-    final groupUsers = navText(ar: 'عمليات المستخدمين', en: 'User operations');
-    final groupStores = navText(ar: 'عمليات المتاجر', en: 'Store operations');
-    final groupCompanies = navText(
-      ar: 'عمليات الشركات',
-      en: 'Company operations',
+    // Navigation groups, most used first. Rarely used tools start folded.
+    final groupDaily = navText(ar: 'التشغيل اليومي', en: 'Daily operations');
+    final groupApprovalsNav = navText(ar: 'الموافقات', en: 'Approvals');
+    final groupCatalog = navText(
+      ar: 'المتاجر والخدمات والعملاء',
+      en: 'Stores, services & customers',
     );
-    final groupDeliveryTaxi = navText(
-      ar: 'عمليات الدلفري والتكسي',
-      en: 'Delivery & taxi',
+    final groupMoney = navText(
+      ar: 'المالية والتقارير',
+      en: 'Finance & reports',
     );
-    final groupOrders = navText(
-      ar: 'الطلبات والتشغيل',
-      en: 'Orders & operations',
+    final groupTeam = navText(ar: 'الفريق', en: 'Team');
+    final groupGrowth = navText(
+      ar: 'التسويق والألعاب',
+      en: 'Marketing & games',
     );
-    final groupFinance = l10n.adminDashboardGroupFinance;
-    final groupReports = navText(
-      ar: 'التقارير ومؤشرات الأداء',
-      en: 'Reports & KPIs',
+    final groupSystemNav = navText(
+      ar: 'النظام والأمان',
+      en: 'System & security',
     );
-    final groupMarketing = navText(
-      ar: 'التسويق والحملات',
-      en: 'Marketing & campaigns',
-    );
-    final groupSecurity = navText(
-      ar: 'الصلاحيات والأمان',
-      en: 'Permissions & security',
-    );
-    final groupAiOps = navText(ar: 'دعم الذكاء التشغيلي', en: 'AI DEV SUPPORT');
-    final groupSystem = navText(
-      ar: 'النظام والصيانة',
-      en: 'System & maintenance',
-    );
+    final groupMine = navText(ar: 'حسابي', en: 'My account');
 
     ref.listen<AdminState>(adminControllerProvider, (previous, next) {
       if (!mounted) return;
@@ -561,6 +576,23 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       showCommunitySection: false,
       enableItemSearch: true,
       enableGroupCollapse: true,
+      groupOrder: [
+        groupDaily,
+        groupApprovalsNav,
+        groupCatalog,
+        groupMoney,
+        groupTeam,
+        groupGrowth,
+        groupSystemNav,
+        groupMine,
+      ],
+      initiallyCollapsedGroups: {
+        groupCatalog,
+        groupTeam,
+        groupGrowth,
+        groupSystemNav,
+        groupMine,
+      },
       searchHintText: navText(
         ar: 'ابحث في لوحة الإدارة',
         en: 'Search admin navigation',
@@ -574,7 +606,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'إرسال فوري أو مجدول وفتح صفحة محددة للمستخدم',
               en: 'Send now or schedule with an exact in-app destination',
             ),
-            group: groupHome,
+            group: groupGrowth,
             onTap: (_) => _openPage(const AdminMarketingNotificationsScreen()),
           ),
         // أمان الحساب متاح لكل موظف/أدمن لتغيير رمزه الشخصي (PIN) دون صلاحية خاصة.
@@ -585,7 +617,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             ar: 'تغيير رمز الدخول (PIN) ورقم الهاتف',
             en: 'Change your login PIN and phone',
           ),
-          group: groupHome,
+          group: groupMine,
           onTap: (_) => _openPage(const SettingsAccountScreen()),
         ),
         if (auth.isStaff)
@@ -596,7 +628,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'راتبك وحضورك والمكتسب حتى الآن',
               en: 'Your salary, attendance and earnings',
             ),
-            group: groupHome,
+            group: groupMine,
             onTap: (_) => _openPage(const EmployeeSelfPortalScreen()),
           ),
         if (canPermission('dashboard.command_center.view'))
@@ -607,7 +639,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'متابعة تشغيلية موحدة حسب صلاحياتك',
               en: 'Unified operational monitoring by your permissions',
             ),
-            group: groupHome,
+            group: groupDaily,
             onTap: (_) => _openPage(const CommandCenterScreen()),
           ),
         if (auth.isSuperAdmin)
@@ -621,7 +653,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'مشاهدة جلسات المساعد الذكي وتحسين ردوده',
               en: 'Review assistant sessions and improve answers',
             ),
-            group: groupHome,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminAiChatReviewScreen()),
           ),
         if (canPermission('taxi.rides.read'))
@@ -632,7 +664,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'شاشة خاصة لمتابعة رحلات التكسي وحالاتها المباشرة',
               en: 'Dedicated live taxi rides monitoring screen',
             ),
-            group: groupDeliveryTaxi,
+            group: groupDaily,
             onTap: (_) => _openPage(const MonitoringTaxiRidesScreen()),
           ),
         if (canPermission('orders.modify'))
@@ -646,7 +678,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'قبول الطلبات وتوفر المواد وتعيين الدلفري ومتابعة التنفيذ',
               en: 'Approve orders, manage item availability, assign couriers, and follow fulfilment',
             ),
-            group: groupOrders,
+            group: groupDaily,
             onTap: (_) => _openPage(
               const AdminOrdersOverviewScreen(
                 initialStatus: 'in_progress',
@@ -662,7 +694,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'ما يضيفه الزبائن إلى السلة الآن قبل إرسال الطلب',
               en: 'What customers are adding right now, before ordering',
             ),
-            group: groupOrders,
+            group: groupDaily,
             onTap: (_) => _openPage(const AdminLiveCartsScreen()),
           ),
         if (canPermission('orders.read'))
@@ -673,7 +705,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'شاشة تشغيلية خاصة للطلبات وحالاتها ومشاكلها',
               en: 'Dedicated operational order status screen',
             ),
-            group: groupOrders,
+            group: groupDaily,
             onTap: (_) => _openPage(
               const MonitoringOperationsListScreen(
                 mode: MonitoringOperationsMode.orders,
@@ -691,7 +723,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'متابعة أغراض الزبائن من الاستلام حتى التسليم',
               en: 'Track customer parcels from pickup to delivery',
             ),
-            group: groupOrders,
+            group: groupDaily,
             onTap: (_) => _openPage(const AdminParcelsScreen()),
           ),
         if (canPermission('delivery.couriers.read'))
@@ -702,7 +734,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'شاشة خاصة للدلفري: الاتصال، الانشغال، والطلبات الجارية',
               en: 'Dedicated courier availability and active delivery screen',
             ),
-            group: groupDeliveryTaxi,
+            group: groupDaily,
             onTap: (_) => _openPage(
               const MonitoringOperationsListScreen(
                 mode: MonitoringOperationsMode.delivery,
@@ -718,7 +750,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'الموظفون والأقسام والرواتب والصلاحيات',
               en: 'Staff, departments, salaries and permissions',
             ),
-            group: groupHome,
+            group: groupTeam,
             onTap: (_) => _openPage(const AdminEmployeesScreen()),
           ),
         if (canPermission('attendance.read'))
@@ -729,7 +761,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'حضور وانصراف موظفي مسلكي',
               en: 'Maslaki employee check-ins and check-outs',
             ),
-            group: groupHome,
+            group: groupTeam,
             onTap: (_) => _openPage(const AdminAttendanceScreen()),
           ),
         if (canPermission('coupons.agents.manage'))
@@ -740,7 +772,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'مراقبة كوبونات الإحالة حسب الموظفين وتعديل الخصم',
               en: 'Track referral coupons per employee and edit discounts',
             ),
-            group: groupHome,
+            group: groupTeam,
             onTap: (_) => _openPage(const AdminReferralCouponsScreen()),
           ),
         if (canPermission('coupons.agents.manage'))
@@ -751,7 +783,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'إنشاء الأكواد ومراجعة الإحالات المؤهلة والاستحقاقات',
               en: 'Create codes and review qualified referrals and payouts',
             ),
-            group: groupHome,
+            group: groupGrowth,
             onTap: (_) => _openPage(const AdminInfluencerReferralsScreen()),
           ),
         if (canAny(const [
@@ -768,7 +800,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'دورات الرواتب: احتساب ومراجعة واعتماد وتسديد',
               en: 'Payroll runs: calculate, review, approve, pay',
             ),
-            group: groupHome,
+            group: groupTeam,
             onTap: (_) => _openPage(const AdminPayrollScreen()),
           ),
         if (auth.isSuperAdmin)
@@ -776,7 +808,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.space_dashboard_rounded,
             label: l10n.adminDashboardHome,
             subtitle: l10n.adminDashboardHomeDescription,
-            group: groupHome,
+            group: groupDaily,
             onTap: (_) async {},
           ),
         if (auth.isSuperAdmin)
@@ -784,14 +816,14 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.emergency_rounded,
             label: 'طلبات الطوارئ',
             subtitle: 'الموقع الحي والمحادثة والاستجابة لنداءات SOS',
-            group: groupHome,
+            group: groupDaily,
             onTap: (_) => _openPage(const AdminEmergencyRequestsScreen()),
           ),
         AppUserDrawerItem(
           icon: Icons.refresh_rounded,
           label: l10n.adminDashboardRefreshData,
           subtitle: l10n.adminDashboardRefreshDataDescription,
-          group: groupHome,
+          group: groupDaily,
           onTap: (_) => _refreshAll(),
         ),
         if (canPermission('orders.read'))
@@ -799,7 +831,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.receipt_long_rounded,
             label: l10n.adminOrdersOverviewTitleAllOrders,
             subtitle: l10n.adminDashboardAllOrdersHint,
-            group: groupOrders,
+            group: groupDaily,
             onTap: (_) => _openPage(const AdminOrdersOverviewScreen()),
           ),
         if (canAny(const [
@@ -837,7 +869,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                   'serviceOfferings',
                   state.pendingServiceOfferings.length,
                 ),
-            group: groupApprovals,
+            group: groupApprovalsNav,
             onTap: (_) => _openPage(const AdminApprovalsHubScreen()),
           ),
         if (canPermission('merchants.approve'))
@@ -849,7 +881,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               'merchants',
               state.pendingMerchants.length,
             ),
-            group: groupApprovals,
+            group: groupApprovalsNav,
             onTap: (_) => _openPage(const AdminMerchantApprovalsScreen()),
           ),
         if (canPermission('residence.requests.manage'))
@@ -857,7 +889,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.home_work_outlined,
             label: l10n.adminDashboardResidenceChangeRequests,
             subtitle: l10n.adminDashboardResidenceChangeRequestsDescription,
-            group: groupApprovals,
+            group: groupApprovalsNav,
             onTap: (_) => _openPage(const AdminResidenceChangeRequestsScreen()),
           ),
         if (canPermission('services.read'))
@@ -869,7 +901,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               'serviceOfferings',
               state.pendingServiceOfferings.length,
             ),
-            group: groupApprovals,
+            group: groupCatalog,
             onTap: (_) => _openPage(const AdminServicesHubScreen()),
           ),
         if (canPermission('services.read'))
@@ -881,7 +913,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               'serviceProviders',
               state.pendingServiceProviderApplications.length,
             ),
-            group: groupApprovals,
+            group: groupCatalog,
             onTap: (_) =>
                 _openPage(const AdminServiceProviderApplicationsScreen()),
           ),
@@ -899,7 +931,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                   'taxiProfileEdits',
                   state.pendingTaxiProfileEditRequests.length,
                 ),
-            group: groupDeliveryTaxi,
+            group: groupApprovalsNav,
             onTap: (_) => _openPage(const AdminTaxiCaptainRequestsScreen()),
           ),
         if (canAny(const ['taxi.rides.read', 'taxi.captains.approve']))
@@ -911,7 +943,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               'taxiCashPayments',
               state.pendingTaxiCashPayments.length,
             ),
-            group: groupDeliveryTaxi,
+            group: groupApprovalsNav,
             onTap: (_) => _openPage(const AdminTaxiCashPaymentsScreen()),
           ),
         if (canPermission('taxi.rides.read'))
@@ -919,7 +951,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.local_taxi_outlined,
             label: l10n.adminTaxiGovernanceTitle,
             subtitle: l10n.adminTaxiGovernanceSubtitle,
-            group: groupDeliveryTaxi,
+            group: groupCatalog,
             onTap: (_) => _openPage(const AdminTaxiGovernanceScreen()),
           ),
         if (canPermission('paid_upgrades.manage'))
@@ -927,7 +959,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.workspace_premium_outlined,
             label: l10n.adminDashboardPaidUpgradeRequests,
             subtitle: l10n.adminDashboardPaidUpgradeRequestsDescription,
-            group: groupApprovals,
+            group: groupApprovalsNav,
             onTap: (_) => _openPage(const AdminPaidUpgradeRequestsScreen()),
           ),
         if (canPermission('paid_upgrades.manage'))
@@ -935,7 +967,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.storefront_rounded,
             label: 'سوق بسماية المفتوح',
             subtitle: 'مراجعة طلبات ترقية الإعلانات',
-            group: groupApprovals,
+            group: groupApprovalsNav,
             onTap: (_) => _openPage(const AdminOpenMarketScreen()),
           ),
         if (canAny(const ['real_estate.moderate', 'real_estate.read']))
@@ -943,7 +975,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.apartment_outlined,
             label: l10n.adminDashboardRealEstateModeration,
             subtitle: l10n.adminDashboardRealEstateModerationDescription,
-            group: groupApprovals,
+            group: groupApprovalsNav,
             onTap: (_) => _openPage(const AdminRealEstatePendingScreen()),
           ),
         if (canPermission('companies.manage'))
@@ -954,7 +986,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'Companies, branches, and link requests',
               en: 'Companies, branches, and link requests',
             ),
-            group: groupCompanies,
+            group: groupCatalog,
             onTap: (_) => _openPage(const AdminCompaniesScreen()),
           ),
         if (canPermission('merchants.approve'))
@@ -962,7 +994,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.manage_accounts_outlined,
             label: l10n.adminDashboardMerchantStatusManagement,
             subtitle: l10n.adminDashboardMerchantStatusManagementDescription,
-            group: groupStores,
+            group: groupCatalog,
             onTap: (_) => _openPage(const AdminMerchantStateManagementScreen()),
           ),
         if (canAny(const ['community.users.read', 'accounts.suspend']))
@@ -970,7 +1002,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.people_alt_outlined,
             label: l10n.adminDashboardCustomerProfiles,
             subtitle: l10n.adminDashboardCustomerProfilesDescription,
-            group: groupUsers,
+            group: groupCatalog,
             onTap: (_) => _openPage(const AdminCustomerProfilesScreen()),
           ),
         if (canPermission('sections.availability.manage'))
@@ -978,7 +1010,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.toggle_off_outlined,
             label: 'إغلاق التطبيق وإدارة الأقسام',
             subtitle: 'الصيانة العامة وجدولة التسوق والتكسي ورسائل الإتاحة',
-            group: groupSystem,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminSectionAvailabilityScreen()),
           ),
         if (auth.isSuperAdmin || auth.isAdmin)
@@ -989,7 +1021,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'استخدام ميمو وكلفته وجودته وشنو تعلم وتذاكره',
               en: "Mimo's usage, cost, quality, learning and tickets",
             ),
-            group: groupSystem,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminMimoDashboardScreen()),
           ),
         if (canPermission('support.tickets.read'))
@@ -1000,7 +1032,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'متابعة الشكاوى وتعديل الطلبات المرتبطة',
               en: 'Handle complaints and linked order amendments',
             ),
-            group: groupOrders,
+            group: groupDaily,
             onTap: (_) => _openPage(const AdminSupportTicketsScreen()),
           ),
         AppUserDrawerItem(
@@ -1010,7 +1042,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             ar: 'دليل الإدارة حسب صلاحياتك',
             en: 'Admin guide filtered by your permissions',
           ),
-          group: groupSystem,
+          group: groupMine,
           onTap: (_) => _openPage(const AppGuideScreen(appScope: 'admin')),
         ),
         if (canPermission('settings.support_phone.update'))
@@ -1024,7 +1056,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'رقم دعم واحد يصل كل التطبيقات دون تحديث',
               en: 'One support number reaching all apps without an update',
             ),
-            group: groupSystem,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminSupportSettingsScreen()),
           ),
         if (canPermission('audit.read'))
@@ -1032,7 +1064,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.rule_folder_outlined,
             label: l10n.adminDashboardAuditLog,
             subtitle: l10n.adminDashboardAuditLogDescription,
-            group: groupSecurity,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminAuditLogScreen()),
           ),
         if (auth.isSuperAdmin)
@@ -1040,7 +1072,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.manage_history_rounded,
             label: 'نشاط الموظفين',
             subtitle: 'كل إجراءات موظفي المتابعة ونشاطهم التشغيلي',
-            group: groupSecurity,
+            group: groupTeam,
             onTap: (_) => _openPage(const AdminEmployeeActivityScreen()),
           ),
         if (canAny(const ['system.notifications.view', 'ops.alerts.read']))
@@ -1048,7 +1080,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.notifications_active_outlined,
             label: l10n.adminOpsNotificationCenterTitle,
             subtitle: l10n.adminOpsNotificationCenterDescription,
-            group: groupSystem,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminNotificationCenterScreen()),
           ),
         if (canPermission('settings.guides.manage'))
@@ -1056,7 +1088,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.settings_input_antenna_outlined,
             label: l10n.adminOpsNotificationsOperationsTitle,
             subtitle: l10n.adminOpsNotificationsOperationsDescription,
-            group: groupSystem,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminNotificationsOperationsScreen()),
           ),
         if (canPermission('system.device_reliability.view'))
@@ -1064,7 +1096,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.devices_other_outlined,
             label: l10n.adminOpsDeviceReliabilityTitle,
             subtitle: l10n.adminOpsDeviceReliabilityDescription,
-            group: groupSystem,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminDeviceReliabilityScreen()),
           ),
         if (canPermission('system.crash_center.view'))
@@ -1072,7 +1104,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.bug_report_outlined,
             label: l10n.adminOpsCrashCenterTitle,
             subtitle: l10n.adminOpsCrashCenterDescription,
-            group: groupSystem,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminCrashErrorCenterScreen()),
           ),
         if (canPermission('audit.read'))
@@ -1080,7 +1112,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.shield_outlined,
             label: l10n.adminOpsAuditSecurityTitle,
             subtitle: l10n.adminOpsAuditSecurityDescription,
-            group: groupSecurity,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminAuditSecurityCenterScreen()),
           ),
         if (canPermission('system.feature_flags.manage'))
@@ -1088,7 +1120,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.toggle_on_outlined,
             label: l10n.adminOpsFeatureFlagsTitle,
             subtitle: l10n.adminOpsFeatureFlagsDescription,
-            group: groupSecurity,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminFeatureFlagsCenterScreen()),
           ),
         if (canManagePermissions)
@@ -1096,7 +1128,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.fact_check_outlined,
             label: l10n.adminOpsPermissionsMatrixTitle,
             subtitle: l10n.adminOpsPermissionsMatrixDescription,
-            group: groupSecurity,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminPermissionsMatrixScreen()),
           ),
         if (canManagePermissions)
@@ -1110,18 +1142,18 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'أدوار مخصصة، صلاحيات فردية، وسجل تغييرات الصلاحيات',
               en: 'Custom roles, individual permissions, and change log',
             ),
-            group: groupSecurity,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminRbacManagementScreen()),
           ),
         if (auth.isSuperAdmin)
           AppUserDrawerItem(
             icon: Icons.memory_rounded,
-            label: groupAiOps,
+            label: navText(ar: 'دعم الذكاء التشغيلي', en: 'AI DEV SUPPORT'),
             subtitle: navText(
-              ar: 'Incidents, approvals, code-fix requests, and observability',
+              ar: 'الحوادث وطلبات الإصلاح والمراقبة',
               en: 'Incidents, approvals, code-fix requests, and observability',
             ),
-            group: groupAiOps,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AiDevSupportDashboardScreen()),
           ),
         if (canPermission('reports.export'))
@@ -1133,7 +1165,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               'settlements',
               state.pendingSettlements.length,
             ),
-            group: groupFinance,
+            group: groupMoney,
             onTap: (_) => _openPage(const AdminReceivablesScreen()),
           ),
         if (canPermission('reports.export'))
@@ -1141,7 +1173,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.insert_chart_outlined_rounded,
             label: l10n.adminDashboardFinancialReports,
             subtitle: l10n.adminDashboardFinancialReportsDescription,
-            group: groupReports,
+            group: groupMoney,
             onTap: (_) => _openPage(const AdminFinancialReportsHubScreen()),
           ),
         if (canPermission('reports.export'))
@@ -1152,7 +1184,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'فروقات الشراء والتحصيل ورسوم الخدمة والمرفقات',
               en: 'Purchase, collection, service fee, and receipt audit',
             ),
-            group: groupFinance,
+            group: groupMoney,
             onTap: (_) => _openPage(const AdminCourierReconciliationScreen()),
           ),
         if (canPermission('customer_reliability.manage'))
@@ -1166,7 +1198,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'Tune reliability risk scoring and warning thresholds',
               en: 'Tune reliability risk scoring and warning thresholds',
             ),
-            group: groupUsers,
+            group: groupSystemNav,
             onTap: (_) =>
                 _openPage(const AdminCustomerReliabilityPolicyScreen()),
           ),
@@ -1174,7 +1206,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           AppUserDrawerItem(
             icon: Icons.emoji_events_outlined,
             label: l10n.adminDashboardCourierCompetitions,
-            group: groupMarketing,
+            group: groupGrowth,
             onTap: (_) => _openPage(const AdminCompetitionsScreen()),
           ),
         if (canPermission('competitions.manage'))
@@ -1185,7 +1217,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'تشغيل حملة شفرة الفريق ومتابعة الجلسات والمكافآت التجريبية',
               en: 'Control Team Code and monitor test sessions and rewards',
             ),
-            group: groupMarketing,
+            group: groupGrowth,
             onTap: (_) => _openPage(const AdminTeamCodeScreen()),
           ),
         if (canPermission('competitions.manage'))
@@ -1199,7 +1231,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'العنوان والتاريخ واللون واللعبة اللي تفتحها اللوحة',
               en: 'Title, date, colour and the game it opens',
             ),
-            group: groupMarketing,
+            group: groupGrowth,
             onTap: (_) => _openPage(const AdminHomeBannerScreen()),
           ),
         if (canPermission('competitions.manage'))
@@ -1210,7 +1242,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'جدولة بطولة، إعلان للجميع، متابعة الشجرة',
               en: 'Schedule, announce and follow tournaments',
             ),
-            group: groupMarketing,
+            group: groupGrowth,
             onTap: (_) => _openPage(const AdminDominoEventsScreen()),
           ),
         if (canPermission('competitions.manage'))
@@ -1224,7 +1256,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'جدولة بطولة چاي وچذب، إعلان للجميع، متابعة الطاولات',
               en: 'Schedule, announce and follow Chai & Chathab tournaments',
             ),
-            group: groupMarketing,
+            group: groupGrowth,
             onTap: (_) => _openPage(const AdminChathabEventsScreen()),
           ),
         if (canPermission('games.monitor'))
@@ -1235,7 +1267,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'البطولات والطاولات المباشرة، الدردشة والبلاغات والاستماع',
               en: 'Live tables, chat, reports and listen-only voice',
             ),
-            group: groupMarketing,
+            group: groupGrowth,
             onTap: (_) => _openPage(const AdminGamesMonitorScreen()),
           ),
         if (canPermission('competitions.manage'))
@@ -1246,7 +1278,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'من يگدر يسوي بطولات ويدعو الناس، وكل البطولات المنظّمة',
               en: 'Who may host tournaments, and every hosted tournament',
             ),
-            group: groupMarketing,
+            group: groupGrowth,
             onTap: (_) => _openPage(const AdminTournamentHostsScreen()),
           ),
         if (canPermission('community.posts.read'))
@@ -1254,7 +1286,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.report_gmailerrorred_outlined,
             label: l10n.adminDashboardReports,
             subtitle: l10n.adminDashboardReportsDescription,
-            group: groupReports,
+            group: groupMoney,
             onTap: (_) => _openPage(const AdminSocialReportsScreen()),
           ),
         if (canAny(const [
@@ -1272,7 +1304,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'Search, restrict, and disable user accounts',
               en: 'Search, restrict, and disable user accounts',
             ),
-            group: groupUsers,
+            group: groupCatalog,
             onTap: (_) => _openPage(const AdminSocialUsersScreen()),
           ),
         if (canPermission('accounts.restrict'))
@@ -1280,7 +1312,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.gpp_bad_outlined,
             label: l10n.adminDashboardSocialRestrictions,
             subtitle: l10n.adminDashboardSocialRestrictionsDescription,
-            group: groupUsers,
+            group: groupCatalog,
             onTap: (_) => _openPage(const AdminSocialRestrictionsScreen()),
           ),
         if (canPermission('ads.manage'))
@@ -1291,7 +1323,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'Manage in-app ad campaigns and placements',
               en: 'Manage in-app ad campaigns and placements',
             ),
-            group: groupMarketing,
+            group: groupGrowth,
             onTap: (_) => _openPage(const AdminAdBoardScreen()),
           ),
         if (canPermission('coupons.manage'))
@@ -1302,7 +1334,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ar: 'Create and manage platform coupons',
               en: 'Create and manage platform coupons',
             ),
-            group: groupMarketing,
+            group: groupGrowth,
             onTap: (_) => _openPage(
               const CouponManagementScreen(mode: CouponManagerMode.superAdmin),
             ),
@@ -1311,7 +1343,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           AppUserDrawerItem(
             icon: Icons.home_repair_service_outlined,
             label: l10n.adminDashboardMaintenanceCenter,
-            group: groupSystem,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminMaintenanceScreen()),
           ),
         if (auth.isSuperAdmin)
@@ -1319,7 +1351,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             icon: Icons.hub_outlined,
             label: l10n.adminDashboardAdvancedHub,
             subtitle: l10n.adminDashboardAdvancedHubDescription,
-            group: groupSecurity,
+            group: groupSystemNav,
             onTap: (_) => _openPage(const AdminAdvancedToolsHubScreen()),
           ),
       ],
@@ -1384,6 +1416,87 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       canFinance: canPermission('reports.export'),
       canMerchantApprovals: canPermission('merchants.approve'),
       canTaxiApprovals: canPermission('taxi.captains.approve'),
+      canTaxiRides: _taxiAvailable && canPermission('taxi.rides.read'),
+      taxiLoading: _taxiLoading,
+      taxiCounters: _taxiCounters,
+      onOpenTaxiRides: (status) =>
+          _openPage(MonitoringTaxiRidesScreen(initialStatus: status)),
+      userName: auth.user?.fullName,
+      quickActions: [
+        if (canPermission('orders.read'))
+          AdminQuickAction(
+            icon: Icons.receipt_long_rounded,
+            label: navText(ar: 'متابعة الطلبات', en: 'Orders'),
+            color: const Color(0xFF6366F1),
+            onTap: () => _openPage(
+              const MonitoringOperationsListScreen(
+                mode: MonitoringOperationsMode.orders,
+              ),
+            ),
+          ),
+        if (canPermission('taxi.rides.read'))
+          AdminQuickAction(
+            icon: Icons.local_taxi_rounded,
+            label: navText(ar: 'رحلات التكسي', en: 'Taxi rides'),
+            color: const Color(0xFFF59E0B),
+            onTap: () => _openPage(const MonitoringTaxiRidesScreen()),
+          ),
+        if (canPermission('delivery.couriers.read'))
+          AdminQuickAction(
+            icon: Icons.delivery_dining_rounded,
+            label: navText(ar: 'الدلفري', en: 'Couriers'),
+            color: const Color(0xFF06B6D4),
+            onTap: () => _openPage(
+              const MonitoringOperationsListScreen(
+                mode: MonitoringOperationsMode.delivery,
+              ),
+            ),
+          ),
+        if (canPermission('orders.modify'))
+          AdminQuickAction(
+            icon: Icons.storefront_rounded,
+            label: navText(ar: 'إدارة الطلبات', en: 'Manage orders'),
+            color: const Color(0xFF8B5CF6),
+            onTap: () => _openPage(
+              const AdminOrdersOverviewScreen(
+                initialStatus: 'in_progress',
+                initialTitle: 'إدارة المتاجر والموافقة على الطلبات',
+              ),
+            ),
+          ),
+        if (canAny(const [
+          'merchants.approve',
+          'taxi.captains.approve',
+          'services.read',
+        ]))
+          AdminQuickAction(
+            icon: Icons.verified_user_rounded,
+            label: navText(ar: 'الموافقات', en: 'Approvals'),
+            color: const Color(0xFF10B981),
+            onTap: () => _openPage(const AdminApprovalsHubScreen()),
+          ),
+        if (auth.isAdmin)
+          AdminQuickAction(
+            icon: Icons.campaign_rounded,
+            label: navText(ar: 'إرسال إشعار', en: 'Send notification'),
+            color: const Color(0xFFEC4899),
+            onTap: () => _openPage(const AdminMarketingNotificationsScreen()),
+          ),
+        if (canPermission('reports.export'))
+          AdminQuickAction(
+            icon: Icons.insert_chart_rounded,
+            label: navText(ar: 'التقارير المالية', en: 'Finance reports'),
+            color: const Color(0xFF3B82F6),
+            onTap: () => _openPage(const AdminFinancialReportsHubScreen()),
+          ),
+        if (canPermission('reports.export'))
+          AdminQuickAction(
+            icon: Icons.account_balance_wallet_rounded,
+            label: navText(ar: 'المستحقات', en: 'Receivables'),
+            color: const Color(0xFF14B8A6),
+            onTap: () => _openPage(const AdminReceivablesScreen()),
+          ),
+      ],
     );
 
     if (useDesktop) {
@@ -1537,6 +1650,12 @@ class _AdminDashboardBody extends StatelessWidget {
   final bool canFinance;
   final bool canMerchantApprovals;
   final bool canTaxiApprovals;
+  final bool canTaxiRides;
+  final bool taxiLoading;
+  final Map<String, dynamic> taxiCounters;
+  final void Function(String? status) onOpenTaxiRides;
+  final String? userName;
+  final List<AdminQuickAction> quickActions;
 
   const _AdminDashboardBody({
     required this.headlineLoading,
@@ -1573,7 +1692,15 @@ class _AdminDashboardBody extends StatelessWidget {
     required this.canFinance,
     required this.canMerchantApprovals,
     required this.canTaxiApprovals,
+    required this.canTaxiRides,
+    required this.taxiLoading,
+    required this.taxiCounters,
+    required this.onOpenTaxiRides,
+    required this.userName,
+    required this.quickActions,
   });
+
+  int _taxi(String key) => (taxiCounters[key] as num?)?.toInt() ?? 0;
 
   @override
   Widget build(BuildContext context) {
@@ -1586,32 +1713,49 @@ class _AdminDashboardBody extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          _HeroPanel(
-            title: l10n.adminDashboardDailyOperationsPulse,
-            subtitle: l10n.adminDashboardDailyOperationsPulseDescription,
-            chips: [
-              _HeroChip(
-                icon: Icons.notifications_active_outlined,
-                label: l10n.notificationsTitle,
-                value: l10n.adminDashboardLive,
-                onTap: onOpenNotifications,
-              ),
-              if (canFinance)
-                _HeroChip(
-                  icon: Icons.account_balance_wallet_outlined,
-                  label: l10n.adminDashboardMerchantReceivables,
-                  value: formatIqd(allTimeFinancial.totals.totalAppDue),
-                  onTap: onOpenReceivables,
+          AdminWelcomeHero(
+            userName: userName,
+            stats: [
+              if (canTaxiRides)
+                AdminHeroStat(
+                  icon: Icons.local_taxi_rounded,
+                  label: Localizations.localeOf(context).languageCode == 'ar'
+                      ? 'رحلات نشطة'
+                      : 'Active rides',
+                  value: taxiLoading
+                      ? '...'
+                      : countFormatter(_taxi('active') + _taxi('searching')),
+                  onTap: () => onOpenTaxiRides('active'),
                 ),
-              if (canFinance)
-                _HeroChip(
-                  icon: Icons.analytics_outlined,
-                  label: l10n.adminDashboardReports,
-                  value: periodLabel,
-                  onTap: onOpenFinancialReports,
+              if (canOrders)
+                AdminHeroStat(
+                  icon: Icons.delivery_dining_rounded,
+                  label: l10n.adminDashboardInProgress,
+                  value: headlineLoading
+                      ? '...'
+                      : countFormatter(allTimeOrders.inProgressOrders),
+                  onTap: onOpenInProgressOrders,
+                ),
+              if (canMerchantApprovals || canTaxiApprovals)
+                AdminHeroStat(
+                  icon: Icons.pending_actions_rounded,
+                  label: Localizations.localeOf(context).languageCode == 'ar'
+                      ? 'الموافقات'
+                      : 'Pending approvals',
+                  value: countFormatter(
+                    (canMerchantApprovals ? pendingMerchantCount : 0) +
+                        (canTaxiApprovals
+                            ? pendingTaxiApprovalsCount + pendingTaxiEditsCount
+                            : 0),
+                  ),
+                  onTap: onOpenMerchantApprovals,
                 ),
             ],
           ),
+          if (quickActions.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            AdminQuickActionsGrid(actions: quickActions),
+          ],
           const SizedBox(height: 18),
           _SectionHeader(
             title: l10n.adminDashboardOrdersPulse,
@@ -1668,6 +1812,93 @@ class _AdminDashboardBody extends StatelessWidget {
                 return _dashboardCardGrid(children, constraints.maxWidth);
               },
             ),
+          if (canTaxiRides) ...[
+            const SizedBox(height: 22),
+            _SectionHeader(
+              title: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'نبض التكسي'
+                  : 'Taxi pulse',
+              subtitle: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'الرحلات الجارية الآن وأرقام اليوم'
+                  : 'Rides running now and today\'s numbers',
+              actionLabel: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'لوحة الرحلات'
+                  : 'Rides board',
+              onAction: () => onOpenTaxiRides('active'),
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final ar = Localizations.localeOf(context).languageCode == 'ar';
+                String v(int n) => taxiLoading ? '...' : countFormatter(n);
+                final children = [
+                  _ActionMetricCard(
+                    icon: Icons.local_taxi_rounded,
+                    title: ar ? 'رحلات نشطة' : 'Active rides',
+                    value: v(_taxi('active')),
+                    hint: ar
+                        ? 'مع كابتن: مقبولة أو في الطريق أو جارية'
+                        : 'With a captain: accepted, en route or started',
+                    color: const Color(0xFF3B82F6),
+                    onTap: () => onOpenTaxiRides('in_trip'),
+                  ),
+                  _ActionMetricCard(
+                    icon: Icons.radar_rounded,
+                    title: ar ? 'بانتظار كابتن' : 'Waiting for captain',
+                    value: v(_taxi('searching')),
+                    hint: ar
+                        ? 'طلبات تبحث عن كابتن الآن'
+                        : 'Requests searching for a captain',
+                    color: const Color(0xFFF59E0B),
+                    onTap: () => onOpenTaxiRides('waiting'),
+                  ),
+                  _ActionMetricCard(
+                    icon: Icons.check_circle_outline_rounded,
+                    title: ar ? 'مكتملة اليوم' : 'Completed today',
+                    value: v(_taxi('completedToday')),
+                    hint: ar
+                        ? 'من أصل ${v(_taxi('requestedToday'))} طلب اليوم'
+                        : 'Out of ${v(_taxi('requestedToday'))} requested today',
+                    color: const Color(0xFF34D399),
+                    onTap: () => onOpenTaxiRides('completed'),
+                  ),
+                  _ActionMetricCard(
+                    icon: Icons.payments_outlined,
+                    title: ar ? 'إيراد اليوم' : 'Revenue today',
+                    value: taxiLoading
+                        ? '...'
+                        : formatIqd(_taxi('revenueTodayIqd'), withCode: false),
+                    hint: ar
+                        ? 'مجموع أجرة الرحلات المكتملة اليوم (د.ع)'
+                        : 'Fares of rides completed today (IQD)',
+                    color: const Color(0xFF8B5CF6),
+                    onTap: () => onOpenTaxiRides('completed'),
+                  ),
+                  _ActionMetricCard(
+                    icon: Icons.cancel_outlined,
+                    title: ar ? 'ملغاة اليوم' : 'Cancelled today',
+                    value: v(_taxi('cancelledToday')),
+                    hint: ar
+                        ? 'الرحلات الملغاة اليوم'
+                        : 'Rides cancelled today',
+                    color: const Color(0xFFFB7185),
+                    onTap: () => onOpenTaxiRides('cancelled'),
+                  ),
+                  _ActionMetricCard(
+                    icon: Icons.sos_rounded,
+                    title: ar ? 'بلاغات طوارئ' : 'Emergencies',
+                    value: v(_taxi('openEmergencies')),
+                    hint: ar
+                        ? 'بلاغات مفتوحة تحتاج متابعة'
+                        : 'Open reports that need follow-up',
+                    color: const Color(0xFFDC2626),
+                    onTap: () => onOpenTaxiRides('active'),
+                  ),
+                ];
+                return _dashboardCardGrid(children, constraints.maxWidth);
+              },
+            ),
+          ],
           if (canMerchantApprovals || canTaxiApprovals) ...[
             const SizedBox(height: 22),
             _SectionHeader(
@@ -1844,150 +2075,7 @@ class _AdminDashboardBody extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 22),
-          _SectionHeader(
-            title: l10n.adminDashboardFinancialShortcuts,
-            subtitle: l10n.adminDashboardFinancialShortcutsDescription,
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              SizedBox(
-                width: 320,
-                child: _ShortcutTile(
-                  icon: Icons.account_balance_wallet_outlined,
-                  title: l10n.adminDashboardMerchantReceivables,
-                  subtitle:
-                      l10n.adminDashboardMerchantReceivablesShortcutDescription,
-                  onTap: onOpenReceivables,
-                ),
-              ),
-              SizedBox(
-                width: 320,
-                child: _ShortcutTile(
-                  icon: Icons.insert_chart_outlined_rounded,
-                  title: l10n.adminDashboardFinancialReports,
-                  subtitle:
-                      l10n.adminDashboardFinancialReportsShortcutDescription,
-                  onTap: onOpenFinancialReports,
-                ),
-              ),
-            ],
-          ),
         ],
-      ),
-    );
-  }
-}
-
-class _HeroPanel extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final List<_HeroChip> chips;
-
-  const _HeroPanel({
-    required this.title,
-    required this.subtitle,
-    required this.chips,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            scheme.primaryContainer.withValues(alpha: 0.84),
-            scheme.secondaryContainer.withValues(alpha: 0.78),
-          ],
-        ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            subtitle,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface
-                  .withValues(alpha: 0.82),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Wrap(spacing: 10, runSpacing: 10, children: chips),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  const _HeroChip({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: Colors.white.withValues(alpha: 0.08),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 18),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    value,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface
-                          .withValues(alpha: 0.76),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -2320,41 +2408,6 @@ class _PeriodMetricCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ShortcutTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _ShortcutTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        leading: CircleAvatar(child: Icon(icon)),
-        title: Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(subtitle),
-        ),
-        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-        onTap: onTap,
       ),
     );
   }

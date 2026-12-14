@@ -1568,6 +1568,97 @@ export async function adminEmergencyCancelRide({
   }
 }
 
+const ADMIN_FARE_EDITABLE_STATUSES = Object.freeze([
+  "searching",
+  "price_raise_required",
+  "captain_assigned",
+  "captain_arriving",
+  "ride_started",
+]);
+
+/**
+ * Admin sets a new fare and/or a discount on an open ride. The ride's live
+ * fare (agreed fare once a captain is assigned, else the proposed fare)
+ * becomes the net price, so both apps show it immediately.
+ */
+export async function adminChangeRideFare({
+  rideId,
+  adminUserId,
+  fareIqd = null,
+  discountIqd = null,
+}) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const locked = await client.query(
+      `SELECT id, status, proposed_fare_iqd, agreed_fare_iqd,
+              admin_discount_iqd, fare_before_admin_change_iqd
+       FROM taxi_ride_request
+       WHERE id = $1
+       FOR UPDATE`,
+      [Number(rideId)]
+    );
+    const ride = locked.rows[0];
+    if (!ride) {
+      await client.query("ROLLBACK");
+      return { code: "RIDE_NOT_FOUND" };
+    }
+    if (!ADMIN_FARE_EDITABLE_STATUSES.includes(String(ride.status))) {
+      await client.query("ROLLBACK");
+      return { code: "RIDE_NOT_EDITABLE", currentStatus: ride.status };
+    }
+
+    const hasCaptain = ["captain_assigned", "captain_arriving", "ride_started"].includes(
+      String(ride.status)
+    );
+    const currentFare = Number(
+      hasCaptain
+        ? ride.agreed_fare_iqd ?? ride.proposed_fare_iqd
+        : ride.proposed_fare_iqd
+    );
+    const baseFare = fareIqd == null ? currentFare : Number(fareIqd);
+    const discount = discountIqd == null ? 0 : Number(discountIqd);
+    if (discount > baseFare) {
+      await client.query("ROLLBACK");
+      return { code: "DISCOUNT_EXCEEDS_FARE", baseFare };
+    }
+    const netFare = baseFare - discount;
+    const originalFare =
+      ride.fare_before_admin_change_iqd == null
+        ? currentFare
+        : Number(ride.fare_before_admin_change_iqd);
+
+    const fareColumn = hasCaptain ? "agreed_fare_iqd" : "proposed_fare_iqd";
+    await client.query(
+      `UPDATE taxi_ride_request
+       SET ${fareColumn} = $2,
+           admin_discount_iqd = admin_discount_iqd + $3,
+           fare_before_admin_change_iqd = $4,
+           admin_fare_changed_at = NOW(),
+           admin_fare_changed_by = $5,
+           fare_version = COALESCE(fare_version, 1) + 1,
+           updated_at = NOW()
+       WHERE id = $1`,
+      [Number(rideId), netFare, discount, originalFare, Number(adminUserId) || null]
+    );
+    const full = await queryRideById(client, rideId);
+    await client.query("COMMIT");
+    return {
+      code: "OK",
+      ride: full,
+      previousFareIqd: currentFare,
+      baseFareIqd: baseFare,
+      discountIqd: discount,
+      netFareIqd: netFare,
+    };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function listTaxiEmergencyRecipients({ limit = 50 } = {}) {
   const r = await q(
     `SELECT id
@@ -3889,7 +3980,17 @@ export async function getTaxiMonitoringCounters() {
          WHERE status = 'completed'
            AND (completed_at AT TIME ZONE 'Asia/Baghdad')::date
              = (NOW() AT TIME ZONE 'Asia/Baghdad')::date
-       )::int AS completed_today
+       )::int AS completed_today,
+       COALESCE(SUM(COALESCE(agreed_fare_iqd, proposed_fare_iqd)) FILTER (
+         WHERE status = 'completed'
+           AND (completed_at AT TIME ZONE 'Asia/Baghdad')::date
+             = (NOW() AT TIME ZONE 'Asia/Baghdad')::date
+       ), 0)::bigint AS revenue_today_iqd,
+       COUNT(*) FILTER (
+         WHERE (created_at AT TIME ZONE 'Asia/Baghdad')::date
+             = (NOW() AT TIME ZONE 'Asia/Baghdad')::date
+       )::int AS requested_today,
+       COUNT(*)::int AS total_rides
      FROM taxi_ride_request`
   );
   const emergencies = await q(
@@ -3903,6 +4004,9 @@ export async function getTaxiMonitoringCounters() {
     searching: Number(row.searching || 0),
     cancelledToday: Number(row.cancelled_today || 0),
     completedToday: Number(row.completed_today || 0),
+    revenueTodayIqd: Number(row.revenue_today_iqd || 0),
+    requestedToday: Number(row.requested_today || 0),
+    totalRides: Number(row.total_rides || 0),
     openEmergencies: Number(emergencies.rows[0]?.open_emergencies || 0),
   };
 }
@@ -3919,7 +4023,15 @@ export async function listRidesForMonitoring({
   const conds = [];
   const params = [];
 
-  if (status) {
+  const STATUS_GROUPS = {
+    active: ["searching", "price_raise_required", "captain_assigned", "captain_arriving", "ride_started"],
+    in_trip: ["captain_assigned", "captain_arriving", "ride_started"],
+    waiting: ["searching", "price_raise_required"],
+  };
+  if (status && STATUS_GROUPS[String(status)]) {
+    params.push(STATUS_GROUPS[String(status)]);
+    conds.push(`r.status = ANY($${params.length}::text[])`);
+  } else if (status) {
     params.push(String(status));
     conds.push(`r.status = $${params.length}`);
   }
@@ -3945,12 +4057,14 @@ export async function listRidesForMonitoring({
        r.id, r.status, r.customer_user_id, r.assigned_captain_user_id,
        r.pickup_label, r.dropoff_label,
        r.proposed_fare_iqd, r.agreed_fare_iqd,
+       r.ride_category, r.admin_discount_iqd, r.coupon_discount_iqd,
        r.cancelled_by_role, r.cancel_reason_code, r.cancel_reason_text,
        r.cancel_previous_status, r.cancel_is_emergency,
        r.created_at, r.accepted_at, r.captain_arriving_at, r.started_at,
-       r.completed_at, r.cancelled_at,
+       r.completed_at, r.cancelled_at, r.updated_at,
        cu.full_name AS customer_name,
        ca.full_name AS captain_name,
+       cp.car_make, cp.car_model, cp.car_color, cp.plate_number,
        EXISTS (
          SELECT 1 FROM taxi_ride_emergency e
          WHERE e.ride_request_id = r.id AND e.status IN ('open','acknowledged')
@@ -3958,6 +4072,7 @@ export async function listRidesForMonitoring({
      FROM taxi_ride_request r
      LEFT JOIN app_user cu ON cu.id = r.customer_user_id
      LEFT JOIN app_user ca ON ca.id = r.assigned_captain_user_id
+     LEFT JOIN taxi_captain_profile cp ON cp.user_id = r.assigned_captain_user_id
      ${where}
      ORDER BY r.created_at DESC
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
