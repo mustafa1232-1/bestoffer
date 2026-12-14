@@ -1,4 +1,9 @@
-﻿import { createNotification } from "../notifications/notifications.repo.js";
+﻿import {
+  TAXI_CAPTAIN_SERVICE_CATEGORIES,
+  captainServesRideCategory,
+  normalizeRideCategory,
+} from "./taxi.categories.js";
+import { createNotification } from "../notifications/notifications.repo.js";
 import { emitRealtimeToUser } from "../../shared/realtime/realtime-gateway.js";
 import { AppError } from "../../shared/utils/errors.js";
 import { createManyNotifications } from "../notifications/notifications.repo.js";
@@ -524,6 +529,7 @@ function buildCompactRidePayload(ride) {
     isSearchingRide: ride.isSearchingRide === true,
     isNegotiatingRide: ride.isNegotiatingRide === true,
     isTerminalRide: ride.isTerminalRide === true,
+    rideCategory: ride.rideCategory || "regular",
     proposedFareIqd: ride.proposedFareIqd,
     agreedFareIqd: ride.agreedFareIqd,
     currentBidId: ride.currentBidId,
@@ -1163,6 +1169,7 @@ async function notifyCaptainsNearRide(ride) {
     pickupLongitude: ride.pickup.longitude,
     radiusM: ride.searchRadiusM,
     limit: 80,
+    rideCategory: ride.rideCategory,
   });
 
   for (const captain of nearbyCaptains) {
@@ -1592,6 +1599,7 @@ export async function createRideRequest(customerUserId, dto) {
     fareAfterDiscountIqd:
       couponPreview?.fareAfterDiscountIqd ?? Number(dto.proposedFareIqd),
     couponSettlementState: couponPreview ? "reserved" : "none",
+    rideCategory: normalizeRideCategory(dto.rideCategory),
   });
 
   await repo.createRideEvent({
@@ -1656,6 +1664,7 @@ function mapCaptainProfile(row) {
     isActive: row.is_active === true,
     ratingAvg: row.rating_avg == null ? 0 : Number(row.rating_avg),
     ridesCount: row.rides_count == null ? 0 : Number(row.rides_count),
+    serviceCategory: row.service_category || "general",
   };
 }
 
@@ -1771,6 +1780,28 @@ export async function listCustomerRideHistory(customerUserId, query = {}) {
   return repo.listCustomerRideHistoryByPeriod(customerUserId, query);
 }
 
+export async function adminSetCaptainServiceCategory({
+  captainUserId,
+  serviceCategory,
+}) {
+  const normalized = String(serviceCategory ?? "").trim().toLowerCase();
+  if (!TAXI_CAPTAIN_SERVICE_CATEGORIES.includes(normalized)) {
+    throw new AppError("VALIDATION_ERROR", {
+      status: 400,
+      details: { fields: { serviceCategory: "INVALID_OPTION" } },
+    });
+  }
+  const row = await repo.setCaptainServiceCategory({
+    captainUserId,
+    serviceCategory: normalized,
+  });
+  if (!row) throw new AppError("TAXI_CAPTAIN_NOT_FOUND", { status: 404 });
+  return {
+    captainUserId: Number(row.user_id),
+    serviceCategory: row.service_category,
+  };
+}
+
 export async function rebookRideByCustomer({ customerUserId, rideId }) {
   await processSearchingLifecycleAndEmit();
 
@@ -1801,6 +1832,7 @@ export async function rebookRideByCustomer({ customerUserId, rideId }) {
           sourceRide.proposedFareIqd
       ) || 0,
     note: "rebook_from_previous_ride",
+    rideCategory: sourceRide.rideCategory || "regular",
     couponCode: null,
     scheduleMode: "now",
     scheduledRideId: null,
@@ -2418,6 +2450,7 @@ export async function listNearbyCaptainsForCustomer(customerUserId, query) {
     longitude: query.longitude,
     radiusM: query.radiusM,
     limit: query.limit,
+    rideCategory: query.rideCategory ?? null,
   });
 
   return {
@@ -2929,6 +2962,14 @@ export async function acceptRideByCaptain({ captainUserId, rideId }) {
   await assertCaptainSubscriptionAccess(captainUserId);
   await assertCaptainCanReceiveRideRequests(captainUserId);
   await processSearchingLifecycleAndEmit();
+
+  const rideForCategory = await repo.getRideById(rideId);
+  if (rideForCategory) {
+    const captainCategory = await repo.getCaptainServiceCategory(captainUserId);
+    if (!captainServesRideCategory(captainCategory, rideForCategory.rideCategory)) {
+      throw new AppError("TAXI_RIDE_CATEGORY_MISMATCH", { status: 403 });
+    }
+  }
 
   const result = await repo.acceptRideByCaptain({
     captainUserId,

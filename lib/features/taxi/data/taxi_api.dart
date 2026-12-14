@@ -100,6 +100,7 @@ class TaxiApi {
     required double longitude,
     int radiusM = 15000,
     int limit = 60,
+    String? rideCategory,
   }) async {
     final response = await dio.get(
       '/api/taxi/captains/nearby',
@@ -108,6 +109,7 @@ class TaxiApi {
         'longitude': longitude,
         'radiusM': radiusM,
         'limit': limit,
+        'rideCategory': ?rideCategory,
       },
     );
     final map = Map<String, dynamic>.from(response.data as Map);
@@ -173,10 +175,12 @@ class TaxiApi {
     int? scheduledRideId,
     DateTime? scheduledFor,
     String? note,
+    String rideCategory = 'regular',
   }) async {
     final response = await dio.post(
       '/api/taxi/rides',
       data: {
+        'rideCategory': rideCategory,
         'pickupLatitude': pickupLatitude,
         'pickupLongitude': pickupLongitude,
         'dropoffLatitude': dropoffLatitude,
@@ -935,6 +939,19 @@ class TaxiApi {
     final response = await dio.post(
       '/api/admin/taxi/captains/$captainUserId/warnings',
       data: payload,
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  /// Sets which riders a captain serves: general, women_only, kids or
+  /// men_only.
+  Future<Map<String, dynamic>> adminSetCaptainServiceCategory({
+    required int captainUserId,
+    required String serviceCategory,
+  }) async {
+    final response = await dio.patch(
+      '/api/admin/taxi/captains/$captainUserId/service-category',
+      data: {'serviceCategory': serviceCategory},
     );
     return Map<String, dynamic>.from(response.data as Map);
   }

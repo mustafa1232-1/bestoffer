@@ -2734,7 +2734,8 @@ export async function getCaptainAdminDetails(captainUserId) {
            p.rides_count,
            p.governance_status,
            p.warning_count,
-           p.suspended_until
+           p.suspended_until,
+           p.service_category
          FROM app_user u
          LEFT JOIN taxi_captain_profile p ON p.user_id = u.id
          WHERE u.id = $1

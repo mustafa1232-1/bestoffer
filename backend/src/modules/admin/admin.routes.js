@@ -897,6 +897,11 @@ adminRouter.patch(
   taxiAdmin.setCaptainStatus
 );
 adminRouter.patch(
+  "/taxi/captains/:captainUserId/service-category",
+  requireAdmin,
+  taxiAdmin.setCaptainServiceCategory
+);
+adminRouter.patch(
   "/taxi/complaints/:complaintId/review",
   requireAdmin,
   taxiAdmin.reviewComplaint

@@ -304,6 +304,7 @@ class _FakeTaxiApi extends TaxiApi {
     required double longitude,
     int radiusM = 3500,
     int limit = 60,
+    String? rideCategory,
   }) async => const [];
 }
 

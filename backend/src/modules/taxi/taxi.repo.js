@@ -3,6 +3,10 @@
 import { env } from "../../config/env.js";
 import { ensureSchema, pool, q } from "../../config/db.js";
 import {
+  captainServesRideSql,
+  normalizeRideCategory,
+} from "./taxi.categories.js";
+import {
   normalizeBid,
   normalizeCallSession,
   normalizeCallSignal,
@@ -271,6 +275,7 @@ export async function listNearbyCaptainsForPickup({
   pickupLongitude,
   radiusM,
   limit = 50,
+  rideCategory = "regular",
 }) {
   const distanceExpr = distanceSql("p.latitude", "p.longitude", "$1", "$2");
 
@@ -297,6 +302,10 @@ export async function listNearbyCaptainsForPickup({
          WHERE active_ride.assigned_captain_user_id = p.captain_user_id
            AND active_ride.status = ANY($5::text[])
        )
+       AND ${captainServesRideSql(
+         "(SELECT cpx.service_category FROM taxi_captain_profile cpx WHERE cpx.user_id = p.captain_user_id)",
+         "$6::text"
+       )}
        AND ${distanceExpr} <= $3
      ORDER BY distance_m ASC, p.last_seen_at DESC
      LIMIT $4`,
@@ -306,6 +315,7 @@ export async function listNearbyCaptainsForPickup({
       Number(radiusM),
       Math.max(1, Math.min(200, Number(limit) || 50)),
       ACTIVE_ASSIGNED_RIDE_STATUSES,
+      normalizeRideCategory(rideCategory),
     ]
   );
 
@@ -320,6 +330,7 @@ export async function listNearbyCaptainMarkers({
   longitude,
   radiusM,
   limit = 80,
+  rideCategory = null,
 }) {
   const distanceExpr = distanceSql("p.latitude", "p.longitude", "$1", "$2");
 
@@ -345,6 +356,13 @@ export async function listNearbyCaptainMarkers({
        AND p.latitude IS NOT NULL
        AND p.longitude IS NOT NULL
        AND p.last_seen_at >= NOW() - INTERVAL '3 minutes'
+       AND (
+         $5::text IS NULL
+         OR ${captainServesRideSql(
+           "(SELECT cpx.service_category FROM taxi_captain_profile cpx WHERE cpx.user_id = p.captain_user_id)",
+           "$5::text"
+         )}
+       )
        AND ${distanceExpr} <= $3
      ORDER BY distance_m ASC, p.last_seen_at DESC
      LIMIT $4`,
@@ -353,6 +371,7 @@ export async function listNearbyCaptainMarkers({
       Number(longitude),
       Number(radiusM),
       Math.max(1, Math.min(200, Number(limit) || 80)),
+      rideCategory == null ? null : normalizeRideCategory(rideCategory),
     ]
   );
 
@@ -388,6 +407,7 @@ export async function createRideRequest({
   couponDiscountIqd = null,
   fareAfterDiscountIqd = null,
   couponSettlementState = "none",
+  rideCategory = "regular",
 }) {
   await ensureSchema();
 
@@ -421,9 +441,10 @@ export async function createRideRequest({
         fare_before_discount_iqd,
         coupon_discount_iqd,
         fare_after_discount_iqd,
-        coupon_settlement_state
+        coupon_settlement_state,
+        ride_category
       )
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,1,NOW() + INTERVAL '5 minutes',NOW() + INTERVAL '5 minutes',$10,'searching',1,NULL,NULL,1,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,1,NOW() + INTERVAL '5 minutes',NOW() + INTERVAL '5 minutes',$10,'searching',1,NULL,NULL,1,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
      RETURNING *`,
     [
       Number(customerUserId),
@@ -446,6 +467,7 @@ export async function createRideRequest({
       couponDiscountIqd == null ? 0 : Number(couponDiscountIqd),
       fareAfterDiscountIqd == null ? null : Number(fareAfterDiscountIqd),
       couponSettlementState || "none",
+      normalizeRideCategory(rideCategory),
     ]
   );
 
@@ -2383,6 +2405,10 @@ export async function listNearbyOpenRidesForCaptain(captainUserId, { radiusM = 1
       AND COALESCE(td.pricing_round, 1) = COALESCE(r.pricing_round, 1)
      WHERE r.status = 'searching'
        AND td.id IS NULL
+       AND ${captainServesRideSql(
+         "(SELECT cpx.service_category FROM taxi_captain_profile cpx WHERE cpx.user_id = $3)",
+         "r.ride_category"
+       )}
        AND ${distanceExpr} <= r.search_radius_m
        AND ${distanceExpr} <= $4
      ORDER BY distance_m ASC, r.created_at DESC
@@ -3099,6 +3125,29 @@ export async function confirmCaptainCashPayment({
   return r.rows[0] || null;
 }
 
+export async function getCaptainServiceCategory(captainUserId) {
+  const r = await q(
+    `SELECT service_category
+     FROM taxi_captain_profile
+     WHERE user_id = $1
+     LIMIT 1`,
+    [Number(captainUserId)]
+  );
+  return r.rows[0]?.service_category || "general";
+}
+
+export async function setCaptainServiceCategory({ captainUserId, serviceCategory }) {
+  const r = await q(
+    `UPDATE taxi_captain_profile
+     SET service_category = $2,
+         updated_at = NOW()
+     WHERE user_id = $1
+     RETURNING user_id, service_category`,
+    [Number(captainUserId), String(serviceCategory)]
+  );
+  return r.rows[0] || null;
+}
+
 export async function getCaptainProfile(captainUserId) {
   const r = await q(
     `SELECT
@@ -3126,7 +3175,8 @@ export async function getCaptainProfile(captainUserId) {
        p.plate_digits,
        p.is_active,
        p.rating_avg,
-       p.rides_count
+       p.rides_count,
+       p.service_category
      FROM app_user u
      LEFT JOIN taxi_captain_profile p
        ON p.user_id = u.id

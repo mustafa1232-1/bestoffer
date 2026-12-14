@@ -1,3 +1,4 @@
+import { TAXI_RIDE_CATEGORIES, normalizeRideCategory } from "./taxi.categories.js";
 function toNumber(value) {
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
@@ -143,6 +144,8 @@ export function validateCreateRide(body) {
   if (body?.scheduledRideId != null && (!scheduledRideId || scheduledRideId <= 0)) {
     errors.scheduledRideId = "INVALID_NUMBER";
   }
+  const rideCategoryRaw = body?.rideCategory == null ? "regular" : String(body.rideCategory).trim().toLowerCase();
+  if (!TAXI_RIDE_CATEGORIES.includes(rideCategoryRaw)) errors.rideCategory = "INVALID_OPTION";
   if (scheduleMode === "scheduled") {
     if (!scheduledForDate || Number.isNaN(scheduledForDate.getTime())) {
       errors.scheduledFor = "INVALID_DATE";
@@ -165,6 +168,7 @@ export function validateCreateRide(body) {
       searchRadiusM,
       note: body?.note == null ? null : String(body.note).trim(),
       couponCode: couponCodeRaw || null,
+      rideCategory: rideCategoryRaw,
       scheduleMode,
       scheduledRideId,
       scheduledFor:
@@ -261,6 +265,10 @@ export function validateNearbyCaptainsQuery(query) {
       longitude,
       radiusM,
       limit,
+      rideCategory:
+        query?.rideCategory == null || query.rideCategory === ""
+          ? null
+          : normalizeRideCategory(query.rideCategory),
     },
   };
 }
@@ -704,3 +712,4 @@ export function validateEmergencyCancel(body) {
     },
   };
 }
+

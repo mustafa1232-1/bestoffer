@@ -27,10 +27,12 @@ import 'package:maslaki/core/utils/parsers.dart';
 import 'package:core_design_system/core_design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:maslaki/core/media/cached_app_image.dart';
 import 'package:maslaki/core/widgets/maslaki_user_drawer.dart';
@@ -152,6 +154,10 @@ class _MapPageState extends ConsumerState<MapPage> with WidgetsBindingObserver {
   bool _loadingQuickOptions = false;
   bool _initialIntentApplied = false;
   bool _loadingNearbyCaptains = false;
+  // Which taxi the customer wants: regular, women-only or junior (children).
+  // The ride is offered only to captains who serve that category.
+  String _rideCategory = 'regular';
+  static const String _rideCategoryPrefKey = 'maslaki.taxi.ride_category.v1';
   bool _sheetProgrammaticMotion = false;
   bool _sheetDragInProgress = false;
   bool _keyboardVisible = false;
@@ -168,6 +174,7 @@ class _MapPageState extends ConsumerState<MapPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _taxiApi = ref.read(taxiApiProvider);
     _routeService = ref.read(taxiRouteServiceProvider);
+    unawaited(_restoreRideCategory());
     _placeSearchDio = Dio(
       BaseOptions(
         connectTimeout: const Duration(seconds: 8),
@@ -572,6 +579,7 @@ class _MapPageState extends ConsumerState<MapPage> with WidgetsBindingObserver {
         longitude: center.longitude,
         radiusM: 15000,
         limit: 100,
+        rideCategory: _rideCategory,
       );
       if (!mounted) return;
       setState(() {
@@ -2406,6 +2414,7 @@ out center 20;
           note: _noteController.text.trim().isEmpty
               ? null
               : _noteController.text.trim(),
+          rideCategory: _rideCategory,
         );
         await _loadCurrentRide(silent: true);
         _showMessage(l10n.mapPageRideRequestSent);
@@ -4337,8 +4346,15 @@ out center 20;
                 ),
               ),
             ),
-          ] else
+          ] else ...[
+            Positioned(
+              top: 10,
+              left: 12,
+              right: 12,
+              child: _buildRideCategorySelector(context),
+            ),
             _buildRideRequestSheetV3(context),
+          ],
           if (_shouldShowRideComposerRestoreCta)
             _buildRideComposerRestoreCta(context),
         ],
@@ -4479,6 +4495,94 @@ out center 20;
     }
 
     return markers;
+  }
+
+  Future<void> _restoreRideCategory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_rideCategoryPrefKey);
+      if (!mounted || saved == null) return;
+      if (!const ['regular', 'women', 'junior'].contains(saved)) return;
+      if (saved == _rideCategory) return;
+      setState(() => _rideCategory = saved);
+      unawaited(_loadNearbyCaptains());
+    } catch (_) {
+      // Preference is a convenience only.
+    }
+  }
+
+  void _selectRideCategory(String category) {
+    if (category == _rideCategory) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _rideCategory = category;
+      _nearbyCaptainMarkers.clear();
+    });
+    unawaited(_loadNearbyCaptains());
+    unawaited(
+      SharedPreferences.getInstance()
+          .then((prefs) => prefs.setString(_rideCategoryPrefKey, category))
+          .catchError((_) => false),
+    );
+  }
+
+  Widget _buildRideCategorySelector(BuildContext context) {
+    final tokens = context.maslakiTokens;
+    final options = <({String key, IconData icon, String label, Color color})>[
+      (
+        key: 'regular',
+        icon: Icons.local_taxi_rounded,
+        label: _t('تكسي عادي', 'Regular'),
+        color: tokens.primaryAccent,
+      ),
+      (
+        key: 'women',
+        icon: Icons.woman_rounded,
+        label: _t('نساء فقط', 'Women only'),
+        color: const Color(0xFFD9468F),
+      ),
+      (
+        key: 'junior',
+        icon: Icons.child_care_rounded,
+        label: _t('جونيور', 'Junior'),
+        color: const Color(0xFFF29D38),
+      ),
+    ];
+    return Semantics(
+      container: true,
+      label: _t('نوع التكسي', 'Taxi type'),
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: tokens.cardPrimary.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: tokens.borderSubtle),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.14),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            for (final option in options)
+              Expanded(
+                child: _RideCategoryChip(
+                  icon: option.icon,
+                  label: option.label,
+                  color: option.color,
+                  selected: _rideCategory == option.key,
+                  onTap: _submitting
+                      ? null
+                      : () => _selectRideCategory(option.key),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildTopStatusBar(BuildContext context) {
@@ -6880,6 +6984,74 @@ class _NominatimSearchPlan {
     required this.bounded,
     required this.limit,
   });
+}
+
+class _RideCategoryChip extends StatelessWidget {
+  const _RideCategoryChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.maslakiTokens;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              decoration: BoxDecoration(
+                color: selected ? color : Colors.transparent,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 20, color: selected ? Colors.white : color),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                        color: selected ? Colors.white : tokens.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _TaxiTopMetric extends StatelessWidget {

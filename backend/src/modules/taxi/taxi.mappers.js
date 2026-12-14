@@ -85,6 +85,7 @@ function normalizeRide(row) {
     couponDiscountIqd: toIntOrNull(row.coupon_discount_iqd) || 0,
     fareAfterDiscountIqd: toIntOrNull(row.fare_after_discount_iqd),
     couponSettlementState: row.coupon_settlement_state || "none",
+    rideCategory: row.ride_category || "regular",
     searchRadiusM: Number(row.search_radius_m),
     note: row.note || null,
     status: row.status,

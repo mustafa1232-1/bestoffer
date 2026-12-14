@@ -163,6 +163,29 @@ export async function setCaptainStatus(req, res, next) {
   }
 }
 
+export async function setCaptainServiceCategory(req, res, next) {
+  try {
+    const captainUserId = requireEntityId(req, res, "captainUserId", "captainUserId");
+    if (!captainUserId) return;
+    const item = await service.adminSetCaptainServiceCategory({
+      captainUserId,
+      serviceCategory: req.body?.serviceCategory,
+    });
+    void recordAudit({
+      ...auditContextFromReq(req),
+      actionKey: "taxi.captain.service_category.update",
+      summary: "Changed taxi captain service category",
+      targetType: "taxi_captain",
+      targetId: captainUserId,
+      metadata: { serviceCategory: item.serviceCategory },
+      permissionKey: "taxi.captains.approve",
+    });
+    return res.json({ item });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 export async function listComplaints(req, res, next) {
   try {
     const items = await loyaltyService.adminListComplaints(actorFromReq(req), req.query || {});

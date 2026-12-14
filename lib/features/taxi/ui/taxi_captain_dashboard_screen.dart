@@ -3333,6 +3333,12 @@ class _TaxiCaptainDashboardScreenState
                               ),
                             ),
                           ),
+                          if (_rideCategoryBadge(r['rideCategory'])
+                              case final badge?)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 6),
+                              child: badge,
+                            ),
                           if (isFocused)
                             Container(
                               margin: const EdgeInsets.only(left: 8),
@@ -4053,6 +4059,61 @@ class _TaxiCaptainDashboardScreenState
     );
   }
 
+  String _captainServiceCategoryLabel(String? value) {
+    switch (value) {
+      case 'women_only':
+        return _t('نساء فقط', 'Women only');
+      case 'kids':
+        return _t('أطفال (جونيور)', 'Kids (junior)');
+      case 'men_only':
+        return _t('رجال فقط', 'Men only');
+      default:
+        return _t('عام', 'General');
+    }
+  }
+
+  /// A small pill naming a women-only or junior request; null for regular.
+  Widget? _rideCategoryBadge(dynamic rawCategory) {
+    final category = '${rawCategory ?? 'regular'}';
+    final (IconData icon, String label, Color color) = switch (category) {
+      'women' => (
+        Icons.woman_rounded,
+        _t('نساء فقط', 'Women only'),
+        const Color(0xFFD9468F),
+      ),
+      'junior' => (
+        Icons.child_care_rounded,
+        _t('جونيور', 'Junior'),
+        const Color(0xFFF29D38),
+      ),
+      _ => (Icons.local_taxi_rounded, '', Colors.transparent),
+    };
+    if (label.isEmpty) return null;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w800,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _profileTab() {
     final p = _profileMap;
     return Directionality(
@@ -4072,6 +4133,10 @@ class _TaxiCaptainDashboardScreenState
             _str(p?['buildingNumber']) ?? '-',
           ),
           _profileRow(_t('الشقة', 'Apartment'), _str(p?['apartment']) ?? '-'),
+          _profileRow(
+            _t('نوع الكابتن', 'Captain type'),
+            _captainServiceCategoryLabel(_str(p?['serviceCategory'])),
+          ),
           const Divider(color: Colors.white24),
           _profileRow(
             _t('نوع السيارة', 'Car Make'),

@@ -7,6 +7,7 @@ import 'package:core_design_system/core_design_system.dart'
 import '../../../core/forms/form_error_banner.dart';
 import '../../../core/forms/form_field_error_resolver.dart';
 import '../../../core/i18n/app_localizations_context.dart';
+import '../../../core/i18n/locale_text.dart';
 import '../../../core/network/api_error_mapper.dart';
 import '../../../core/utils/parsers.dart';
 import '../../../core/utils/currency.dart';
@@ -30,6 +31,7 @@ class _AdminTaxiCaptainDetailsScreenState
   bool _loading = true;
   String? _error;
   Map<String, dynamic> _details = const <String, dynamic>{};
+  bool _savingServiceCategory = false;
 
   @override
   void initState() {
@@ -74,9 +76,8 @@ class _AdminTaxiCaptainDetailsScreenState
       _error = null;
     });
     try {
-      final details = await _taxiApi(
-        ref,
-      ).adminTaxiCaptainDetails(widget.captainUserId);
+      final details = await _taxiApi(ref)
+          .adminTaxiCaptainDetails(widget.captainUserId);
       if (!mounted) return;
       setState(() {
         _details = details;
@@ -260,9 +261,8 @@ class _AdminTaxiCaptainDetailsScreenState
                   children: [
                     Text(
                       l10n.adminTaxiCaptainDetailsIssueGift,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 12),
                     FormErrorBanner(message: formError),
@@ -468,9 +468,8 @@ class _AdminTaxiCaptainDetailsScreenState
                   children: [
                     Text(
                       l10n.adminTaxiCaptainDetailsIssueWarning,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 12),
                     FormErrorBanner(message: formError),
@@ -635,6 +634,131 @@ class _AdminTaxiCaptainDetailsScreenState
     }
   }
 
+  static const List<String> _serviceCategories = <String>[
+    'general',
+    'women_only',
+    'kids',
+    'men_only',
+  ];
+
+  String _serviceCategoryLabel(String value) {
+    switch (value) {
+      case 'women_only':
+        return context.lt(ar: 'نساء فقط', en: 'Women only');
+      case 'kids':
+        return context.lt(ar: 'أطفال (جونيور)', en: 'Kids (junior)');
+      case 'men_only':
+        return context.lt(ar: 'رجال فقط', en: 'Men only');
+      default:
+        return context.lt(ar: 'عام', en: 'General');
+    }
+  }
+
+  String _serviceCategoryHint(String value) {
+    switch (value) {
+      case 'women_only':
+        return context.lt(
+          ar: 'يستلم طلبات «نساء فقط» فقط',
+          en: 'Receives women-only rides only',
+        );
+      case 'kids':
+        return context.lt(
+          ar: 'يستلم طلبات «جونيور» للأطفال فقط',
+          en: 'Receives junior (kids) rides only',
+        );
+      case 'men_only':
+        return context.lt(
+          ar: 'يستلم طلبات التكسي العادي، ويخدم الرجال فقط',
+          en: 'Receives regular rides, serves men only',
+        );
+      default:
+        return context.lt(
+          ar: 'يستلم طلبات التكسي العادي',
+          en: 'Receives regular rides',
+        );
+    }
+  }
+
+  Future<void> _setServiceCategory(String category) async {
+    if (_savingServiceCategory) return;
+    setState(() => _savingServiceCategory = true);
+    try {
+      await _taxiApi(ref).adminSetCaptainServiceCategory(
+        captainUserId: widget.captainUserId,
+        serviceCategory: category,
+      );
+      if (!mounted) return;
+      final profile = Map<String, dynamic>.from(_asMap(_details['profile']));
+      profile['service_category'] = category;
+      setState(() {
+        _details = {..._details, 'profile': profile};
+      });
+      _showSnack(
+        context.lt(
+          ar: 'تم تعيين نوع الكابتن: ${_serviceCategoryLabel(category)}',
+          en: 'Captain type set: ${_serviceCategoryLabel(category)}',
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      _showSnack(
+        mapAnyErrorL10n(
+          error,
+          fallbackBuilder: (l10n) => l10n.adminTaxiCaptainDetailsLoadFailed,
+        ),
+        error: true,
+      );
+    } finally {
+      if (mounted) setState(() => _savingServiceCategory = false);
+    }
+  }
+
+  Widget _buildServiceCategoryCard(Map<String, dynamic> profile) {
+    final current = '${profile['service_category'] ?? 'general'}';
+    return _SectionCard(
+      title: context.lt(ar: 'نوع الكابتن', en: 'Captain type'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final category in _serviceCategories)
+                ChoiceChip(
+                  label: Text(_serviceCategoryLabel(category)),
+                  selected: current == category,
+                  onSelected: _savingServiceCategory
+                      ? null
+                      : (_) => _setServiceCategory(category),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (_savingServiceCategory)
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(end: 8),
+                  child: SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              Expanded(
+                child: Text(
+                  _serviceCategoryHint(current),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _openStatusDialog() async {
     final l10n = context.l10n;
     final reasonCodeCtrl = TextEditingController();
@@ -749,9 +873,8 @@ class _AdminTaxiCaptainDetailsScreenState
                   children: [
                     Text(
                       l10n.adminTaxiCaptainDetailsUpdateStatus,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 12),
                     FormErrorBanner(message: formError),
@@ -1000,6 +1123,8 @@ class _AdminTaxiCaptainDetailsScreenState
                 ),
               ),
               const SizedBox(height: 12),
+              _buildServiceCategoryCard(profile),
+              const SizedBox(height: 12),
               _SectionCard(
                 title: l10n.adminTaxiCaptainDetailsActionsSection,
                 child: Wrap(
@@ -1085,9 +1210,9 @@ class _AdminTaxiCaptainDetailsScreenState
                                     Text(formatIqd(amount)),
                                     Text(
                                       status,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.bodySmall,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall,
                                     ),
                                   ],
                                 ),
@@ -1274,9 +1399,8 @@ class _SectionCard extends StatelessWidget {
           children: [
             Text(
               title,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 10),
             child,
