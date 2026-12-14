@@ -128,6 +128,31 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   Map<String, int> _dashboardCounts = const <String, int>{};
   AdminFinancialKpiModel? _headlineFinancial;
   Map<String, dynamic> _taxiCounters = const <String, dynamic>{};
+  Map<String, dynamic> _serviceCounters = const <String, dynamic>{};
+  bool _servicesLoading = true;
+  bool _servicesAvailable = true;
+
+  Future<void> _loadServiceCounters() async {
+    try {
+      final data = await ref.read(adminApiProvider).monitoringServiceCounters();
+      if (!mounted) return;
+      setState(() {
+        _serviceCounters = data;
+        _servicesAvailable = true;
+        _servicesLoading = false;
+      });
+    } on DioException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        if (error.response?.statusCode == 403) _servicesAvailable = false;
+        _servicesLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _servicesLoading = false);
+    }
+  }
+
   bool _taxiLoading = true;
   bool _taxiAvailable = true;
 
@@ -167,6 +192,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     await Future.wait([
       _loadMyPermissions(),
       _loadTaxiCounters(),
+      _loadServiceCounters(),
       _loadDashboardCounts(),
       _loadHeadlineSummary(),
       _loadPeriodSummary(),
@@ -316,6 +342,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     await Future.wait([
       _loadMyPermissions(),
       _loadTaxiCounters(),
+      _loadServiceCounters(),
       _loadDashboardCounts(),
       _loadHeadlineSummary(),
       _loadPeriodSummary(),
@@ -666,6 +693,21 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             ),
             group: groupDaily,
             onTap: (_) => _openPage(const MonitoringTaxiRidesScreen()),
+          ),
+        if (canPermission('services.read'))
+          AppUserDrawerItem(
+            icon: Icons.event_available_rounded,
+            label: navText(ar: 'حجوزات الخدمات', en: 'Service bookings'),
+            subtitle: navText(
+              ar: 'من طلب خدمة وحالة كل حجز حتى يكتمل',
+              en: 'Who booked a service and each booking status',
+            ),
+            group: groupDaily,
+            onTap: (_) => _openPage(
+              const MonitoringOperationsListScreen(
+                mode: MonitoringOperationsMode.services,
+              ),
+            ),
           ),
         if (canPermission('orders.modify'))
           AppUserDrawerItem(
@@ -1419,6 +1461,14 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       canTaxiRides: _taxiAvailable && canPermission('taxi.rides.read'),
       taxiLoading: _taxiLoading,
       taxiCounters: _taxiCounters,
+      canServices: _servicesAvailable && canPermission('services.read'),
+      servicesLoading: _servicesLoading,
+      serviceCounters: _serviceCounters,
+      onOpenServiceBookings: () => _openPage(
+        const MonitoringOperationsListScreen(
+          mode: MonitoringOperationsMode.services,
+        ),
+      ),
       onOpenTaxiRides: (status) =>
           _openPage(MonitoringTaxiRidesScreen(initialStatus: status)),
       userName: auth.user?.fullName,
@@ -1440,6 +1490,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             label: navText(ar: 'رحلات التكسي', en: 'Taxi rides'),
             color: const Color(0xFFF59E0B),
             onTap: () => _openPage(const MonitoringTaxiRidesScreen()),
+          ),
+        if (canPermission('services.read'))
+          AdminQuickAction(
+            icon: Icons.event_available_rounded,
+            label: navText(ar: 'حجوزات الخدمات', en: 'Service bookings'),
+            color: const Color(0xFF0EA5E9),
+            onTap: () => _openPage(
+              const MonitoringOperationsListScreen(
+                mode: MonitoringOperationsMode.services,
+              ),
+            ),
           ),
         if (canPermission('delivery.couriers.read'))
           AdminQuickAction(
@@ -1653,6 +1714,10 @@ class _AdminDashboardBody extends StatelessWidget {
   final bool canTaxiRides;
   final bool taxiLoading;
   final Map<String, dynamic> taxiCounters;
+  final bool canServices;
+  final bool servicesLoading;
+  final Map<String, dynamic> serviceCounters;
+  final VoidCallback onOpenServiceBookings;
   final void Function(String? status) onOpenTaxiRides;
   final String? userName;
   final List<AdminQuickAction> quickActions;
@@ -1695,12 +1760,17 @@ class _AdminDashboardBody extends StatelessWidget {
     required this.canTaxiRides,
     required this.taxiLoading,
     required this.taxiCounters,
+    required this.canServices,
+    required this.servicesLoading,
+    required this.serviceCounters,
+    required this.onOpenServiceBookings,
     required this.onOpenTaxiRides,
     required this.userName,
     required this.quickActions,
   });
 
   int _taxi(String key) => (taxiCounters[key] as num?)?.toInt() ?? 0;
+  int _svc(String key) => (serviceCounters[key] as num?)?.toInt() ?? 0;
 
   @override
   Widget build(BuildContext context) {
@@ -1893,6 +1963,71 @@ class _AdminDashboardBody extends StatelessWidget {
                         : 'Open reports that need follow-up',
                     color: const Color(0xFFDC2626),
                     onTap: () => onOpenTaxiRides('active'),
+                  ),
+                ];
+                return _dashboardCardGrid(children, constraints.maxWidth);
+              },
+            ),
+          ],
+          if (canServices) ...[
+            const SizedBox(height: 22),
+            _SectionHeader(
+              title: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'حجوزات الخدمات'
+                  : 'Service bookings',
+              subtitle: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'من طلب خدمة، وما يحتاج متابعة الآن'
+                  : 'Who booked a service, and what needs follow-up',
+              actionLabel: Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'كل الحجوزات'
+                  : 'All bookings',
+              onAction: onOpenServiceBookings,
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final ar = Localizations.localeOf(context).languageCode == 'ar';
+                String v(int n) => servicesLoading ? '...' : countFormatter(n);
+                final children = [
+                  _ActionMetricCard(
+                    icon: Icons.event_note_rounded,
+                    title: ar ? 'حجوزات جارية' : 'Open bookings',
+                    value: v(_svc('active')),
+                    hint: ar
+                        ? 'طلبات خدمة لم تكتمل بعد'
+                        : 'Service requests not finished yet',
+                    color: const Color(0xFF0EA5E9),
+                    onTap: onOpenServiceBookings,
+                  ),
+                  _ActionMetricCard(
+                    icon: Icons.notification_important_rounded,
+                    title: ar ? 'تحتاج متابعة' : 'Need attention',
+                    value: v(_svc('needsAttention')),
+                    hint: ar
+                        ? 'بانتظار رد مقدم الخدمة أو عليها بلاغ'
+                        : 'Waiting for the provider, or reported',
+                    color: const Color(0xFFF59E0B),
+                    onTap: onOpenServiceBookings,
+                  ),
+                  _ActionMetricCard(
+                    icon: Icons.schedule_rounded,
+                    title: ar ? 'متأخرة' : 'Delayed',
+                    value: v(_svc('delayed')),
+                    hint: ar
+                        ? 'تجاوزت موعدها ولم تُنجز'
+                        : 'Past their time and not done',
+                    color: const Color(0xFFFB7185),
+                    onTap: onOpenServiceBookings,
+                  ),
+                  _ActionMetricCard(
+                    icon: Icons.task_alt_rounded,
+                    title: ar ? 'مكتملة اليوم' : 'Completed today',
+                    value: v(_svc('completedToday')),
+                    hint: ar
+                        ? 'ملغاة اليوم: ${v(_svc('cancelledToday'))}'
+                        : 'Cancelled today: ${v(_svc('cancelledToday'))}',
+                    color: const Color(0xFF34D399),
+                    onTap: onOpenServiceBookings,
                   ),
                 ];
                 return _dashboardCardGrid(children, constraints.maxWidth);

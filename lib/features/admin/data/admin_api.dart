@@ -188,6 +188,12 @@ class AdminApi {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
+  /// عدّادات حجوزات الخدمات (الجارية، اليوم، المتأخرة، تحتاج متابعة).
+  Future<Map<String, dynamic>> monitoringServiceCounters() async {
+    final response = await dio.get('/api/admin/monitoring/services/counters');
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
   /// عدّادات رحلات التكسي (نشطة، بانتظار كابتن، اليوم، الإيراد).
   Future<Map<String, dynamic>> monitoringTaxiCounters() async {
     final response = await dio.get('/api/admin/monitoring/taxi/counters');

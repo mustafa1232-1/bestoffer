@@ -142,6 +142,11 @@ adminRouter.get(
   monitoring.taxiRides
 );
 adminRouter.get(
+  "/monitoring/services/counters",
+  requirePermission("services.read"),
+  monitoring.serviceCounters
+);
+adminRouter.get(
   "/monitoring/taxi/counters",
   requirePermission("taxi.rides.read"),
   monitoring.taxiCounters

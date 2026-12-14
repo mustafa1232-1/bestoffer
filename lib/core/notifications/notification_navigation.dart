@@ -23,6 +23,7 @@ import '../../features/admin/ui/admin_taxi_cash_payments_screen.dart';
 import '../../features/admin/ui/admin_taxi_governance_screen.dart';
 import '../../features/admin/ui/admin_live_carts_screen.dart';
 import '../../features/orders/ui/cart_screen.dart';
+import '../../features/admin/ui/admin_taxi_ride_control_screen.dart';
 import '../../features/admin/ui/monitoring_detail_screen.dart';
 import '../../features/admin/ui/monitoring_operations_list_screen.dart';
 import '../../features/admin/ui/monitoring_taxi_rides_screen.dart';
@@ -173,6 +174,8 @@ enum NotificationScreen {
   adminLiveCarts,
   adminTaxiRideDetails,
   adminTaxiRides,
+  adminServiceBooking,
+  adminServiceBookings,
   adminCarListing,
   adminRealEstateListing,
   adminDashboard,
@@ -1414,8 +1417,14 @@ class NotificationNavigation {
       if (target == 'admin_merchants_pending') {
         return to(NotificationScreen.adminMerchantApprovals);
       }
+      if (target == 'admin_services_requests') {
+        final requestId = payload.requestId ?? entityId;
+        if ((requestId ?? 0) > 0) {
+          return to(NotificationScreen.adminServiceBooking, id: requestId);
+        }
+        return to(NotificationScreen.adminServiceBookings);
+      }
       if (target == 'admin_services_providers_pending' ||
-          target == 'admin_services_requests' ||
           target == 'admin_services_reports') {
         return to(NotificationScreen.adminApprovalsHub);
       }
@@ -1896,10 +1905,18 @@ class NotificationNavigation {
         AdminLiveCartsScreen(initialCartId: id),
       ),
       NotificationScreen.adminTaxiRideDetails => page(
+        AdminTaxiRideControlScreen(rideId: requiredId),
+      ),
+      NotificationScreen.adminServiceBooking => page(
         MonitoringDetailScreen(
-          mode: MonitoringDetailMode.taxiRide,
+          mode: MonitoringDetailMode.serviceRequest,
           id: requiredId,
-          title: 'Ride #$requiredId',
+          title: 'Booking #$requiredId',
+        ),
+      ),
+      NotificationScreen.adminServiceBookings => page(
+        const MonitoringOperationsListScreen(
+          mode: MonitoringOperationsMode.services,
         ),
       ),
       NotificationScreen.adminTaxiRides => page(

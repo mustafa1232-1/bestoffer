@@ -13,6 +13,7 @@ import {
   SERVICE_PRICING_MODELS,
 } from "./services.constants.js";
 import * as repo from "./services.repo.js";
+import { listBackofficeNotificationUserIds } from "../admin/admin-notification-recipients.js";
 import {
   getCentralServiceCatalogItem,
   listCentralServiceCatalog,
@@ -1517,6 +1518,19 @@ export async function listProviderEmployeeActivityLogs(
   };
 }
 
+/** Super admins plus staff allowed to read services: who hears about new bookings. */
+async function listServiceBookingWatcherIds() {
+  const [superAdmins, staff] = await Promise.all([
+    repo.listSuperAdminUserIds().catch(() => []),
+    listBackofficeNotificationUserIds({ permissionKey: "services.read" }).catch(
+      () => []
+    ),
+  ]);
+  return [...new Set([...superAdmins, ...staff].map(Number))].filter(
+    (id) => Number.isInteger(id) && id > 0
+  );
+}
+
 export async function createServiceRequest({ userId, dto, attachments = [] }) {
   const created = await repo.createServiceRequestByCustomer({
     customerUserId: userId,
@@ -1572,7 +1586,7 @@ export async function createServiceRequest({ userId, dto, attachments = [] }) {
     ).catch(() => {});
   }
 
-  const superAdminIds = await repo.listSuperAdminUserIds().catch(() => []);
+  const superAdminIds = await listServiceBookingWatcherIds();
   if (superAdminIds.length > 0) {
     await createManyNotifications(
       superAdminIds.map((recipientId) => ({
@@ -1669,7 +1683,7 @@ export async function createCentralServiceRequest({
     ).catch(() => {});
   }
 
-  const superAdminIds = await repo.listSuperAdminUserIds().catch(() => []);
+  const superAdminIds = await listServiceBookingWatcherIds();
   if (superAdminIds.length > 0) {
     await createManyNotifications(
       superAdminIds.map((recipientId) => ({

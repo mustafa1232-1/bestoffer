@@ -534,6 +534,16 @@ void main() {
       _expectRoute(
         admin,
         _payload(
+          type: 'services.admin.request.created',
+          target: 'admin_services_requests',
+          requestId: 9,
+        ),
+        NotificationScreen.adminServiceBooking,
+        id: 9,
+      );
+      _expectRoute(
+        admin,
+        _payload(
           type: 'admin_pending_merchant',
           target: 'admin_merchants_pending',
         ),
