@@ -174,6 +174,14 @@ export async function earnings(req, res, next) {
   }
 }
 
+export async function earningsBreakdown(req, res, next) {
+  try {
+    res.json(await service.earningsBreakdown(req.userId, req.query.period));
+  } catch (e) {
+    next(e);
+  }
+}
+
 export async function ratings(req, res, next) {
   try {
     const out = await service.ratingsReport(req.userId);

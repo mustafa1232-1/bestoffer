@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/widgets/full_image_viewer.dart';
 import '../../../core/i18n/locale_text.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency.dart';
@@ -709,18 +710,21 @@ class _OrderTrackingDetailsScreenState
             ],
             if (order.imageUrl?.trim().isNotEmpty == true) ...[
               const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: CachedAppImage(
-                  imageUrl: order.imageUrl!,
-                  height: 170,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorWidget: (_, error, stackTrace) => Container(
-                    height: 110,
-                    alignment: Alignment.center,
-                    color: Colors.black12,
-                    child: const Icon(Icons.image_not_supported_outlined),
+              FullImageTap(
+                imageUrl: order.imageUrl,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: CachedAppImage(
+                    imageUrl: order.imageUrl!,
+                    height: 170,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, error, stackTrace) => Container(
+                      height: 110,
+                      alignment: Alignment.center,
+                      color: Colors.black12,
+                      child: const Icon(Icons.image_not_supported_outlined),
+                    ),
                   ),
                 ),
               ),

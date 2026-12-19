@@ -65,11 +65,15 @@ class ParcelsApi {
 
   // ---- back office
 
-  Future<List<Map<String, dynamic>>> adminList({String? status}) async => _rows(
+  Future<List<Map<String, dynamic>>> adminList({
+    String? status,
+    String? search,
+  }) async => _rows(
     (await _dio.get<dynamic>(
       '/api/admin/parcels',
       queryParameters: {
         if (status != null && status.trim().isNotEmpty) 'status': status,
+        if (search != null && search.trim().isNotEmpty) 'search': search,
       },
     )).data,
     'parcels',

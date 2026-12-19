@@ -1,3 +1,4 @@
+import 'package:core_design_system/core_design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -77,7 +78,7 @@ class GroupedDeliveryDashboardSection extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
         child: Card(
           key: const Key('grouped_error_card'),
-          color: Colors.red.withValues(alpha: 0.06),
+          color: context.maslakiTokens.danger.withValues(alpha: 0.06),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -142,7 +143,7 @@ class _GroupedJobCard extends ConsumerWidget {
                     horizontal: 8,
                     vertical: 4,
                   ),
-                  color: Colors.orange.withValues(alpha: 0.15),
+                  color: context.maslakiTokens.warning.withValues(alpha: 0.15),
                   child: const Text(
                     'نسخة مخزّنة — بانتظار المزامنة',
                     style: TextStyle(fontSize: 12),
@@ -249,7 +250,9 @@ class GroupedDeliveryDetailsScreen extends ConsumerWidget {
                       Container(
                         key: const Key('grouped_details_cached_banner'),
                         padding: const EdgeInsets.all(8),
-                        color: Colors.orange.withValues(alpha: 0.15),
+                        color: context.maslakiTokens.warning.withValues(
+                          alpha: 0.15,
+                        ),
                         child: const Text(
                           'نسخة مخزّنة — الإجراءات معطّلة حتى المزامنة',
                         ),
@@ -258,10 +261,12 @@ class GroupedDeliveryDetailsScreen extends ConsumerWidget {
                       Container(
                         key: const Key('grouped_error_banner'),
                         padding: const EdgeInsets.all(8),
-                        color: Colors.red.withValues(alpha: 0.1),
+                        color: context.maslakiTokens.danger.withValues(
+                          alpha: 0.1,
+                        ),
                         child: Text(
                           state.error!,
-                          style: const TextStyle(color: Colors.red),
+                          style: TextStyle(color: context.maslakiTokens.danger),
                         ),
                       ),
                     const SizedBox(height: 8),
@@ -506,9 +511,8 @@ class _CustomerDestinationCard extends StatelessWidget {
     final d = job.customer!;
     return Card(
       key: const Key('customer_destination_card'),
-      color: Theme.of(
-        context,
-      ).colorScheme.primaryContainer.withValues(alpha: 0.25),
+      color: Theme.of(context).colorScheme.primaryContainer
+          .withValues(alpha: 0.25),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -534,13 +538,18 @@ class _CustomerDestinationCard extends StatelessWidget {
             Row(
               children: [
                 _kv(
+                  context,
                   'طريقة الدفع',
                   job.paymentMethod == null
                       ? '-'
                       : paymentMethodLabel(job.paymentMethod),
                 ),
                 const SizedBox(width: 16),
-                _kv('المبلغ المطلوب', job.amountToCollect.toStringAsFixed(0)),
+                _kv(
+                  context,
+                  'المبلغ المطلوب',
+                  job.amountToCollect.toStringAsFixed(0),
+                ),
               ],
             ),
             const SizedBox(height: 6),
@@ -572,11 +581,14 @@ class _CustomerDestinationCard extends StatelessWidget {
               ],
             ),
             if (!d.hasCoordinates)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   'لا تتوفر إحداثيات دقيقة للوجهة',
-                  style: TextStyle(fontSize: 11, color: Colors.grey),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.maslakiTokens.textSecondary,
+                  ),
                 ),
               ),
           ],
@@ -585,10 +597,16 @@ class _CustomerDestinationCard extends StatelessWidget {
     );
   }
 
-  Widget _kv(String k, String v) => Column(
+  Widget _kv(BuildContext context, String k, String v) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(k, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+      Text(
+        k,
+        style: TextStyle(
+          fontSize: 12,
+          color: context.maslakiTokens.textSecondary,
+        ),
+      ),
       Text(v, style: const TextStyle(fontWeight: FontWeight.bold)),
     ],
   );

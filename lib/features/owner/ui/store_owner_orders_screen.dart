@@ -512,11 +512,11 @@ class _StoreOwnerOrdersScreenState
               ),
               if (data['warningRequired'] == true) ...[
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'تنبيه: هذا العميل يحتاج تأكيدًا إضافيًا قبل قبول الطلب.',
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
-                    color: Colors.orangeAccent,
+                    color: context.maslakiTokens.warning,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1449,16 +1449,26 @@ class _SummaryGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cards = [
-      ('pending', l10n.commonPending, pending, Colors.orange),
-      ('preparing', l10n.ownerOrdersStatusPreparing, preparing, Colors.cyan),
-      ('ready', l10n.ownerOrdersSummaryReady, ready, Colors.green),
+      ('pending', l10n.commonPending, pending, context.maslakiTokens.warning),
+      (
+        'preparing',
+        l10n.ownerOrdersStatusPreparing,
+        preparing,
+        context.maslakiTokens.secondaryAccent,
+      ),
+      (
+        'ready',
+        l10n.ownerOrdersSummaryReady,
+        ready,
+        context.maslakiTokens.success,
+      ),
       (
         'delivering',
         l10n.ownerOrdersSummaryDelivering,
         delivering,
-        Colors.blueAccent,
+        context.maslakiTokens.primaryAccent,
       ),
-      ('total', l10n.commonTotal, total, Colors.purpleAccent),
+      ('total', l10n.commonTotal, total, context.maslakiTokens.textSecondary),
     ];
 
     return Wrap(
@@ -1577,7 +1587,7 @@ class _ErrorBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: Colors.redAccent),
+          Icon(Icons.error_outline, color: context.maslakiTokens.danger),
           const SizedBox(width: 8),
           Expanded(child: Text(message)),
           if (onRetry != null)

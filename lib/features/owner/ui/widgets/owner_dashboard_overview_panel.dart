@@ -21,6 +21,7 @@ class OwnerDashboardOverviewPanel extends StatelessWidget {
   final VoidCallback onOpenCouriers;
   final VoidCallback onOpenHr;
   final VoidCallback onOpenPrinterSettings;
+  final VoidCallback onOpenSalesInsights;
   final Future<void> Function() onRequestSettlement;
 
   const OwnerDashboardOverviewPanel({
@@ -36,6 +37,7 @@ class OwnerDashboardOverviewPanel extends StatelessWidget {
     required this.onOpenCouriers,
     required this.onOpenHr,
     required this.onOpenPrinterSettings,
+    required this.onOpenSalesInsights,
     required this.onRequestSettlement,
   });
 
@@ -82,6 +84,7 @@ class OwnerDashboardOverviewPanel extends StatelessWidget {
               onOpenCouriers: onOpenCouriers,
               onOpenHr: onOpenHr,
               onOpenPrinterSettings: onOpenPrinterSettings,
+              onOpenSalesInsights: onOpenSalesInsights,
             ),
           ),
           const SizedBox(height: 14),
@@ -100,10 +103,21 @@ class OwnerDashboardOverviewPanel extends StatelessWidget {
           _PanelSectionCard(
             title: 'أفضل المنتجات',
             subtitle: 'حسب الكمية المباعة والعائد',
-            child: _RankedRows(
-              rows: metrics.topProducts,
-              emptyText: 'لا توجد منتجات مباعة حتى الآن',
-              valueLabelBuilder: (row) => formatIqd(row.grossAmount),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _RankedRows(
+                  rows: metrics.topProducts,
+                  emptyText: 'لا توجد منتجات مباعة حتى الآن',
+                  valueLabelBuilder: (row) => formatIqd(row.grossAmount),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('owner-open-sales-insights'),
+                  onPressed: onOpenSalesInsights,
+                  icon: const Icon(Icons.leaderboard_outlined),
+                  label: const Text('كل إحصائيات المبيعات'),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 14),
@@ -565,7 +579,7 @@ class _OwnerHeroPanel extends StatelessWidget {
                     width: cardWidth,
                     child: _HeroStatCard(
                       icon: Icons.insights_outlined,
-                      label: 'Ù…ØªÙˆØ³Ø· Ø§Ù„Ø·Ù„Ø¨',
+                      label: 'متوسط الطلب',
                       value: formatIqd(metrics.avgOrderValue),
                       accent: const Color(0xFFE97A2E),
                     ),
@@ -693,6 +707,7 @@ class _QuickActionsGrid extends StatelessWidget {
   final VoidCallback onOpenCouriers;
   final VoidCallback onOpenHr;
   final VoidCallback onOpenPrinterSettings;
+  final VoidCallback onOpenSalesInsights;
 
   const _QuickActionsGrid({
     required this.onOpenCurrentOrders,
@@ -703,11 +718,17 @@ class _QuickActionsGrid extends StatelessWidget {
     required this.onOpenCouriers,
     required this.onOpenHr,
     required this.onOpenPrinterSettings,
+    required this.onOpenSalesInsights,
   });
 
   @override
   Widget build(BuildContext context) {
     final actions = <_QuickAction>[
+      _QuickAction(
+        icon: Icons.leaderboard_outlined,
+        label: 'الأكثر والأقل مبيعاً',
+        onTap: onOpenSalesInsights,
+      ),
       _QuickAction(
         icon: Icons.receipt_long_outlined,
         label: 'الطلبات',

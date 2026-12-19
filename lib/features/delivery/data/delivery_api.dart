@@ -108,6 +108,18 @@ class DeliveryApi {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
+  /// Price differences, service fees and their total for a period
+  /// (day, week, month or all), with the orders behind them.
+  Future<Map<String, dynamic>> earningsBreakdown({
+    String period = 'day',
+  }) async {
+    final response = await dio.get(
+      '/api/delivery/earnings/breakdown',
+      queryParameters: {'period': period},
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
   /// Courier ratings with their linked order ids (the rating lives on the order).
   Future<Map<String, dynamic>> deliveryRatings() async {
     final response = await dio.get('/api/delivery/ratings');

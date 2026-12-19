@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/widgets/full_image_viewer.dart';
 import '../../../../core/media/cached_app_image.dart';
 import '../../../../core/utils/currency.dart';
 import '../../models/order_item_presentation_model.dart';
@@ -99,23 +100,26 @@ class OrderItemThumbnail extends StatelessWidget {
   Widget build(BuildContext context) {
     final resolved = imageUrl?.trim();
     final fallback = _fallback(context);
-    return ClipRRect(
-      borderRadius: borderRadius,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: resolved == null || resolved.isEmpty
-            ? fallback
-            : CachedAppImage(
-                imageUrl: resolved,
-                width: size,
-                height: size,
-                fit: fit,
-                maxWidthDiskCache: 128,
-                maxHeightDiskCache: 128,
-                placeholder: (context, error) => fallback,
-                errorWidget: (context, error, stackTrace) => fallback,
-              ),
+    return FullImageTap(
+      imageUrl: resolved,
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: resolved == null || resolved.isEmpty
+              ? fallback
+              : CachedAppImage(
+                  imageUrl: resolved,
+                  width: size,
+                  height: size,
+                  fit: fit,
+                  maxWidthDiskCache: 256,
+                  maxHeightDiskCache: 256,
+                  placeholder: (context, error) => fallback,
+                  errorWidget: (context, error, stackTrace) => fallback,
+                ),
+        ),
       ),
     );
   }

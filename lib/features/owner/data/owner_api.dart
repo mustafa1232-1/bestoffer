@@ -416,6 +416,16 @@ class OwnerApi {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
+  /// Best and least sellers, customers and busy times for a period
+  /// (day, week, month or all).
+  Future<Map<String, dynamic>> salesInsights({String period = 'month'}) async {
+    final response = await dio.get(
+      '/api/owner/analytics/products',
+      queryParameters: {'period': period},
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
   Future<List<dynamic>> ordersPrintReport({required String period}) async {
     final response = await dio.get(
       '/api/owner/orders/print-report',

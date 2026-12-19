@@ -2582,6 +2582,12 @@ export async function ownerAnalytics(ownerUserId) {
   return analyticsRepo.getOwnerAnalytics(ownerUserId);
 }
 
+export async function ownerSalesInsights(ownerUserId, period) {
+  const merchant = await getOwnerMerchant(ownerUserId);
+  await ensureMerchantPermission(ownerUserId, merchant.id, "view_reports");
+  return analyticsRepo.getMerchantSalesInsights(Number(merchant.id), period);
+}
+
 export async function printOrdersReport(ownerUserId, period) {
   const normalizedPeriod = String(period || "day").trim().toLowerCase();
   const merchant = await getOwnerMerchant(ownerUserId);

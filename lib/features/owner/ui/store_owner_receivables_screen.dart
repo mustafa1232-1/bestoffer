@@ -383,22 +383,22 @@ class _RequestListView extends StatelessWidget {
     required this.onTapRequest,
   });
 
-  Color _statusColor(String status) {
+  Color _statusColor(BuildContext context, String status) {
     switch (status) {
       case 'confirmed_by_admin':
       case 'confirmed_received_by_store':
-        return Colors.green;
+        return context.maslakiTokens.success;
       case 'rejected_by_admin':
       case 'cancelled':
-        return Colors.red;
+        return context.maslakiTokens.danger;
       case 'awaiting_store_confirmation':
       case 'pending_admin_confirmation':
       case 'pending_admin_review':
       case 'returned_for_revision':
       case 'issue_reported_by_store':
-        return Colors.orange;
+        return context.maslakiTokens.warning;
       default:
-        return Colors.blueGrey;
+        return context.maslakiTokens.textSecondary;
     }
   }
 
@@ -473,11 +473,15 @@ class _RequestListView extends StatelessWidget {
                 ),
                 trailing: Chip(
                   label: Text(_statusLabel(context, request.status)),
-                  backgroundColor: _statusColor(request.status)
-                      .withValues(alpha: 0.12),
-                  side: BorderSide(color: _statusColor(request.status)),
+                  backgroundColor: _statusColor(
+                    context,
+                    request.status,
+                  ).withValues(alpha: 0.12),
+                  side: BorderSide(
+                    color: _statusColor(context, request.status),
+                  ),
                   labelStyle: TextStyle(
-                    color: _statusColor(request.status),
+                    color: _statusColor(context, request.status),
                     fontWeight: FontWeight.w700,
                   ),
                 ),

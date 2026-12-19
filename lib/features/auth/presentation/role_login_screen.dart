@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/app_localizations_context.dart';
+import '../../../core/i18n/locale_text.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/maslaki_brand_mark.dart';
@@ -196,169 +197,155 @@ class _RoleLoginScreenState extends ConsumerState<RoleLoginScreen> {
                             ),
                           ],
                         ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const Row(
-                              children: [
-                                MaslakiBrandMark(size: 46, borderRadius: 14),
-                                SizedBox(width: 12),
-                                Expanded(
-                                  child: MaslakiWordmark(
-                                    arabicSize: 22,
-                                    latinSize: 9.5,
-                                    latinLetterSpacing: 3.6,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Row(
+                                children: [
+                                  MaslakiBrandMark(size: 46, borderRadius: 14),
+                                  SizedBox(width: 12),
+                                  Expanded(
+                                    child: MaslakiWordmark(
+                                      arabicSize: 22,
+                                      latinSize: 9.5,
+                                      latinLetterSpacing: 3.6,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                    ),
                                   ),
+                                ],
+                              ),
+                              const SizedBox(height: 18),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      _title(context),
+                                      style: TextStyle(
+                                        color: tokens.textPrimary,
+                                        fontSize: 21,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  PopupMenuButton<String>(
+                                    tooltip: context.l10n.commonLanguage,
+                                    icon: Icon(
+                                      Icons.translate_rounded,
+                                      color: tokens.textPrimary,
+                                    ),
+                                    onSelected: (code) {
+                                      ref
+                                          .read(
+                                            appSettingsControllerProvider
+                                                .notifier,
+                                          )
+                                          .setLocale(Locale(code));
+                                    },
+                                    itemBuilder: (menuContext) => [
+                                      PopupMenuItem(
+                                        value: 'ar',
+                                        child: Text(
+                                          menuContext.l10n.commonArabic,
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'en',
+                                        child: Text(
+                                          menuContext.l10n.commonEnglish,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                context.l10n.authLoginTagline,
+                                style: TextStyle(
+                                  color: tokens.textSecondary,
+                                  fontSize: 13,
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            Row(
-                              children: [
-                                Expanded(
+                              ),
+                              _Field(
+                                controller: phoneCtrl,
+                                label: context.l10n.authPhoneLabel,
+                                hint: '0770xxxxxxx',
+                                keyboardType: TextInputType.phone,
+                                textDirection: TextDirection.ltr,
+                                errorText: _phoneError,
+                                onChanged: (_) {
+                                  if (_phoneError == null) return;
+                                  setState(() => _phoneError = null);
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                              _Field(
+                                controller: pinCtrl,
+                                label: context.l10n.authPinLabel,
+                                hint: '****',
+                                keyboardType: TextInputType.number,
+                                obscure: true,
+                                textDirection: TextDirection.ltr,
+                                errorText: _pinError,
+                                onChanged: (_) {
+                                  if (_pinError == null) return;
+                                  setState(() => _pinError = null);
+                                },
+                              ),
+                              const SizedBox(height: 14),
+                              if (auth.error != null && _pinError != auth.error)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
                                   child: Text(
-                                    _title(context),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 21,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                    auth.error!,
+                                    style: TextStyle(color: tokens.danger),
+                                    textAlign: TextAlign.start,
                                   ),
                                 ),
-                                PopupMenuButton<String>(
-                                  tooltip: context.l10n.commonLanguage,
-                                  icon: Icon(
-                                    Icons.translate_rounded,
-                                    color: tokens.textPrimary,
+                              ElevatedButton(
+                                onPressed: auth.loading
+                                    ? null
+                                    : () => _submitLogin(context),
+                                child: auth.loading
+                                    ? const SizedBox(
+                                        height: 18,
+                                        width: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Text(context.l10n.authLogin),
+                              ),
+                              const SizedBox(height: 8),
+                              TextButton(
+                                onPressed: auth.loading
+                                    ? null
+                                    : () => _requestPinReset(context),
+                                child: Text(
+                                  'نسيت الرمز الخاص بي',
+                                  style: TextStyle(color: tokens.textPrimary),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              if (widget.scope == RoleLoginScope.owner)
+                                _CreateAccountButton(
+                                  label: context.l10n.authCreateOwnerAccount,
+                                  builder: (_) => const OwnerRegisterScreen(),
+                                ),
+                              if (widget.scope == RoleLoginScope.taxiCaptain)
+                                _CreateAccountButton(
+                                  label: context.lt(
+                                    ar: 'إنشاء حساب كابتن',
+                                    en: 'Create a captain account',
                                   ),
-                                  onSelected: (code) {
-                                    ref
-                                        .read(
-                                          appSettingsControllerProvider
-                                              .notifier,
-                                        )
-                                        .setLocale(Locale(code));
-                                  },
-                                  itemBuilder: (menuContext) => [
-                                    PopupMenuItem(
-                                      value: 'ar',
-                                      child: Text(
-                                        menuContext.l10n.commonArabic,
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'en',
-                                      child: Text(
-                                        menuContext.l10n.commonEnglish,
-                                      ),
-                                    ),
-                                  ],
+                                  builder: (_) =>
+                                      const TaxiCaptainRegisterScreen(),
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              context.l10n.authLoginTagline,
-                              style: TextStyle(
-                                color: tokens.textSecondary,
-                                fontSize: 13,
-                              ),
-                            ),
-                            _Field(
-                              controller: phoneCtrl,
-                              label: context.l10n.authPhoneLabel,
-                              hint: '0770xxxxxxx',
-                              keyboardType: TextInputType.phone,
-                              textDirection: TextDirection.ltr,
-                              errorText: _phoneError,
-                              onChanged: (_) {
-                                if (_phoneError == null) return;
-                                setState(() => _phoneError = null);
-                              },
-                            ),
-                            const SizedBox(height: 12),
-                            _Field(
-                              controller: pinCtrl,
-                              label: context.l10n.authPinLabel,
-                              hint: '****',
-                              keyboardType: TextInputType.number,
-                              obscure: true,
-                              textDirection: TextDirection.ltr,
-                              errorText: _pinError,
-                              onChanged: (_) {
-                                if (_pinError == null) return;
-                                setState(() => _pinError = null);
-                              },
-                            ),
-                            const SizedBox(height: 14),
-                            if (auth.error != null && _pinError != auth.error)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: Text(
-                                  auth.error!,
-                                  style: const TextStyle(color: Colors.amber),
-                                  textAlign: TextAlign.start,
-                                ),
-                              ),
-                            ElevatedButton(
-                              onPressed: auth.loading
-                                  ? null
-                                  : () => _submitLogin(context),
-                              child: auth.loading
-                                  ? const SizedBox(
-                                      height: 18,
-                                      width: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : Text(context.l10n.authLogin),
-                            ),
-                            const SizedBox(height: 8),
-                            TextButton(
-                              onPressed: auth.loading
-                                  ? null
-                                  : () => _requestPinReset(context),
-                              child: const Text(
-                                'نسيت الرمز الخاص بي',
-                                style: TextStyle(color: Colors.white),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            if (widget.scope == RoleLoginScope.owner)
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const OwnerRegisterScreen(),
-                                    ),
-                                  );
-                                },
-                                child: Text(
-                                  context.l10n.authCreateOwnerAccount,
-                                  style: const TextStyle(color: Colors.white),
-                                ),
-                              ),
-                            if (widget.scope == RoleLoginScope.taxiCaptain)
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const TaxiCaptainRegisterScreen(),
-                                    ),
-                                  );
-                                },
-                                child: Text(
-                                  context.l10n.authTaxiCaptainAccount,
-                                  style: const TextStyle(color: Colors.white),
-                                ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -369,6 +356,30 @@ class _RoleLoginScreenState extends ConsumerState<RoleLoginScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CreateAccountButton extends StatelessWidget {
+  const _CreateAccountButton({required this.label, required this.builder});
+
+  final String label;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.maslakiTokens;
+    return OutlinedButton.icon(
+      key: const ValueKey('role-login-create-account'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: tokens.textPrimary,
+        side: BorderSide(color: tokens.primaryAccent, width: 1.5),
+        minimumSize: const Size.fromHeight(50),
+      ),
+      onPressed: () =>
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: builder)),
+      icon: const Icon(Icons.person_add_alt_1_rounded),
+      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
     );
   }
 }

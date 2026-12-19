@@ -990,7 +990,11 @@ class _Banner extends StatelessWidget {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(12),
-      color: (danger ? Colors.red : Colors.blue).withValues(alpha: 0.12),
+      color:
+          (danger
+                  ? context.maslakiTokens.danger
+                  : context.maslakiTokens.primaryAccent)
+              .withValues(alpha: 0.12),
     ),
     child: Text(text),
   );

@@ -94,6 +94,7 @@ ownerRouter.post(
   revisions.rejectRevision
 );
 ownerRouter.get("/analytics", c.analytics);
+ownerRouter.get("/analytics/products", c.salesInsights);
 ownerRouter.get("/orders/print-report", c.printOrdersReport);
 ownerRouter.get("/settlements/summary", c.settlementSummary);
 ownerRouter.get("/subscription/summary", c.monthlySubscriptionSummary);

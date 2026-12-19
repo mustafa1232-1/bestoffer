@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/i18n/locale_text.dart';
 import '../../../core/utils/currency.dart';
 import '../state/delivery_controller.dart';
+import 'delivery_money_panel.dart';
 import 'delivery_order_detail_screen.dart';
 
 double _money(dynamic v) =>
@@ -48,6 +49,7 @@ class DeliveryEarningsScreen extends ConsumerStatefulWidget {
 
 class _DeliveryEarningsScreenState
     extends ConsumerState<DeliveryEarningsScreen> {
+  final _moneyPanel = GlobalKey<DeliveryMoneyPanelState>();
   Map<String, dynamic>? _data;
   bool _loading = true;
   String? _error;
@@ -58,9 +60,10 @@ class _DeliveryEarningsScreenState
     unawaited(_load());
   }
 
-  Future<void> _load() async {
+  /// A pull to refresh keeps the page up, so the chosen period stays.
+  Future<void> _load({bool silent = false}) async {
     setState(() {
-      _loading = true;
+      _loading = !silent;
       _error = null;
     });
     try {
@@ -96,10 +99,18 @@ class _DeliveryEarningsScreenState
             : _error != null
             ? _ErrorRetry(message: _error!, onRetry: _load)
             : RefreshIndicator(
-                onRefresh: _load,
+                onRefresh: () async {
+                  final panel = _moneyPanel.currentState;
+                  await Future.wait([
+                    _load(silent: true),
+                    if (panel != null) panel.refresh(),
+                  ]);
+                },
                 child: ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
+                    DeliveryMoneyPanel(key: _moneyPanel),
+                    const SizedBox(height: 18),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -125,47 +136,6 @@ class _DeliveryEarningsScreenState
                             en: 'Done month',
                           ),
                           value: '${_int(_data?['completedMonthCount'])}',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _MetricChip(
-                          label: context.lt(
-                            ar: 'Ø±Ø³ÙˆÙ… Ø§Ù„Ø®Ø¯Ù…Ø©',
-                            en: 'Service fee',
-                          ),
-                          value: formatIqd(_money(_data?['serviceFeeSum'])),
-                        ),
-                        _MetricChip(
-                          label: context.lt(
-                            ar: 'Ø°Ù…Ø© Ø§Ù„ØªØ·Ø¨ÙŠÙ‚',
-                            en: 'App due',
-                          ),
-                          value: formatIqd(
-                            _money(_data?['appDueFromDeliverySum']),
-                          ),
-                        ),
-                        _MetricChip(
-                          label: context.lt(
-                            ar: 'Ø§Ù„ÙØ±ÙˆÙ‚Ø§Øª',
-                            en: 'Differences',
-                          ),
-                          value: formatIqd(
-                            _money(_data?['differenceAmountSum']),
-                          ),
-                        ),
-                        _MetricChip(
-                          label: context.lt(
-                            ar: 'ØµØ§ÙÙŠ Ø§Ù„Ù…ØªØ¬Ø±',
-                            en: 'Store net',
-                          ),
-                          value: formatIqd(
-                            _money(_data?['storeNetReceivedAmountSum']),
-                          ),
                         ),
                       ],
                     ),
@@ -300,9 +270,8 @@ class _DeliveryRatingsScreenState extends ConsumerState<DeliveryRatingsScreen> {
                       children: [
                         _MetricChip(
                           label: context.lt(ar: 'المتوسط', en: 'Average'),
-                          value: _money(
-                            _data?['averageRating'],
-                          ).toStringAsFixed(1),
+                          value: _money(_data?['averageRating'])
+                              .toStringAsFixed(1),
                         ),
                         _MetricChip(
                           label: context.lt(ar: 'عدد التقييمات', en: 'Count'),
@@ -525,12 +494,12 @@ class _DeliveryReconciliationScreenState
                                             ? Icons.receipt_long_outlined
                                             : Icons.verified_outlined,
                                         color: noReceipt
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.error
-                                            : Theme.of(
-                                                context,
-                                              ).colorScheme.primary,
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .error
+                                            : Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
                                       ),
                                     ],
                                   ),
@@ -635,9 +604,9 @@ class _DeliveryReconciliationScreenState
                                           en: 'No receipt: awaiting admin review',
                                         ),
                                         style: TextStyle(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.error,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .error,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),

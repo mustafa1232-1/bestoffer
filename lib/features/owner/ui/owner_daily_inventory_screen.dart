@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maslaki/core/media/cached_app_image.dart';
 
+import '../../../core/widgets/full_image_viewer.dart';
 import '../../products/models/product_model.dart';
 import '../state/owner_controller.dart';
 
@@ -411,20 +412,24 @@ class _ProductThumb extends StatelessWidget {
   Widget build(BuildContext context) {
     final imageUrl = product.imageUrl;
     final scheme = Theme.of(context).colorScheme;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        width: 56,
-        height: 56,
-        color: scheme.surfaceContainerHighest,
-        child: imageUrl == null || imageUrl.trim().isEmpty
-            ? Icon(Icons.inventory_2_outlined, color: scheme.onSurfaceVariant)
-            : CachedAppImage(
-                imageUrl: imageUrl,
-                fit: BoxFit.cover,
-                width: 56,
-                height: 56,
-              ),
+    return FullImageTap(
+      imageUrl: imageUrl,
+      title: product.name,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 56,
+          height: 56,
+          color: scheme.surfaceContainerHighest,
+          child: imageUrl == null || imageUrl.trim().isEmpty
+              ? Icon(Icons.inventory_2_outlined, color: scheme.onSurfaceVariant)
+              : CachedAppImage(
+                  imageUrl: imageUrl,
+                  fit: BoxFit.cover,
+                  width: 56,
+                  height: 56,
+                ),
+        ),
       ),
     );
   }

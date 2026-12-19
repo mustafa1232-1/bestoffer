@@ -500,7 +500,7 @@ class _TaxiCaptainRegisterScreenState
     return showMaslakiBottomSheet<T>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF12263A),
+      backgroundColor: context.maslakiTokens.cardPrimary,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
@@ -512,9 +512,10 @@ class _TaxiCaptainRegisterScreenState
                 ? items
                 : items
                       .where(
-                        (item) => labelOf(
-                          item,
-                        ).toLowerCase().contains(query.trim().toLowerCase()),
+                        (item) =>
+                            labelOf(item)
+                                .toLowerCase()
+                                .contains(query.trim().toLowerCase()),
                       )
                       .toList(growable: false);
             return SafeArea(
@@ -535,8 +536,8 @@ class _TaxiCaptainRegisterScreenState
                           Expanded(
                             child: Text(
                               title,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: context.maslakiTokens.textPrimary,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -544,9 +545,9 @@ class _TaxiCaptainRegisterScreenState
                           ),
                           IconButton(
                             onPressed: () => Navigator.of(sheetContext).pop(),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.close_rounded,
-                              color: Colors.white70,
+                              color: context.maslakiTokens.textSecondary,
                             ),
                           ),
                         ],
@@ -554,12 +555,14 @@ class _TaxiCaptainRegisterScreenState
                       const SizedBox(height: 10),
                       TextField(
                         autofocus: true,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(
+                          color: context.maslakiTokens.textPrimary,
+                        ),
                         decoration: InputDecoration(
                           prefixIcon: const Icon(Icons.search_rounded),
                           hintText: 'بحث',
                           hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.55),
+                            color: context.maslakiTokens.textMuted,
                           ),
                         ),
                         onChanged: (value) =>
@@ -573,7 +576,7 @@ class _TaxiCaptainRegisterScreenState
                                   emptyText,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color: Colors.white.withOpacity(0.7),
+                                    color: context.maslakiTokens.textSecondary,
                                   ),
                                 ),
                               )
@@ -581,7 +584,7 @@ class _TaxiCaptainRegisterScreenState
                                 itemCount: filtered.length,
                                 separatorBuilder: (context, index) => Divider(
                                   height: 1,
-                                  color: Colors.white.withOpacity(0.08),
+                                  color: context.maslakiTokens.borderSubtle,
                                 ),
                                 itemBuilder: (context, index) {
                                   final item = filtered[index];
@@ -590,19 +593,24 @@ class _TaxiCaptainRegisterScreenState
                                     contentPadding: EdgeInsets.zero,
                                     title: Text(
                                       labelOf(item),
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: TextStyle(
+                                        color:
+                                            context.maslakiTokens.textPrimary,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                     trailing: selected
                                         ? Icon(
                                             Icons.check_circle_rounded,
-                                            color: Colors.amber.shade300,
+                                            color: context
+                                                .maslakiTokens
+                                                .primaryAccent,
                                           )
-                                        : const Icon(
+                                        : Icon(
                                             Icons.chevron_right_rounded,
-                                            color: Colors.white54,
+                                            color: context
+                                                .maslakiTokens
+                                                .textSecondary,
                                           ),
                                     onTap: () =>
                                         Navigator.of(sheetContext).pop(item),
@@ -759,9 +767,9 @@ class _TaxiCaptainRegisterScreenState
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.18),
+                          color: context.maslakiTokens.borderSubtle,
                         ),
-                        color: Colors.white.withOpacity(0.08),
+                        color: context.maslakiTokens.cardPrimary,
                       ),
                       child: SingleChildScrollView(
                         child: Column(
@@ -772,17 +780,17 @@ class _TaxiCaptainRegisterScreenState
                               children: [
                                 IconButton(
                                   onPressed: () => Navigator.of(context).pop(),
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.arrow_back,
-                                    color: Colors.white,
+                                    color: context.maslakiTokens.textPrimary,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     l10n.authTaxiCaptainAccount,
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: context.maslakiTokens.textPrimary,
                                       fontSize: 20,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -793,8 +801,8 @@ class _TaxiCaptainRegisterScreenState
                             const SizedBox(height: 6),
                             Text(
                               l10n.taxiCaptainSectionCaptain,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: context.maslakiTokens.textPrimary,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -877,8 +885,8 @@ class _TaxiCaptainRegisterScreenState
                             const SizedBox(height: 12),
                             Text(
                               l10n.taxiCaptainSectionCar,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: context.maslakiTokens.textPrimary,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -1521,17 +1529,20 @@ class _ConsentCard extends StatelessWidget {
               ),
             ],
           ),
-          CheckboxListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: accepted,
-            activeColor: tokens.primaryAccent,
-            checkColor: Colors.white,
-            onChanged: (value) => onChanged(value == true),
-            title: Text(
-              l10n.taxiCaptainConsentCheckbox,
-              style: TextStyle(color: tokens.textPrimary, fontSize: 13),
+          Material(
+            type: MaterialType.transparency,
+            child: CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: accepted,
+              activeColor: tokens.primaryAccent,
+              checkColor: Theme.of(context).colorScheme.onPrimary,
+              onChanged: (value) => onChanged(value == true),
+              title: Text(
+                l10n.taxiCaptainConsentCheckbox,
+                style: TextStyle(color: tokens.textPrimary, fontSize: 13),
+              ),
             ),
           ),
           if (errorText != null)
@@ -1583,13 +1594,13 @@ class _Field extends StatelessWidget {
       keyboardType: keyboardType,
       obscureText: obscure,
       textDirection: textDirection,
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: context.maslakiTokens.textPrimary),
       decoration: InputDecoration(
         labelText: label,
         errorText: errorText,
         hintText: hint,
-        hintStyle: TextStyle(color: Colors.white.withOpacity(0.55)),
-        labelStyle: TextStyle(color: Colors.white.withOpacity(0.85)),
+        hintStyle: TextStyle(color: context.maslakiTokens.textMuted),
+        labelStyle: TextStyle(color: context.maslakiTokens.textSecondary),
       ),
     );
   }
@@ -1625,7 +1636,9 @@ class _CatalogListField extends StatelessWidget {
           enabled: enabled,
           suffixIcon: Icon(
             Icons.format_list_bulleted_rounded,
-            color: enabled ? Colors.white70 : Colors.white38,
+            color: enabled
+                ? context.maslakiTokens.textSecondary
+                : context.maslakiTokens.textMuted,
           ),
         ),
         child: Row(
@@ -1637,8 +1650,8 @@ class _CatalogListField extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: hasValue
-                      ? Colors.white
-                      : Colors.white.withOpacity(enabled ? 0.55 : 0.35),
+                      ? context.maslakiTokens.textPrimary
+                      : context.maslakiTokens.textMuted,
                   fontWeight: hasValue ? FontWeight.w600 : FontWeight.w400,
                 ),
               ),
@@ -1646,7 +1659,9 @@ class _CatalogListField extends StatelessWidget {
             const SizedBox(width: 8),
             Icon(
               Icons.keyboard_arrow_down_rounded,
-              color: enabled ? Colors.amber.shade300 : Colors.white38,
+              color: enabled
+                  ? context.maslakiTokens.primaryAccent
+                  : context.maslakiTokens.textMuted,
             ),
           ],
         ),

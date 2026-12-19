@@ -1,17 +1,59 @@
+import 'dart:async';
+
+import 'package:core_design_system/core_design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/parcels_api.dart';
 import 'parcels_screens.dart';
 
-class AdminParcelsScreen extends ConsumerStatefulWidget {
-  const AdminParcelsScreen({super.key});
+class AdminParcelsScreen extends StatefulWidget {
+  const AdminParcelsScreen({super.key, this.canManage = true});
+
+  final bool canManage;
 
   @override
-  ConsumerState<AdminParcelsScreen> createState() => _AdminParcelsScreenState();
+  State<AdminParcelsScreen> createState() => _AdminParcelsScreenState();
 }
 
-class _AdminParcelsScreenState extends ConsumerState<AdminParcelsScreen> {
+class _AdminParcelsScreenState extends State<AdminParcelsScreen> {
+  final _view = GlobalKey<AdminParcelsViewState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('توصيل الطلبات للزبائن'),
+        actions: [
+          IconButton(
+            tooltip: 'تحديث الطلبات',
+            onPressed: () => _view.currentState?.refresh(),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: AdminParcelsView(key: _view, canManage: widget.canManage),
+      ),
+    );
+  }
+}
+
+/// The parcel requests themselves, without a page around them, so the staff
+/// orders panel can show them beside the shop orders. Refreshes every 15
+/// seconds. [canManage] shows the assign and cancel buttons.
+class AdminParcelsView extends ConsumerStatefulWidget {
+  const AdminParcelsView({super.key, this.canManage = true});
+
+  final bool canManage;
+
+  @override
+  ConsumerState<AdminParcelsView> createState() => AdminParcelsViewState();
+}
+
+class AdminParcelsViewState extends ConsumerState<AdminParcelsView> {
+  static const _refreshEvery = Duration(seconds: 15);
   static const _filters = <(String?, String)>[
     (null, 'الكل'),
     ('pending', 'بانتظار مندوب'),
@@ -21,6 +63,9 @@ class _AdminParcelsScreenState extends ConsumerState<AdminParcelsScreen> {
     ('cancelled', 'ملغاة'),
   ];
 
+  final _search = TextEditingController();
+  Timer? _timer;
+  int _request = 0;
   String? _status;
   bool _loading = true;
   String? _error;
@@ -30,24 +75,45 @@ class _AdminParcelsScreenState extends ConsumerState<AdminParcelsScreen> {
   void initState() {
     super.initState();
     Future.microtask(_load);
+    _timer = Timer.periodic(_refreshEvery, (_) {
+      if (mounted && !_loading) unawaited(_load(silent: true));
+    });
   }
 
-  Future<void> _load() async {
-    if (mounted) setState(() => _loading = true);
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> refresh() => _load();
+
+  Future<void> _load({bool silent = false}) async {
+    if (!mounted) return;
+    // Only the newest request may fill the list: a slow answer for an old
+    // filter or search must not replace the one on screen.
+    final request = ++_request;
+    if (!silent) setState(() => _loading = true);
     try {
       final items = await ref
           .read(parcelsApiProvider)
-          .adminList(status: _status);
-      if (!mounted) return;
+          .adminList(status: _status, search: _search.text.trim());
+      if (!mounted || request != _request) return;
       setState(() {
         _items = items;
         _error = null;
+        _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
-      setState(() => _error = parcelErrorText(error));
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      if (!mounted || request != _request) return;
+      setState(() {
+        if (!silent) {
+          _items = const [];
+          _error = parcelErrorText(error);
+        }
+        _loading = false;
+      });
     }
   }
 
@@ -135,46 +201,51 @@ class _AdminParcelsScreenState extends ConsumerState<AdminParcelsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('توصيل الطلبات للزبائن'),
-        actions: [
-          IconButton(
-            tooltip: 'تحديث الطلبات',
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            SizedBox(
-              height: 58,
-              child: ListView.separated(
-                padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 6),
-                scrollDirection: Axis.horizontal,
-                itemCount: _filters.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final filter = _filters[index];
-                  return ChoiceChip(
-                    key: ValueKey('admin-parcel-filter-${filter.$1 ?? 'all'}'),
-                    label: Text(filter.$2),
-                    selected: _status == filter.$1,
-                    onSelected: (_) {
-                      setState(() => _status = filter.$1);
-                      _load();
-                    },
-                  );
-                },
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+          child: TextField(
+            key: const ValueKey('admin-parcel-search'),
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              isDense: true,
+              prefixIcon: const Icon(Icons.search_rounded),
+              labelText: 'رقم الطلب، الاسم، الهاتف أو العنوان',
+              suffixIcon: IconButton(
+                tooltip: 'بحث',
+                onPressed: _load,
+                icon: const Icon(Icons.arrow_forward_rounded),
               ),
             ),
-            if (_loading) const LinearProgressIndicator(minHeight: 2),
-            Expanded(child: _content()),
-          ],
+            onSubmitted: (_) => _load(),
+          ),
         ),
-      ),
+        SizedBox(
+          height: 58,
+          child: ListView.separated(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 6),
+            scrollDirection: Axis.horizontal,
+            itemCount: _filters.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final filter = _filters[index];
+              return ChoiceChip(
+                key: ValueKey('admin-parcel-filter-${filter.$1 ?? 'all'}'),
+                label: Text(filter.$2),
+                selected: _status == filter.$1,
+                onSelected: (_) {
+                  setState(() => _status = filter.$1);
+                  _load();
+                },
+              );
+            },
+          ),
+        ),
+        if (_loading) const LinearProgressIndicator(minHeight: 2),
+        Expanded(child: _content()),
+      ],
     );
   }
 
@@ -225,6 +296,7 @@ class _AdminParcelsScreenState extends ConsumerState<AdminParcelsScreen> {
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) => _AdminParcelCard(
           _items[index],
+          canManage: widget.canManage,
           onAssign: () => _assign(_items[index]),
           onCancel: () => _cancel(_items[index]),
         ),
@@ -236,11 +308,13 @@ class _AdminParcelsScreenState extends ConsumerState<AdminParcelsScreen> {
 class _AdminParcelCard extends StatelessWidget {
   const _AdminParcelCard(
     this.parcel, {
+    required this.canManage,
     required this.onAssign,
     required this.onCancel,
   });
 
   final Map<String, dynamic> parcel;
+  final bool canManage;
   final VoidCallback onAssign;
   final VoidCallback onCancel;
 
@@ -303,7 +377,7 @@ class _AdminParcelCard extends StatelessWidget {
               ),
             ),
           ],
-          if (status == 'pending' || status == 'accepted') ...[
+          if (canManage && (status == 'pending' || status == 'accepted')) ...[
             const SizedBox(height: 12),
             Row(
               children: [
@@ -372,11 +446,15 @@ class _CourierPicker extends StatelessWidget {
                         enabled: available,
                         leading: CircleAvatar(
                           backgroundColor: online
-                              ? Colors.green.withValues(alpha: 0.15)
+                              ? context.maslakiTokens.success.withValues(
+                                  alpha: 0.15,
+                                )
                               : null,
                           child: Icon(
                             Icons.delivery_dining_rounded,
-                            color: online ? Colors.green : null,
+                            color: online
+                                ? context.maslakiTokens.success
+                                : null,
                           ),
                         ),
                         title: Text('${courier['name'] ?? 'مندوب'}'),
@@ -419,10 +497,10 @@ class _StatusBadge extends StatelessWidget {
       _ => status,
     };
     final color = switch (status) {
-      'delivered' => Colors.green,
-      'cancelled' => Colors.red,
-      'picked_up' => Colors.blue,
-      _ => Colors.orange,
+      'delivered' => context.maslakiTokens.success,
+      'cancelled' => context.maslakiTokens.danger,
+      'picked_up' => context.maslakiTokens.primaryAccent,
+      _ => context.maslakiTokens.warning,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),

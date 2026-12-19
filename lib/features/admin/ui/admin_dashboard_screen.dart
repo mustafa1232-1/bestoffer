@@ -749,16 +749,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             ),
             group: groupDaily,
             onTap: (_) => _openPage(
-              const MonitoringOperationsListScreen(
+              MonitoringOperationsListScreen(
                 mode: MonitoringOperationsMode.orders,
+                canManageParcels: canPermission('orders.modify'),
               ),
             ),
           ),
-        if (auth.isAdmin)
+        if (canPermission('orders.read'))
           AppUserDrawerItem(
             icon: Icons.local_shipping_rounded,
             label: navText(
-              ar: 'توصيل الطلبات للزبائن',
+              ar: 'متابعة طلبات توصيل الزبائن',
               en: 'Customer parcel delivery',
             ),
             subtitle: navText(
@@ -766,7 +767,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               en: 'Track customer parcels from pickup to delivery',
             ),
             group: groupDaily,
-            onTap: (_) => _openPage(const AdminParcelsScreen()),
+            onTap: (_) => _openPage(
+              AdminParcelsScreen(canManage: canPermission('orders.modify')),
+            ),
           ),
         if (canPermission('delivery.couriers.read'))
           AppUserDrawerItem(
@@ -1479,9 +1482,19 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             label: navText(ar: 'متابعة الطلبات', en: 'Orders'),
             color: const Color(0xFF6366F1),
             onTap: () => _openPage(
-              const MonitoringOperationsListScreen(
+              MonitoringOperationsListScreen(
                 mode: MonitoringOperationsMode.orders,
+                canManageParcels: canPermission('orders.modify'),
               ),
+            ),
+          ),
+        if (canPermission('orders.read'))
+          AdminQuickAction(
+            icon: Icons.local_shipping_rounded,
+            label: navText(ar: 'توصيل الزبائن', en: 'Parcels'),
+            color: const Color(0xFF14B8A6),
+            onTap: () => _openPage(
+              AdminParcelsScreen(canManage: canPermission('orders.modify')),
             ),
           ),
         if (canPermission('taxi.rides.read'))

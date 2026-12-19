@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/widgets/full_image_viewer.dart';
 import '../../../core/media/cached_app_image.dart';
 import '../data/parcels_api.dart';
 import 'parcel_request_screen.dart';
@@ -123,18 +124,21 @@ class ParcelThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final u = (url ?? '').trim();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox.square(
-        dimension: size,
-        child: u.isEmpty
-            ? ColoredBox(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                child: const Center(
-                  child: Text('📦', style: TextStyle(fontSize: 22)),
-                ),
-              )
-            : CachedAppImage(imageUrl: u, fit: BoxFit.cover),
+    return FullImageTap(
+      imageUrl: u,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox.square(
+          dimension: size,
+          child: u.isEmpty
+              ? ColoredBox(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  child: const Center(
+                    child: Text('📦', style: TextStyle(fontSize: 22)),
+                  ),
+                )
+              : CachedAppImage(imageUrl: u, fit: BoxFit.cover),
+        ),
       ),
     );
   }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:maslaki/core/widgets/full_image_viewer.dart';
+
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/i18n/locale_text.dart';
 import '../../../core/utils/currency.dart';
@@ -295,10 +297,13 @@ class _ProductThumb extends StatelessWidget {
     if (url.isEmpty) {
       return const CircleAvatar(child: Icon(Icons.inventory_2_outlined));
     }
-    return CircleAvatar(
-      backgroundImage: AppCachedImageProvider(url),
-      onBackgroundImageError: (_, _) {},
-      child: const SizedBox.shrink(),
+    return FullImageTap(
+      imageUrl: url,
+      child: CircleAvatar(
+        backgroundImage: AppCachedImageProvider(url),
+        onBackgroundImageError: (_, _) {},
+        child: const SizedBox.shrink(),
+      ),
     );
   }
 }

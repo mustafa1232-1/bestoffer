@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -17,6 +18,8 @@ import 'package:maslaki/features/taxi/ui/taxi_captain_dashboard_screen.dart';
 import 'package:maslaki/l10n/app_localizations.dart';
 import 'package:core_maps/core_maps.dart';
 import 'package:latlong2/latlong.dart';
+
+import '../../support/theme_legibility.dart';
 
 class _FakeAuthController extends AuthController {
   _FakeAuthController(super.ref, AuthState initialState) {
@@ -249,7 +252,11 @@ Map<String, dynamic> _nearbyRequest() {
   };
 }
 
-Future<void> _pumpScreen(WidgetTester tester, _FakeTaxiApi api) async {
+Future<void> _pumpScreen(
+  WidgetTester tester,
+  _FakeTaxiApi api, {
+  ThemeData? theme,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -267,11 +274,14 @@ Future<void> _pumpScreen(WidgetTester tester, _FakeTaxiApi api) async {
           const _FakeLocationPermissionService(),
         ),
       ],
-      child: const MaterialApp(
-        locale: Locale('en'),
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        builder: theme == null ? null : themeBackdrop,
+        theme: theme,
+        locale: const Locale('en'),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: TaxiCaptainDashboardScreen(),
+        home: const TaxiCaptainDashboardScreen(),
       ),
     ),
   );
@@ -305,6 +315,63 @@ void main() {
     HttpOverrides.global = null;
     GeolocatorPlatform.instance = previousGeolocatorPlatform;
   });
+
+  for (final MapEntry(key: look, value: theme) in themeLooks.entries) {
+    testWidgets('requests, active ride and profile are readable ($look)', (
+      tester,
+    ) async {
+      await loadAppFonts();
+      // The map keeps its tiles in the app cache folder.
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (_) async => Directory.systemTemp.path,
+      );
+      usePhoneSize(tester);
+      final api = _FakeTaxiApi(
+        nearbyRequests: [_nearbyRequest()],
+        dashboard: {
+          'metrics': {
+            'day': {'ridesCount': 0},
+          },
+        },
+        profile: {
+          'profile': {
+            'id': 42,
+            'fullName': 'Taxi Captain Test',
+            'phone': '07800000000',
+            'carMake': 'Toyota',
+            'carModel': 'Corolla',
+            'carYear': 2022,
+            'plateNumber': 'TX-001',
+            'isActive': true,
+          },
+        },
+        subscription: {
+          'subscription': {
+            'canAccess': true,
+            'phase': 'trial',
+            'monthlyFeeIqd': 10000,
+            'discountedMonthlyFeeIqd': 0,
+          },
+        },
+      );
+      await _pumpScreen(tester, api, theme: theme);
+      await expectLegible(tester, 'captain_requests_$look');
+
+      await tester.tap(find.text('Accept customer fare'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Head to customer'), findsOneWidget);
+      await expectLegible(tester, 'captain_ride_$look');
+
+      await tester.tap(find.byIcon(Icons.person));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.drag(find.byType(ListView).last, const Offset(0, -700));
+      await tester.pump(const Duration(milliseconds: 500));
+      await expectLegible(tester, 'captain_profile_$look');
+    });
+  }
 
   testWidgets('session recovery keeps the active ride and re-syncs it', (
     tester,

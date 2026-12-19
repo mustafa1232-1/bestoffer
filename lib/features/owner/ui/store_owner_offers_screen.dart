@@ -718,11 +718,10 @@ class _OfferStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (status) {
-      'active' => Colors.green,
-      'scheduled' => Colors.orange,
-      'expired' => Colors.red,
-      'disabled' => Colors.grey,
-      _ => Colors.blueGrey,
+      'active' => context.maslakiTokens.success,
+      'scheduled' => context.maslakiTokens.warning,
+      'expired' => context.maslakiTokens.danger,
+      _ => context.maslakiTokens.textSecondary,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

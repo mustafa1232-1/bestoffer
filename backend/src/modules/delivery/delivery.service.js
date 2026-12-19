@@ -234,6 +234,13 @@ export async function earningsReport(deliveryUserId) {
   return ordersRepo.getDeliveryEarnings(Number(deliveryUserId));
 }
 
+export async function earningsBreakdown(deliveryUserId, period) {
+  return analyticsRepo.getDeliveryEarningsBreakdown(
+    Number(deliveryUserId),
+    period,
+  );
+}
+
 export async function ratingsReport(deliveryUserId) {
   return ordersRepo.getDeliveryRatings(Number(deliveryUserId));
 }

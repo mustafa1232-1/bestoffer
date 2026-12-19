@@ -118,3 +118,22 @@ test("back office can assign and reassign a pending parcel", async () => {
     code("PARCEL_ASSIGNMENT_LOCKED"),
   );
 });
+
+test("back office finds a parcel by number, name, phone or address", async () => {
+  const customer = await user();
+  const mark = randomUUID().slice(0, 8);
+  const made = await p.createParcel(customer, p.validateParcelInput(body({ itemName: `حقيبة ${mark}`, recipientPhone: "07799998888" })));
+  const ids = async (query) => (await p.adminList(query)).map((x) => x.id);
+  assert.deepEqual(await ids({ search: mark }), [made.id]);
+  assert.ok((await ids({ search: `#${made.id}` })).includes(made.id));
+  assert.ok((await ids({ search: "99998888" })).includes(made.id));
+  assert.deepEqual(await ids({ search: mark, status: "delivered" }), []);
+  // Wildcards are ordinary characters.
+  assert.deepEqual(await ids({ search: `%${mark}` }), []);
+});
+
+test("back office parcel routes need the same permissions as shop orders", () => {
+  const routes = p.parcelsAdminRouter.stack.filter((layer) => layer.route);
+  assert.equal(routes.length, 4);
+  for (const { route } of routes) assert.equal(route.stack[0].handle.name, "permissionGuard", route.path);
+});

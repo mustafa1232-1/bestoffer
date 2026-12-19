@@ -404,3 +404,264 @@ export async function approveSettlement(
 
   return true;
 }
+
+const COMPLETED_SQL =
+  "('delivered','delivered_by_courier','received_by_customer','completed')";
+const CANCELLED_SQL =
+  "('cancelled','cancelled_by_customer','cancelled_by_store','cancelled_by_admin')";
+const REPORT_PERIODS = ["day", "week", "month", "all"];
+
+function normalizePeriod(value, fallback) {
+  const period = String(value || "").trim().toLowerCase();
+  return REPORT_PERIODS.includes(period) ? period : fallback;
+}
+
+/**
+ * What a courier's completed orders owe, split the way couriers ask for it:
+ * material price differences (product value - what the store was paid), service
+ * fees, and their total. Positive differences are the app's money, negative
+ * ones are cash the courier advanced. Coupons and collection differences are
+ * kept apart, so that for recorded orders:
+ *   total - coupons + collection differences = net due to the app.
+ * Totals cover the whole period; rows are the latest 500 orders.
+ */
+export async function getDeliveryEarningsBreakdown(deliveryUserId, periodValue) {
+  const period = normalizePeriod(periodValue, "day");
+  const since = periodStart(period);
+  const when = "COALESCE(o.delivered_at, o.customer_confirmed_at, o.created_at)";
+  const where = `o.delivery_user_id = $1
+        AND o.status IN ${COMPLETED_SQL}
+        ${since ? `AND ${when} >= ${since}` : ""}`;
+  const params = [Number(deliveryUserId)];
+  const [totals, rows] = await Promise.all([
+    q(
+      `SELECT COUNT(*)::int AS orders_count,
+              COUNT(*) FILTER (WHERE o.merchant_paid_actual IS NULL)::int AS unrecorded_count,
+              COALESCE(SUM(o.purchase_difference_amount), 0) AS difference_total,
+              COALESCE(SUM(GREATEST(o.purchase_difference_amount, 0)), 0) AS difference_for_app,
+              COALESCE(SUM(GREATEST(-o.purchase_difference_amount, 0)), 0) AS difference_for_courier,
+              COALESCE(SUM(o.service_fee), 0) AS service_fee_total,
+              COALESCE(SUM(o.delivery_fee), 0) AS delivery_fee_total,
+              COALESCE(SUM(o.coupon_discount_total), 0) AS coupon_total,
+              COALESCE(SUM(o.collection_difference_amount), 0) AS collection_difference_total,
+              COALESCE(SUM(o.app_due_from_delivery), 0)
+                - COALESCE(SUM(o.courier_due_from_app), 0) AS net_due_to_app
+         FROM customer_order o
+        WHERE ${where}`,
+      params,
+    ),
+    q(
+      `SELECT o.id, o.subtotal, o.total_amount, o.service_fee, o.delivery_fee,
+              o.coupon_discount_total, o.merchant_paid_actual,
+              o.customer_cash_received_actual, o.purchase_difference_amount,
+              o.collection_difference_amount, o.app_due_from_delivery,
+              o.courier_due_from_app, ${when} AS completed_at,
+              m.name AS merchant_name, c.full_name AS customer_name
+         FROM customer_order o
+         JOIN merchant m ON m.id = o.merchant_id
+         LEFT JOIN app_user c ON c.id = o.customer_user_id
+        WHERE ${where}
+        ORDER BY ${when} DESC, o.id DESC
+        LIMIT 500`,
+      params,
+    ),
+  ]);
+  const t = totals.rows[0];
+  const num = (value) => Number(value || 0);
+  const maybe = (value) => (value == null ? null : Number(value));
+  return {
+    period,
+    ordersCount: num(t.orders_count),
+    unrecordedCount: num(t.unrecorded_count),
+    priceDifferenceTotal: num(t.difference_total),
+    priceDifferenceForApp: num(t.difference_for_app),
+    priceDifferenceForCourier: num(t.difference_for_courier),
+    serviceFeeTotal: num(t.service_fee_total),
+    total: num(t.difference_total) + num(t.service_fee_total),
+    couponTotal: num(t.coupon_total),
+    collectionDifferenceTotal: num(t.collection_difference_total),
+    netDueToApp: num(t.net_due_to_app),
+    deliveryFeeTotal: num(t.delivery_fee_total),
+    rows: rows.rows.map((o) => ({
+      orderId: Number(o.id),
+      merchantName: o.merchant_name || null,
+      customerName: o.customer_name || null,
+      completedAt: o.completed_at,
+      productValue: num(o.subtotal),
+      paidToStore: maybe(o.merchant_paid_actual),
+      receivedFromCustomer: maybe(o.customer_cash_received_actual),
+      invoiceTotal: num(o.total_amount),
+      priceDifference: num(o.purchase_difference_amount),
+      serviceFee: num(o.service_fee),
+      total: num(o.purchase_difference_amount) + num(o.service_fee),
+      deliveryFee: num(o.delivery_fee),
+      coupon: num(o.coupon_discount_total),
+      collectionDifference: num(o.collection_difference_amount),
+      netDueToApp: num(o.app_due_from_delivery) - num(o.courier_due_from_app),
+    })),
+  };
+}
+
+/**
+ * Sales picture of one store: best and least sellers, products that never
+ * sold, customers, busy hours and days, and the previous period of the same
+ * elapsed length. Sales are product value of completed orders, without
+ * delivery or service fees. Days and hours are Baghdad time.
+ */
+export async function getMerchantSalesInsights(merchantId, periodValue) {
+  const period = normalizePeriod(periodValue, "month");
+  const since = periodStart(period);
+  const inPeriod = since ? `AND o.created_at >= ${since}` : "";
+  const params = [Number(merchantId)];
+  // Previous period up to the same elapsed point, so a half day is compared
+  // with the same half of yesterday.
+  const previous = since
+    ? `AND o.created_at >= ${since} - INTERVAL '1 ${period}'
+       AND o.created_at < NOW() - INTERVAL '1 ${period}'`
+    : null;
+  const summarySql = (range) => `SELECT
+      COUNT(*)::int AS orders_count,
+      COUNT(*) FILTER (WHERE o.status IN ${COMPLETED_SQL})::int AS completed_count,
+      COUNT(*) FILTER (WHERE o.status IN ${CANCELLED_SQL})::int AS cancelled_count,
+      COALESCE(SUM(o.subtotal) FILTER (WHERE o.status IN ${COMPLETED_SQL}), 0) AS sales
+    FROM customer_order o
+    WHERE o.merchant_id = $1 ${range}`;
+  const salesCte = `WITH sold AS (
+      SELECT oi.product_id,
+             MAX(oi.product_name) AS product_name,
+             SUM(oi.quantity)::int AS quantity,
+             SUM(oi.line_total) AS revenue,
+             COUNT(DISTINCT oi.order_id)::int AS orders_count
+        FROM order_item oi
+        JOIN customer_order o ON o.id = oi.order_id
+       WHERE o.merchant_id = $1
+         AND o.status IN ${COMPLETED_SQL}
+         ${inPeriod}
+       GROUP BY oi.product_id, CASE WHEN oi.product_id IS NULL THEN oi.product_name END
+    )`;
+
+  const [summary, before, best, least, catalog, customers, hours, days] =
+    await Promise.all([
+      q(summarySql(inPeriod), params),
+      previous ? q(summarySql(previous), params) : null,
+      q(
+        `${salesCte}
+         SELECT s.product_id, COALESCE(p.name, s.product_name) AS name,
+                p.image_url, p.price, s.quantity, s.revenue, s.orders_count,
+                (p.id IS NOT NULL AND p.deleted_at IS NULL) AS in_catalog,
+                COALESCE(p.is_available, FALSE) AS is_available
+           FROM sold s
+           LEFT JOIN product p ON p.id = s.product_id
+          ORDER BY s.quantity DESC, s.revenue DESC, name ASC
+          LIMIT 10`,
+        params,
+      ),
+      q(
+        `${salesCte}
+         SELECT p.id AS product_id, p.name, p.image_url, p.price,
+                COALESCE(s.quantity, 0)::int AS quantity,
+                COALESCE(s.revenue, 0) AS revenue,
+                COALESCE(s.orders_count, 0)::int AS orders_count,
+                TRUE AS in_catalog, TRUE AS is_available
+           FROM product p
+           LEFT JOIN sold s ON s.product_id = p.id
+          WHERE p.merchant_id = $1
+            AND p.deleted_at IS NULL
+            AND p.is_available = TRUE
+          ORDER BY quantity ASC, revenue ASC, p.created_at ASC, p.id ASC
+          LIMIT 10`,
+        params,
+      ),
+      q(
+        `${salesCte}
+         SELECT COUNT(*)::int AS products_count,
+                COUNT(*) FILTER (WHERE p.is_available = FALSE)::int AS unavailable_count,
+                COUNT(*) FILTER (WHERE p.is_available = TRUE AND s.product_id IS NULL)::int AS unsold_count,
+                (SELECT COALESCE(SUM(quantity), 0)::int FROM sold) AS items_sold
+           FROM product p
+           LEFT JOIN sold s ON s.product_id = p.id
+          WHERE p.merchant_id = $1
+            AND p.deleted_at IS NULL`,
+        params,
+      ),
+      q(
+        `SELECT COUNT(*)::int AS customers_count,
+                COUNT(*) FILTER (WHERE c.orders_all > 1)::int AS returning_count
+           FROM (
+             SELECT o.customer_user_id,
+                    (SELECT COUNT(*) FROM customer_order x
+                      WHERE x.merchant_id = $1
+                        AND x.customer_user_id = o.customer_user_id
+                        AND x.status IN ${COMPLETED_SQL}) AS orders_all
+               FROM customer_order o
+              WHERE o.merchant_id = $1
+                AND o.status IN ${COMPLETED_SQL}
+                ${inPeriod}
+              GROUP BY o.customer_user_id
+           ) c`,
+        params,
+      ),
+      q(
+        `SELECT EXTRACT(HOUR FROM o.created_at AT TIME ZONE 'Asia/Baghdad')::int AS hour,
+                COUNT(*)::int AS orders_count
+           FROM customer_order o
+          WHERE o.merchant_id = $1
+            AND o.status NOT IN ${CANCELLED_SQL}
+            ${inPeriod}
+          GROUP BY 1 ORDER BY 1`,
+        params,
+      ),
+      q(
+        `SELECT EXTRACT(DOW FROM o.created_at AT TIME ZONE 'Asia/Baghdad')::int AS weekday,
+                COUNT(*)::int AS orders_count
+           FROM customer_order o
+          WHERE o.merchant_id = $1
+            AND o.status NOT IN ${CANCELLED_SQL}
+            ${inPeriod}
+          GROUP BY 1 ORDER BY 1`,
+        params,
+      ),
+    ]);
+
+  const totals = (row) => {
+    const completed = Number(row.completed_count || 0);
+    const sales = Number(row.sales || 0);
+    return {
+      orders: Number(row.orders_count || 0),
+      completed,
+      cancelled: Number(row.cancelled_count || 0),
+      sales,
+      averageOrder: completed > 0 ? Math.round(sales / completed) : 0,
+    };
+  };
+  const product = (row) => ({
+    productId: row.product_id == null ? null : Number(row.product_id),
+    name: row.name,
+    imageUrl: row.image_url || null,
+    price: row.price == null ? null : Number(row.price),
+    quantity: Number(row.quantity || 0),
+    revenue: Number(row.revenue || 0),
+    ordersCount: Number(row.orders_count || 0),
+    inCatalog: row.in_catalog === true,
+    isAvailable: row.is_available === true,
+  });
+  const c = catalog.rows[0];
+  return {
+    period,
+    summary: { ...totals(summary.rows[0]), itemsSold: Number(c.items_sold || 0) },
+    previous: before ? totals(before.rows[0]) : null,
+    bestSellers: best.rows.map(product),
+    leastSellers: least.rows.map(product),
+    catalog: {
+      products: Number(c.products_count || 0),
+      unavailable: Number(c.unavailable_count || 0),
+      unsold: Number(c.unsold_count || 0),
+    },
+    customers: {
+      total: Number(customers.rows[0].customers_count || 0),
+      returning: Number(customers.rows[0].returning_count || 0),
+    },
+    hours: hours.rows.map((r) => ({ hour: r.hour, orders: r.orders_count })),
+    weekdays: days.rows.map((r) => ({ weekday: r.weekday, orders: r.orders_count })),
+  };
+}

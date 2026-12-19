@@ -9,6 +9,7 @@ import '../models/merchant_financial_request_model.dart';
 import '../models/merchant_receivable_invoice_model.dart';
 import '../state/owner_controller.dart';
 import 'merchant_financial_report_screen.dart';
+import 'store_sales_insights_screen.dart';
 
 class StoreOwnerKpisScreen extends ConsumerStatefulWidget {
   const StoreOwnerKpisScreen({super.key});
@@ -297,6 +298,27 @@ class _StoreOwnerKpisScreenState extends ConsumerState<StoreOwnerKpisScreen> {
                 child: ListTile(
                   title: Text(l10n.ownerStoreKpisSummaryTitle),
                   subtitle: Text(l10n.ownerStoreKpisSummarySubtitle),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.leaderboard_outlined),
+                  title: Text(
+                    context.lt(ar: 'إحصائيات المبيعات', en: 'Sales statistics'),
+                  ),
+                  subtitle: Text(
+                    context.lt(
+                      ar: 'الأكثر والأقل مبيعاً، الزبائن، وأوقات الذروة',
+                      en: 'Best and least sellers, customers and busy times',
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const StoreSalesInsightsScreen(),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

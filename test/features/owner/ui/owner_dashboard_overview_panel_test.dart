@@ -148,6 +148,7 @@ void main() {
               onOpenCouriers: () {},
               onOpenHr: () {},
               onOpenPrinterSettings: () {},
+              onOpenSalesInsights: () {},
               onRequestSettlement: () async {},
             ),
           ),

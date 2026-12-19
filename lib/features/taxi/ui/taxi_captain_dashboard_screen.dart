@@ -2058,9 +2058,9 @@ class _TaxiCaptainDashboardScreenState
                                             ? Colors.green.withValues(
                                                 alpha: 0.14,
                                               )
-                                            : Colors.black.withValues(
-                                                alpha: 0.08,
-                                              ),
+                                            : context
+                                                  .maslakiTokens
+                                                  .surfaceSecondary,
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: Column(
@@ -2780,7 +2780,7 @@ class _TaxiCaptainDashboardScreenState
           ? FloatingActionButton.extended(
               heroTag: null,
               backgroundColor: context.maslakiTokens.primaryAccent,
-              foregroundColor: Colors.white,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
               onPressed: () => setState(() => _followMe = !_followMe),
               icon: Icon(_followMe ? Icons.gps_fixed : Icons.gps_not_fixed),
               label: Text(_followMe ? _t('تتبع', 'Track') : _t('حر', 'Free')),
@@ -2825,7 +2825,7 @@ class _TaxiCaptainDashboardScreenState
                   Polyline(
                     points: _routePoints,
                     strokeWidth: 4.4,
-                    color: Colors.amberAccent.withValues(alpha: 0.95),
+                    color: const Color(0xFF1565C0),
                   ),
                 ],
               ),
@@ -2869,7 +2869,7 @@ class _TaxiCaptainDashboardScreenState
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
           decoration: BoxDecoration(
-            color: tokens.cardPrimary.withValues(alpha: 0.84),
+            color: tokens.cardPrimary.withValues(alpha: 0.96),
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: tokens.borderSubtle),
             boxShadow: [
@@ -3033,12 +3033,10 @@ class _TaxiCaptainDashboardScreenState
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [Color(0xD0121C61), Color(0xD01A2A6E)],
-          ),
-          border: Border.all(color: Colors.white24),
+          // Follows the theme like the buttons and cards inside it, so they
+          // stay readable by day and by night.
+          color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.97),
+          border: Border.all(color: context.maslakiTokens.borderSubtle),
           borderRadius: BorderRadius.circular(12),
         ),
         child: _loading
@@ -3080,32 +3078,32 @@ class _TaxiCaptainDashboardScreenState
           rideId != null && rideId > 0
               ? '${_t('رحلة', 'Ride')} #$rideId'
               : _t('رحلة', 'Ride'),
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: context.maslakiTokens.textPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 6),
         Text(
           '${_t('الحالة', 'Status')}: ${_status(status)}',
-          style: const TextStyle(color: Colors.white70),
+          style: TextStyle(color: context.maslakiTokens.textSecondary),
         ),
         Text(
           '${_t('من', 'From')}: ${_str(ride['pickup']?['label']) ?? nonAvailable}',
-          style: const TextStyle(color: Colors.white70),
+          style: TextStyle(color: context.maslakiTokens.textSecondary),
         ),
         Text(
           '${_t('إلى', 'To')}: ${_str(ride['dropoff']?['label']) ?? nonAvailable}',
-          style: const TextStyle(color: Colors.white70),
+          style: TextStyle(color: context.maslakiTokens.textSecondary),
         ),
         if (_distanceEtaSummary(ride) != null)
           Text(
             _distanceEtaSummary(ride)!,
-            style: const TextStyle(color: Colors.white70),
+            style: TextStyle(color: context.maslakiTokens.textSecondary),
           ),
         Text(
           '${_t('الأجرة', 'Fare')}: $fareLabel',
-          style: const TextStyle(color: Colors.greenAccent),
+          style: TextStyle(color: context.maslakiTokens.success),
         ),
         if (vehicle != null)
           Text(
@@ -3116,16 +3114,16 @@ class _TaxiCaptainDashboardScreenState
               _str(vehicle['vehicleColor']),
               _str(vehicle['vehiclePlate']),
             ].whereType<String>().where((item) => item.isNotEmpty).join(' • '),
-            style: const TextStyle(color: Colors.white70),
+            style: TextStyle(color: context.maslakiTokens.textSecondary),
           ),
         Text(
           '${_t('النطاق التقديري للنظام', 'System estimate range')}: ${_systemEstimateLabel(ride)}',
-          style: const TextStyle(color: Colors.lightBlueAccent),
+          style: TextStyle(color: context.maslakiTokens.primaryAccent),
         ),
         if (_couponCaptainSummary(ride) != null)
           Text(
             _couponCaptainSummary(ride)!,
-            style: const TextStyle(color: Colors.amberAccent),
+            style: TextStyle(color: context.maslakiTokens.warning),
           ),
         const SizedBox(height: 10),
         Wrap(
@@ -3210,8 +3208,8 @@ class _TaxiCaptainDashboardScreenState
           OutlinedButton.icon(
             onPressed: _sending ? null : _raiseCaptainEmergency,
             style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.red,
-              side: const BorderSide(color: Colors.red),
+              foregroundColor: context.maslakiTokens.danger,
+              side: BorderSide(color: context.maslakiTokens.danger),
             ),
             icon: const Icon(Icons.sos_rounded),
             label: Text(_t('مساعدة / حالة طارئة', 'Help / Emergency')),
@@ -3245,7 +3243,7 @@ class _TaxiCaptainDashboardScreenState
       return Center(
         child: Text(
           _t('لا توجد طلبات ضمن نطاقك', 'No requests within your range'),
-          style: const TextStyle(color: Colors.white70),
+          style: TextStyle(color: context.maslakiTokens.textSecondary),
         ),
       );
     }
@@ -3287,10 +3285,10 @@ class _TaxiCaptainDashboardScreenState
                     ? _t('دورك الآن', 'Your turn now')
                     : _t('بانتظار الدور', 'Waiting turn');
                 final queueColor = myBid == null
-                    ? Colors.lightGreenAccent
+                    ? context.maslakiTokens.success
                     : isCurrentNegotiationBid
-                    ? Colors.orangeAccent
-                    : Colors.white70;
+                    ? context.maslakiTokens.warning
+                    : context.maslakiTokens.textSecondary;
                 final negotiationRemaining = _negotiationRemainingSeconds(
                   r,
                   myBid,
@@ -3306,7 +3304,7 @@ class _TaxiCaptainDashboardScreenState
                 return Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.black26,
+                    color: context.maslakiTokens.surfaceSecondary,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: isFocused
@@ -3327,8 +3325,8 @@ class _TaxiCaptainDashboardScreenState
                               rideId != null && rideId > 0
                                   ? '${_t('الطلب', 'Request')} #$rideId'
                                   : _t('الطلب', 'Request'),
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: context.maslakiTokens.textPrimary,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -3354,8 +3352,8 @@ class _TaxiCaptainDashboardScreenState
                               ),
                               child: Text(
                                 _t('مستهدفة', 'Focused'),
-                                style: const TextStyle(
-                                  color: Colors.orangeAccent,
+                                style: TextStyle(
+                                  color: context.maslakiTokens.warning,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 11,
                                 ),
@@ -3367,7 +3365,7 @@ class _TaxiCaptainDashboardScreenState
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: queueColor.withValues(alpha: 0.15),
+                              color: queueColor.withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
@@ -3384,18 +3382,24 @@ class _TaxiCaptainDashboardScreenState
                       const SizedBox(height: 4),
                       Text(
                         '${_t('من', 'From')}: ${_str(r['pickup']?['label']) ?? nonAvailable}',
-                        style: const TextStyle(color: Colors.white70),
+                        style: TextStyle(
+                          color: context.maslakiTokens.textSecondary,
+                        ),
                       ),
                       Text(
                         '${_t('إلى', 'To')}: ${_str(r['dropoff']?['label']) ?? nonAvailable}',
-                        style: const TextStyle(color: Colors.white70),
+                        style: TextStyle(
+                          color: context.maslakiTokens.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Row(
                         children: [
                           Text(
                             '${_t('أجرة الزبون', 'Customer fare')}: $fareLabel',
-                            style: const TextStyle(color: Colors.greenAccent),
+                            style: TextStyle(
+                              color: context.maslakiTokens.success,
+                            ),
                           ),
                           const Spacer(),
                           if (myBid != null)
@@ -3410,8 +3414,8 @@ class _TaxiCaptainDashboardScreenState
                                     : nonAvailable;
                                 return Text(
                                   '${_t('عرضك', 'Your offer')}: $myBidFareLabel',
-                                  style: const TextStyle(
-                                    color: Colors.lightBlueAccent,
+                                  style: TextStyle(
+                                    color: context.maslakiTokens.primaryAccent,
                                   ),
                                 );
                               },
@@ -3420,26 +3424,32 @@ class _TaxiCaptainDashboardScreenState
                       ),
                       Text(
                         '${_t('النطاق التقديري للنظام', 'System estimate range')}: ${_systemEstimateLabel(r)}',
-                        style: const TextStyle(color: Colors.lightBlueAccent),
+                        style: TextStyle(
+                          color: context.maslakiTokens.primaryAccent,
+                        ),
                       ),
                       if (_distanceEtaSummary(r) != null)
                         Text(
                           _distanceEtaSummary(r)!,
-                          style: const TextStyle(color: Colors.white70),
+                          style: TextStyle(
+                            color: context.maslakiTokens.textSecondary,
+                          ),
                         ),
                       if (_couponCaptainSummary(r) != null)
                         Text(
                           _couponCaptainSummary(r)!,
-                          style: const TextStyle(color: Colors.amberAccent),
+                          style: TextStyle(
+                            color: context.maslakiTokens.warning,
+                          ),
                         ),
                       if (negotiationRemaining != null) ...[
                         const SizedBox(height: 6),
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.timer_outlined,
                               size: 16,
-                              color: Colors.orangeAccent,
+                              color: context.maslakiTokens.warning,
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -3448,8 +3458,8 @@ class _TaxiCaptainDashboardScreenState
                                   'الوقت المتبقي للتفاوض',
                                   'Remaining negotiation time',
                                 ),
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: context.maslakiTokens.textPrimary,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -3458,8 +3468,8 @@ class _TaxiCaptainDashboardScreenState
                               _countdownText(negotiationRemaining),
                               style: TextStyle(
                                 color: negotiationRemaining <= 15
-                                    ? Colors.redAccent
-                                    : Colors.orangeAccent,
+                                    ? context.maslakiTokens.danger
+                                    : context.maslakiTokens.warning,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
@@ -3470,7 +3480,7 @@ class _TaxiCaptainDashboardScreenState
                           value: negotiationProgress,
                           minHeight: 6,
                           borderRadius: BorderRadius.circular(999),
-                          backgroundColor: Colors.white12,
+                          backgroundColor: context.maslakiTokens.borderSubtle,
                         ),
                       ],
                       const SizedBox(height: 8),
@@ -3526,7 +3536,10 @@ class _TaxiCaptainDashboardScreenState
       ),
       child: Row(
         children: [
-          const Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent),
+          Icon(
+            Icons.warning_amber_rounded,
+            color: context.maslakiTokens.warning,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -3534,7 +3547,7 @@ class _TaxiCaptainDashboardScreenState
                 'لم تعد الرحلة المستهدفة متاحة. يمكنك التحديث أو متابعة الطلبات الحالية.',
                 'Focused ride is no longer available. Refresh or continue with current requests.',
               ),
-              style: const TextStyle(color: Colors.white),
+              style: TextStyle(color: context.maslakiTokens.textPrimary),
             ),
           ),
           TextButton.icon(
@@ -3575,8 +3588,8 @@ class _TaxiCaptainDashboardScreenState
                   rideId != null && rideId > 0
                       ? '${_t('رحلة محددة', 'Selected ride')} #$rideId'
                       : _t('رحلة محددة', 'Selected ride'),
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.maslakiTokens.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -3598,33 +3611,33 @@ class _TaxiCaptainDashboardScreenState
           const SizedBox(height: 4),
           Text(
             '${_t('الحالة', 'Status')}: $status',
-            style: const TextStyle(color: Colors.white70),
+            style: TextStyle(color: context.maslakiTokens.textSecondary),
           ),
           Text(
             '${_t('من', 'From')}: ${_str(ride['pickup']?['label']) ?? nonAvailable}',
-            style: const TextStyle(color: Colors.white70),
+            style: TextStyle(color: context.maslakiTokens.textSecondary),
           ),
           Text(
             '${_t('إلى', 'To')}: ${_str(ride['dropoff']?['label']) ?? nonAvailable}',
-            style: const TextStyle(color: Colors.white70),
+            style: TextStyle(color: context.maslakiTokens.textSecondary),
           ),
           if (_distanceEtaSummary(ride) != null)
             Text(
               _distanceEtaSummary(ride)!,
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: context.maslakiTokens.textSecondary),
             ),
           Text(
             '${_t('الأجرة', 'Fare')}: $fareLabel',
-            style: const TextStyle(color: Colors.greenAccent),
+            style: TextStyle(color: context.maslakiTokens.success),
           ),
           Text(
             '${_t('النطاق التقديري للنظام', 'System estimate range')}: ${_systemEstimateLabel(ride)}',
-            style: const TextStyle(color: Colors.lightBlueAccent),
+            style: TextStyle(color: context.maslakiTokens.primaryAccent),
           ),
           if (_couponCaptainSummary(ride) != null)
             Text(
               _couponCaptainSummary(ride)!,
-              style: const TextStyle(color: Colors.amberAccent),
+              style: TextStyle(color: context.maslakiTokens.warning),
             ),
         ],
       ),
@@ -3651,8 +3664,8 @@ class _TaxiCaptainDashboardScreenState
                 'There is no active ride right now in Current trips view.',
               ),
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: context.maslakiTokens.textPrimary,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -4137,7 +4150,7 @@ class _TaxiCaptainDashboardScreenState
             _t('نوع الكابتن', 'Captain type'),
             _captainServiceCategoryLabel(_str(p?['serviceCategory'])),
           ),
-          const Divider(color: Colors.white24),
+          Divider(color: context.maslakiTokens.borderSubtle),
           _profileRow(
             _t('نوع السيارة', 'Car Make'),
             _str(p?['carMake']) ?? '-',
@@ -4157,7 +4170,10 @@ class _TaxiCaptainDashboardScreenState
             ),
           ),
           if (_error != null)
-            Text(_error!, style: const TextStyle(color: Colors.amber)),
+            Text(
+              _error!,
+              style: TextStyle(color: context.maslakiTokens.warning),
+            ),
         ],
       ),
     );
@@ -4342,8 +4358,8 @@ class _TaxiCaptainDashboardScreenState
                 : (pending
                       ? _t('بانتظار اعتماد التسديد', 'Payment approval pending')
                       : _t('الاشتراك منتهي', 'Subscription expired')),
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.maslakiTokens.textPrimary,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -4352,11 +4368,11 @@ class _TaxiCaptainDashboardScreenState
             can
                 ? '${_t('المتبقي', 'Remaining')}: $days ${_t('يوم', 'days')}'
                 : '${_t('المبلغ المطلوب', 'Required amount')}: ${_money(fee)}',
-            style: const TextStyle(color: Colors.white70),
+            style: TextStyle(color: context.maslakiTokens.textSecondary),
           ),
           Text(
             '${_t('الخصم', 'Discount')}: $discount%',
-            style: const TextStyle(color: Colors.white70),
+            style: TextStyle(color: context.maslakiTokens.textSecondary),
           ),
           if (!can)
             Padding(
@@ -4378,7 +4394,7 @@ class _TaxiCaptainDashboardScreenState
                   'تنبيه: بقي أقل من أسبوع على انتهاء الاشتراك',
                   'Alert: less than one week left on subscription',
                 ),
-                style: const TextStyle(color: Colors.amber),
+                style: TextStyle(color: context.maslakiTokens.warning),
               ),
             ),
         ],
@@ -4545,10 +4561,16 @@ class _TaxiCaptainDashboardScreenState
         children: [
           SizedBox(
             width: 120,
-            child: Text(k, style: const TextStyle(color: Colors.white70)),
+            child: Text(
+              k,
+              style: TextStyle(color: context.maslakiTokens.textSecondary),
+            ),
           ),
           Expanded(
-            child: Text(v, style: const TextStyle(color: Colors.white)),
+            child: Text(
+              v,
+              style: TextStyle(color: context.maslakiTokens.textPrimary),
+            ),
           ),
         ],
       ),
@@ -4568,7 +4590,7 @@ class _TaxiCaptainDashboardScreenState
           height: 40,
           child: const Icon(
             Icons.trip_origin,
-            color: Colors.greenAccent,
+            color: Color(0xFF1B7F4B),
             size: 30,
           ),
         ),
@@ -4582,7 +4604,7 @@ class _TaxiCaptainDashboardScreenState
           height: 40,
           child: const Icon(
             Icons.location_on,
-            color: Colors.redAccent,
+            color: Color(0xFFC62828),
             size: 32,
           ),
         ),
@@ -4594,7 +4616,13 @@ class _TaxiCaptainDashboardScreenState
           point: _captainPoint!,
           width: 46,
           height: 46,
-          child: const Icon(Icons.local_taxi, color: Colors.white, size: 34),
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              color: Color(0xFF2E6A51),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.local_taxi, color: Colors.white, size: 28),
+          ),
         ),
       );
     }
@@ -4906,7 +4934,7 @@ class _CaptainOnlineButton extends StatelessWidget {
         : (online ? tokens.success : tokens.surfaceSecondary);
     final fg = locked
         ? tokens.danger
-        : (online ? Colors.white : tokens.textPrimary);
+        : (online ? tokens.surfacePrimary : tokens.textPrimary);
     return Semantics(
       button: true,
       toggled: online,
@@ -4978,7 +5006,7 @@ class _CaptainOnlineButton extends StatelessWidget {
                         Text(
                           hint!,
                           style: TextStyle(
-                            color: fg.withValues(alpha: 0.75),
+                            color: fg,
                             fontSize: 11.5,
                           ),
                         ),

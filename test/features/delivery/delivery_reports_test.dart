@@ -18,6 +18,47 @@ class _FakeDeliveryApi extends DeliveryApi {
   @override
   Future<Map<String, dynamic>> deliveryEarnings() async => earnings;
 
+  final periods = <String>[];
+
+  @override
+  Future<Map<String, dynamic>> earningsBreakdown({
+    String period = 'day',
+  }) async {
+    periods.add(period);
+    return {
+      'ordersCount': 3,
+      'unrecordedCount': 0,
+      'priceDifferenceTotal': -1000,
+      'priceDifferenceForApp': 1000,
+      'priceDifferenceForCourier': 2000,
+      'serviceFeeTotal': 1500,
+      'total': 500,
+      'couponTotal': 0,
+      'collectionDifferenceTotal': 0,
+      'netDueToApp': 500,
+      'deliveryFeeTotal': 3000,
+      'rows': [
+        for (final (id, value, paid) in [
+          (901, 10000, 9000),
+          (902, 5000, 7000),
+          (903, 3000, 3000),
+        ])
+          {
+            'orderId': id,
+            'merchantName': 'Store $id',
+            'customerName': 'Cust',
+            'completedAt': '2026-06-15T10:00:00Z',
+            'productValue': value,
+            'paidToStore': paid,
+            'invoiceTotal': value + 1500,
+            'priceDifference': value - paid,
+            'serviceFee': 500,
+            'total': value - paid + 500,
+          },
+      ],
+    };
+  }
+
   @override
   Future<Map<String, dynamic>> deliveryRatings() async => ratings;
 }
@@ -78,6 +119,11 @@ void main() {
     await _settle(tester);
 
     expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.textContaining('#101'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('#101'), findsOneWidget);
     expect(find.textContaining('Merch'), findsOneWidget);
     expect(find.textContaining('Service fee'), findsWidgets);
@@ -101,7 +147,45 @@ void main() {
     await tester.pumpWidget(_wrap(const DeliveryEarningsScreen(), api));
     await _settle(tester);
 
+    await tester.scrollUntilVisible(
+      find.text('No completed orders yet.'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('No completed orders yet.'), findsOneWidget);
+  });
+
+  testWidgets('each money card opens the orders behind its figure', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(420, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = _FakeDeliveryApi(
+      earnings: const {'rows': <dynamic>[]},
+      ratings: const {'rows': <dynamic>[]},
+    );
+    await tester.pumpWidget(_wrap(const DeliveryEarningsScreen(), api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('delivery-money-period-month')));
+    await tester.pumpAndSettle();
+    expect(api.periods, ['day', 'month']);
+
+    await tester.tap(
+      find.byKey(const ValueKey('delivery-money-priceDifference')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Item price differences • Month'), findsOneWidget);
+    expect(find.textContaining('#901'), findsOneWidget);
+    expect(find.textContaining('#902'), findsOneWidget);
+    // No difference on this one, so it is not listed here.
+    expect(find.textContaining('#903'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('delivery-money-total')));
+    await tester.pumpAndSettle();
+    expect(find.text('You owe the app'), findsOneWidget);
+    expect(find.textContaining('#903'), findsOneWidget);
   });
 
   testWidgets('ratings screen shows rows linked to their orders', (

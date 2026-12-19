@@ -43,10 +43,10 @@ void main() {
       tester.element(find.byType(RoleLoginScreen)),
     );
     expect(
-      find.widgetWithText(TextButton, l10n.authCreateOwnerAccount),
+      find.widgetWithText(OutlinedButton, l10n.authCreateOwnerAccount),
       findsOneWidget,
     );
-    expect(find.byType(TextButton), findsNWidgets(2));
+    expect(find.byType(OutlinedButton), findsOneWidget);
   });
 
   testWidgets('delivery role login does not expose registration action', (
@@ -58,6 +58,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(TextButton), findsOneWidget);
+    expect(find.byType(OutlinedButton), findsNothing);
   });
 
   testWidgets('captain role login exposes captain registration action', (
@@ -68,13 +69,7 @@ void main() {
     );
     await tester.pump();
 
-    final l10n = AppLocalizations.of(
-      tester.element(find.byType(RoleLoginScreen)),
-    );
-    expect(
-      find.widgetWithText(TextButton, l10n.authTaxiCaptainAccount),
-      findsOneWidget,
-    );
-    expect(find.byType(TextButton), findsNWidgets(2));
+    expect(find.byKey(const Key('role-login-create-account')), findsOneWidget);
+    expect(find.byType(OutlinedButton), findsOneWidget);
   });
 }

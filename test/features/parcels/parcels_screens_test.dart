@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maslaki/features/admin/ui/monitoring_operations_list_screen.dart';
 import 'package:maslaki/features/parcels/data/parcels_api.dart';
 import 'package:maslaki/features/parcels/ui/admin_parcels_screen.dart';
 import 'package:maslaki/features/parcels/ui/courier_parcels_screen.dart';
@@ -33,6 +34,7 @@ class _FakeApi extends ParcelsApi {
   _FakeApi() : super(Dio());
 
   final steps = <String>[];
+  final searches = <String>[];
   var open = [_parcel(1, 'pending', phones: false)];
   var held = <Map<String, dynamic>>[];
   var cancelled = false;
@@ -64,7 +66,11 @@ class _FakeApi extends ParcelsApi {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> adminList({String? status}) async {
+  Future<List<Map<String, dynamic>>> adminList({
+    String? status,
+    String? search,
+  }) async {
+    searches.add(search ?? '');
     final all = [_parcel(1, 'pending'), _parcel(2, 'delivered')];
     return status == null
         ? all
@@ -128,7 +134,10 @@ void main() {
     await tester.scrollUntilVisible(
       completedFilter,
       120,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byType(ListView).first,
+        matching: find.byType(Scrollable),
+      ),
     );
     await tester.tap(completedFilter);
     await tester.pumpAndSettle();
@@ -167,6 +176,41 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('admin-parcel-courier-9')));
     await tester.pumpAndSettle();
     expect(api.adminAssignedCourier, 9);
+  });
+
+  testWidgets('staff follow customer deliveries inside the orders panel', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = _FakeApi();
+    await tester.pumpWidget(
+      _app(
+        const MonitoringOperationsListScreen(
+          mode: MonitoringOperationsMode.orders,
+          showParcels: true,
+          canManageParcels: false,
+        ),
+        api,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('orders-kind-switch')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('admin-parcel-1')));
+    await tester.pumpAndSettle();
+    // A reader sees everything but cannot change the request.
+    expect(find.textContaining('07701234567'), findsOneWidget);
+    expect(find.byKey(const ValueKey('admin-parcel-assign-1')), findsNothing);
+    expect(find.byKey(const ValueKey('admin-parcel-cancel-1')), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('admin-parcel-search')),
+      '0770',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(api.searches.last, '0770');
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the customer follows a parcel and cancels it while pending', (

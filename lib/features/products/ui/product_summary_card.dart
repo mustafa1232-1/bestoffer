@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/full_image_viewer.dart';
 import '../../../core/files/local_image_file.dart';
 import '../../../core/media/cached_app_image.dart';
 import '../../../core/theme/app_theme.dart';
@@ -1911,9 +1912,53 @@ class _ProductSummaryCardState extends State<ProductSummaryCard> {
       imageWidget = fallback;
     }
 
-    return ColoredBox(
+    final box = ColoredBox(
       color: Colors.black.withValues(alpha: 0.04),
       child: imageWidget,
+    );
+    // Inside a list the card itself opens the product; on the product page the
+    // picture opens full screen.
+    if (widget.onTap != null || _providerFor(image) == null) return box;
+    return Semantics(
+      button: true,
+      label: _localizedText(
+        Localizations.localeOf(context),
+        ar: 'فتح الصورة كاملة',
+        en: 'Open full image',
+      ),
+      child: GestureDetector(
+        key: const ValueKey('product-image-open-full'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _openFullGallery(image),
+        child: box,
+      ),
+    );
+  }
+
+  ImageProvider<Object>? _providerFor(ProductSummaryGalleryImageData image) {
+    if (image.imageFile?.hasBytes == true) {
+      return MemoryImage(image.imageFile!.bytes!);
+    }
+    return appCachedImageProvider(image.imageUrl?.trim());
+  }
+
+  void _openFullGallery(ProductSummaryGalleryImageData tapped) {
+    final gallery = widget.data.galleryImages.isEmpty
+        ? [tapped]
+        : widget.data.galleryImages;
+    final images = <ImageProvider<Object>>[];
+    var start = 0;
+    for (final image in gallery) {
+      final provider = _providerFor(image);
+      if (provider == null) continue;
+      if (identical(image, tapped)) start = images.length;
+      images.add(provider);
+    }
+    openFullImageProviders(
+      context,
+      images,
+      initialIndex: start,
+      title: widget.data.title,
     );
   }
 

@@ -46,6 +46,7 @@ deliveryRouter.get("/end-day/readiness", c.endDayReadiness);
 deliveryRouter.post("/end-day", c.endDay);
 deliveryRouter.get("/analytics", c.analytics);
 deliveryRouter.get("/earnings", c.earnings);
+deliveryRouter.get("/earnings/breakdown", c.earningsBreakdown);
 deliveryRouter.get("/ratings", c.ratings);
 
 // Grouped multi-store delivery jobs (delivery closure §8). Literal segments

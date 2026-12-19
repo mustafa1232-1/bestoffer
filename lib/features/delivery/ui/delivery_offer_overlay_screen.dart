@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_localizations_context.dart';
 import '../../../core/utils/currency.dart';
 import '../state/delivery_controller.dart';
+
 import 'package:core_design_system/core_design_system.dart'
     show AppVisualThemeContextX;
 
@@ -117,7 +118,7 @@ class _DeliveryOfferOverlayScreenState
     return PopScope(
       canPop: !state.saving,
       child: Scaffold(
-        backgroundColor: const Color(0xFF071424),
+        backgroundColor: context.maslakiTokens.backgroundPrimary,
         body: SafeArea(
           child: RefreshIndicator(
             onRefresh: _refresh,
@@ -136,9 +137,8 @@ class _DeliveryOfferOverlayScreenState
                       child: Text(
                         l10n.deliveryOfferNewRequestTitle,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ),
                     const SizedBox(width: 48),
@@ -149,14 +149,13 @@ class _DeliveryOfferOverlayScreenState
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(28),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF123B66), Color(0xFF0E2240)],
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
+                    color: context.maslakiTokens.cardPrimary,
+                    border: Border.all(
+                      color: context.maslakiTokens.borderSubtle,
                     ),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x44000000),
+                        color: Color(0x1A000000),
                         blurRadius: 32,
                         offset: Offset(0, 18),
                       ),
@@ -171,8 +170,7 @@ class _DeliveryOfferOverlayScreenState
                             width: 58,
                             height: 58,
                             decoration: BoxDecoration(
-                              color: context.maslakiTokens.cardPrimary
-                                  .withValues(alpha: 0.12),
+                              color: context.maslakiTokens.surfaceSecondary,
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(Icons.local_shipping_rounded),
@@ -331,16 +329,14 @@ class _InfoTile extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelMedium?.copyWith(color: Colors.white70),
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: context.maslakiTokens.textSecondary),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -368,25 +364,23 @@ class _MetricPill extends StatelessWidget {
       width: expanded ? double.infinity : null,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.08),
+        color: context.maslakiTokens.surfaceSecondary,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: context.maslakiTokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: Colors.white70),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: context.maslakiTokens.textSecondary),
           ),
           const SizedBox(height: 6),
           Text(
             value,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
         ],
       ),
@@ -408,13 +402,13 @@ class _OverlayBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: danger
-            ? const Color(0xFF5D1F2B).withValues(alpha: 0.78)
-            : const Color(0xFF1D3B55).withValues(alpha: 0.82),
+            ? context.maslakiTokens.danger.withValues(alpha: 0.12)
+            : context.maslakiTokens.surfaceSecondary,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: danger
-              ? const Color(0xFFFF8095).withValues(alpha: 0.42)
-              : Colors.white.withValues(alpha: 0.12),
+              ? context.maslakiTokens.danger.withValues(alpha: 0.42)
+              : context.maslakiTokens.borderSubtle,
         ),
       ),
       child: Text(text),

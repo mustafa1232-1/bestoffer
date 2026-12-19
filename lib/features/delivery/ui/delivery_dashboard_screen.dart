@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/widgets/full_image_viewer.dart';
 import '../../../core/forms/form_error_banner.dart';
 import '../../../core/forms/form_scroll_coordinator.dart';
 import '../../../core/i18n/app_localizations_context.dart';
@@ -336,7 +337,7 @@ class _DeliveryDashboardScreenState
                       : Icons.power_settings_new_rounded,
                   color: state.isOnline
                       ? context.maslakiTokens.primaryAccent
-                      : Colors.red.shade700,
+                      : context.maslakiTokens.danger,
                 ),
                 tooltip: context.lt(
                   ar: state.isOnline ? 'أنت متصل' : 'أنت غير متصل',
@@ -430,7 +431,7 @@ class _DeliveryDashboardScreenState
     );
 
     return Card(
-      color: Colors.red.withValues(alpha: 0.08),
+      color: context.maslakiTokens.danger.withValues(alpha: 0.08),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -602,7 +603,7 @@ class _DeliveryDashboardScreenState
                   ar: 'المجمعة للتطبيق',
                   en: 'Collected for app',
                 ),
-                color: Colors.teal.shade700,
+                color: context.maslakiTokens.success,
                 onTap: openReconciliation,
               ),
             ],
@@ -664,7 +665,7 @@ class _DeliveryDashboardScreenState
                   ar: 'الملغية والمتعثرة',
                   en: 'Cancelled and failed',
                 ),
-                color: Colors.red.shade700,
+                color: context.maslakiTokens.danger,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const CourierOrdersCancelledPage(),
@@ -1118,13 +1119,15 @@ class _DeliveryAvailabilityCard extends StatelessWidget {
           children: [
             CircleAvatar(
               backgroundColor:
-                  (isOnline ? context.maslakiTokens.primaryAccent : Colors.red)
+                  (isOnline
+                          ? context.maslakiTokens.primaryAccent
+                          : context.maslakiTokens.danger)
                       .withValues(alpha: 0.14),
               child: Icon(
                 isOnline ? Icons.wifi_tethering : Icons.power_settings_new,
                 color: isOnline
                     ? context.maslakiTokens.primaryAccent
-                    : Colors.red.shade700,
+                    : context.maslakiTokens.danger,
               ),
             ),
             const SizedBox(width: 12),
@@ -1254,6 +1257,19 @@ class _DeliveryEarningsKpiCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const ValueKey('delivery-open-money'),
+              onPressed: onOpenEarnings,
+              icon: const Icon(Icons.compare_arrows_rounded),
+              label: Text(
+                context.lt(
+                  ar: 'فروقات الأسعار ورسوم الخدمة والمجموع',
+                  en: 'Price differences, service fees and total',
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: canEndDay ? onEndDay : null,
               icon: const Icon(Icons.archive_outlined),
@@ -1914,18 +1930,21 @@ class DeliveryCurrentOrderCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: CachedAppImage(
-                    imageUrl: order.imageUrl!,
-                    height: 130,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorWidget: (context, error, stackTrace) => Container(
-                      height: 90,
-                      alignment: Alignment.center,
-                      color: Colors.black12,
-                      child: const Icon(Icons.image_not_supported_outlined),
+                FullImageTap(
+                  imageUrl: order.imageUrl,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: CachedAppImage(
+                      imageUrl: order.imageUrl!,
+                      height: 130,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorWidget: (context, error, stackTrace) => Container(
+                        height: 90,
+                        alignment: Alignment.center,
+                        color: context.maslakiTokens.surfaceSecondary,
+                        child: const Icon(Icons.image_not_supported_outlined),
+                      ),
                     ),
                   ),
                 ),

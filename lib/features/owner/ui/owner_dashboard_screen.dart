@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/widgets/full_image_viewer.dart';
 import '../../../core/files/image_picker_service.dart';
 import '../../../core/files/local_image_file.dart';
 import '../../../core/i18n/app_localizations_context.dart';
@@ -40,6 +41,7 @@ import 'store_owner_couriers_screen.dart';
 import 'store_owner_kpis_screen.dart';
 import 'store_owner_receivables_screen.dart';
 import 'store_printer_settings_screen.dart';
+import 'store_sales_insights_screen.dart';
 import 'store_owner_offers_screen.dart';
 import 'owner_daily_inventory_screen.dart';
 import 'widgets/owner_dashboard_overview_panel.dart';
@@ -794,6 +796,12 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
   Future<void> _openKpisWorkspace() async {
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const StoreOwnerKpisScreen()));
+  }
+
+  Future<void> _openSalesInsights() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const StoreSalesInsightsScreen()));
   }
 
   Future<void> _openReceivablesWorkspace() async {
@@ -1664,6 +1672,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
                     onOpenCouriers: _openCouriersWorkspace,
                     onOpenHr: _openHrWorkspace,
                     onOpenPrinterSettings: _openStorePrinterSettings,
+                    onOpenSalesInsights: _openSalesInsights,
                     onRequestSettlement: () async {
                       await ref
                           .read(ownerControllerProvider.notifier)
@@ -2191,17 +2200,20 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
             ),
             if (order.imageUrl?.trim().isNotEmpty == true) ...[
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  height: 110,
-                  width: double.infinity,
-                  child: CachedAppImage(
-                    imageUrl: order.imageUrl!,
-                    fit: BoxFit.cover,
-                    errorWidget: (context, error, stackTrace) {
-                      return const Center(child: Icon(Icons.broken_image));
-                    },
+              FullImageTap(
+                imageUrl: order.imageUrl,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(
+                    height: 110,
+                    width: double.infinity,
+                    child: CachedAppImage(
+                      imageUrl: order.imageUrl!,
+                      fit: BoxFit.cover,
+                      errorWidget: (context, error, stackTrace) {
+                        return const Center(child: Icon(Icons.broken_image));
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -2590,7 +2602,7 @@ class _OwnerTabChip extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w800,
                 color: selected
-                    ? Colors.white
+                    ? Theme.of(context).colorScheme.onPrimary
                     : context.maslakiTokens.textPrimary,
               ),
             ),
@@ -3553,14 +3565,14 @@ class _ProductTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: product.isAvailable
-                              ? Colors.green
+                              ? context.maslakiTokens.success
                               : scheme.error,
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           product.isAvailable ? 'متاح' : 'غير متاح',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: context.maslakiTokens.surfacePrimary,
                             fontWeight: FontWeight.w800,
                             fontSize: 12,
                           ),
@@ -3743,7 +3755,9 @@ class _ProductTile extends StatelessWidget {
           children: [
             Icon(
               product.isAvailable ? Icons.check_circle : Icons.remove_circle,
-              color: product.isAvailable ? Colors.green : Colors.redAccent,
+              color: product.isAvailable
+                  ? context.maslakiTokens.success
+                  : context.maslakiTokens.danger,
               size: 18,
             ),
             if (product.isAvailable && onDisableAvailability != null)
@@ -3859,7 +3873,7 @@ class _ProductTile extends StatelessWidget {
                             ? Icons.check_circle
                             : Icons.remove_circle,
                         color: product.isAvailable
-                            ? Colors.green
+                            ? context.maslakiTokens.success
                             : scheme.error,
                         size: 18,
                       ),
@@ -4011,20 +4025,23 @@ class _ProductTile extends StatelessWidget {
   }
 
   Widget _productImage(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: product.imageUrl?.isNotEmpty == true
-          ? CachedAppImage(
-              imageUrl: product.imageUrl!,
-              cacheIdentity: 'owner_product_${product.id}',
-              fit: BoxFit.cover,
-              memCacheWidth: 500,
-              memCacheHeight: 500,
-              maxWidthDiskCache: 500,
-              maxHeightDiskCache: 500,
-              errorWidget: (context, error, stackTrace) => _imagePlaceholder(),
-            )
-          : _imagePlaceholder(),
+    return FullImageTap(
+      imageUrl: product.imageUrl,
+      title: product.name,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: product.imageUrl?.isNotEmpty == true
+            ? CachedAppImage(
+                imageUrl: product.imageUrl!,
+                cacheIdentity: 'owner_product_${product.id}',
+                fit: BoxFit.cover,
+                memCacheWidth: 500,
+                maxWidthDiskCache: 500,
+                errorWidget: (context, error, stackTrace) =>
+                    _imagePlaceholder(),
+              )
+            : _imagePlaceholder(),
+      ),
     );
   }
 
@@ -4791,7 +4808,7 @@ class _AddStaffUserSheetState extends ConsumerState<_AddStaffUserSheet> {
                                       ? Icons.radio_button_checked_rounded
                                       : Icons.radio_button_unchecked_rounded,
                                   color: !eligible
-                                      ? Colors.redAccent
+                                      ? context.maslakiTokens.danger
                                       : isSelected
                                       ? Theme.of(context).colorScheme.primary
                                       : null,

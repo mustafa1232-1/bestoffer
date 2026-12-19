@@ -850,6 +850,14 @@ export async function analytics(req, res, next) {
   }
 }
 
+export async function salesInsights(req, res, next) {
+  try {
+    res.json(await service.ownerSalesInsights(req.userId, req.query.period));
+  } catch (e) {
+    next(e);
+  }
+}
+
 export async function printOrdersReport(req, res, next) {
   try {
     const out = await service.printOrdersReport(req.userId, req.query?.period);

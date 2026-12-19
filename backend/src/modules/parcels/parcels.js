@@ -20,6 +20,7 @@ import { requireAuth } from "../../shared/middleware/auth.middleware.js";
 import { requireBackoffice } from "../../shared/middleware/backoffice.middleware.js";
 import { requireCustomer } from "../../shared/middleware/customer.middleware.js";
 import { requireDeliveryAgent } from "../../shared/middleware/delivery-agent.middleware.js";
+import { requirePermission } from "../../shared/middleware/permission.middleware.js";
 import { createRateLimiter } from "../../shared/middleware/rate-limit.middleware.js";
 import { AppError } from "../../shared/utils/errors.js";
 import { buildUploadedFileUrl, imageUpload } from "../../shared/utils/upload.js";
@@ -468,11 +469,27 @@ export async function courierStep(courierUserId, parcelId, step) {
 
 // ---- back office
 
-export async function adminList({ status } = {}) {
+/** `search` matches the request number, item, names, phones and addresses. */
+export async function adminList({ status, search } = {}) {
   const filter = PARCEL_STATUSES.includes(status) ? status : null;
+  const term = text(search, 80).replace(/^#/, "");
+  const like = term ? `%${term.replace(/[\\%_]/g, "\\$&")}%` : null;
   const r = await q(
-    `${SELECT} WHERE ($1::text IS NULL OR p.status = $1) ORDER BY p.created_at DESC LIMIT 200`,
-    [filter]
+    `${SELECT}
+      WHERE ($1::text IS NULL OR p.status = $1)
+        AND ($2::text IS NULL
+          OR p.id::text = $3
+          OR p.item_name ILIKE $2
+          OR p.recipient_name ILIKE $2
+          OR p.recipient_phone ILIKE $2
+          OR p.pickup_phone ILIKE $2
+          OR p.pickup_address ILIKE $2
+          OR p.dropoff_address ILIKE $2
+          OR cu.full_name ILIKE $2
+          OR cu.phone ILIKE $2
+          OR co.full_name ILIKE $2)
+      ORDER BY p.created_at DESC LIMIT 200`,
+    [filter, like, term]
   );
   return r.rows.map((row) => presentParcel(row, { viewer: "admin" }));
 }
@@ -651,16 +668,29 @@ for (const step of Object.keys(NEXT)) {
 
 export const parcelsAdminRouter = Router();
 parcelsAdminRouter.use(requireAuth, requireBackoffice);
-parcelsAdminRouter.get("/", handle(async (req) => ({ parcels: await adminList({ status: req.query.status }) })));
-parcelsAdminRouter.get("/couriers", handle(async () => ({ couriers: await adminCouriers() })));
+// Same rule as shop orders: orders.read follows them, orders.modify changes them.
+parcelsAdminRouter.get(
+  "/",
+  requirePermission("orders.read"),
+  handle(async (req) => ({
+    parcels: await adminList({ status: req.query.status, search: req.query.search }),
+  })),
+);
+parcelsAdminRouter.get(
+  "/couriers",
+  requirePermission("orders.modify"),
+  handle(async () => ({ couriers: await adminCouriers() })),
+);
 parcelsAdminRouter.post(
   "/:parcelId(\\d+)/assign",
+  requirePermission("orders.modify"),
   handle(async (req) => ({
     parcel: await adminAssignParcel(req.params.parcelId, req.body?.courierUserId),
   })),
 );
 parcelsAdminRouter.post(
   "/:parcelId(\\d+)/cancel",
+  requirePermission("orders.modify"),
   handle(async (req) => ({
     parcel: await adminCancelParcel(req.params.parcelId, req.body?.reason),
   })),
