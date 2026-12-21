@@ -11,7 +11,8 @@ import { createDefaultMemoryDeps, loadMimoMemory } from "./mimo.memory.js";
 import { resolveMimoMathLocally } from "./mimo.math.js";
 import { createDefaultSupportDeps, learnPlaybook } from "./mimo.support.js";
 import { createMimoToolbox } from "./mimo.tools.js";
-import { classifyMimoIntent, MIMO_INTENTS } from "./mimo.intent.js";
+import { classifyMimoIntent, initialMimoToolChoice, MIMO_INTENTS } from "./mimo.intent.js";
+import { formatMimoOrderStatus, isDirectMimoOrderStatus } from "./mimo.order-status.js";
 import { mimoEmbedder } from "./mimo.embedding.js";
 import { resolveMimoFoundation } from "./mimo.foundation.js";
 import { analyzeMimoLearning, mimoLearningScope } from "./mimo.learning.js";
@@ -681,6 +682,29 @@ export async function chat(req, res, next) {
           source: localGuardReply ? "security_guard" : "clarification",
           ui: clarificationUi,
           metadata: { reason: clarification.reason },
+        }).catch(() => {});
+      }
+      return undefined;
+    }
+
+    const orderIntent = classifyMimoIntent(contextualQuestion);
+    const orderTool = initialMimoToolChoice(contextualQuestion, orderIntent);
+    if (!conversation.multiRequest && conversation.taskExclusions.length === 0
+        && req.userId
+        && isDirectMimoOrderStatus(question, orderIntent.intent, orderTool?.function?.name)
+        && !(body.attachments || []).length) {
+      const orderLookup = createMimoToolbox({ userId: req.userId, lang });
+      const orderResult = await within(orderLookup.run("my_recent_orders", { limit: 5 }).catch(() => null), 1_500);
+      const answer = formatMimoOrderStatus(question, orderResult, lang);
+      const ui = [{ type: "open_section", section: "orders" }];
+      emit("delta", { text: answer.text });
+      for (const event of ui) emit("ui", event);
+      emit("done", { text: answer.text, ui: ui.map(({ type }) => type), refs: "" });
+      const turn = await storedTurn;
+      if (turn) {
+        await finishMimoTurn({
+          turn, userId: req.userId, question, answer: answer.text, lang,
+          source: "local_order_status", ui, metadata: { outcome: answer.outcome },
         }).catch(() => {});
       }
       return undefined;

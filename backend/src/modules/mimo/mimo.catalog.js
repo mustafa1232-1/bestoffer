@@ -170,9 +170,12 @@ export async function resolveMimoCatalogLocally({
 } = {}) {
   const terms = mimoCatalogSearchTerms(question);
   if (!terms.length) return null;
-  const intent = classifyMimoIntent(question).intent;
+  const classification = classifyMimoIntent(question);
+  const intent = classification.intent;
   const addRequested = isCatalogAddRequest(question);
   if (intent !== MIMO_INTENTS.CATALOG_SEARCH && !addRequested) return null;
+  // Availability and delivery of a store require store facts, not product cards.
+  if (!addRequested && classification.suggestedTools.length === 1 && classification.suggestedTools[0] === "find_stores") return null;
   if (typeof deps.candidates === "function") {
     const candidates = await deps.candidates().catch(() => []);
     for (const term of [...terms]) {

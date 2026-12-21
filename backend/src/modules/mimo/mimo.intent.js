@@ -21,6 +21,29 @@ function isMimoPlaceQuery(normalized) {
   return true;
 }
 
+// Personal tracking is read-only. Explicit problems, refunds, or actions keep
+// their normal support flow, even if the same message mentions an order.
+function isPersonalOrderTracking(n) {
+  if (/(?:نفس\s+)?(?:طلب|الطلب)\s+(?:السابق|الاخير).{0,35}(?:بالتجهيز|بالتحضير|بالطريق|بعده|وصل|جاهز)/u.test(n)
+      && !/(?:كرر|عيد|رجع|اريد نفس|الغي|الغاء|دعم|شكوي|استرجاع|ناقص|خربان)/u.test(n)) return true;
+  if (!/(?<![\p{L}\p{N}])(?:طلبي|طلباتي|طلبيتي|طلبتي|طلبنا|طلبنه|(?:الطلب|طلب)\s+مال(?:ي|تي|نه|نا|\s+(?:البارحه|اليوم|المطعم|الماركت))|طلب\s+(?:المطعم|الماركت)|(?:الطلب|طلب)\s*(?:رقم\s*|#\s*)\d+)(?![\p{L}\p{N}])/u.test(n)) return false;
+  if (/(?:الغاء|الغي|ابطل|استرجاع|فلوسي|تعويض|اشتكي|شكوي|دعم|موظف|ناقص|خربان|تالف|وصل غلط|مشكله|كرر|تكرار|عيده|عيدلي|رجعلي|cancel|refund)/u.test(n)) return false;
+  return /(?:اين|وين|بعده|بعدها|ما\s*وصل|لم يصل|متاخر|تاخر|بالطريق|يوصل|وصل|تتبع|حاله|شصار|مندوب|وقت|متي|جاهز|قبل|رفض|انلغى|انلغي|مكتمل|ظهر|راح)/u.test(n);
+}
+
+function isStoreDiscovery(n) {
+  const store = /(?<![\p{L}\p{N}])(?:ال)?(?:مطعم|مطاعم|متجر|متاجر|محل|ماركت|سوبرماركت|صيدليه)(?![\p{L}\p{N}])/u.test(n);
+  const availability = /(?<![\p{L}\p{N}])(?:التوصيل|توصيل|يوصل|يوصلون|توصل|توصلون|يوصلني|توصلني|مفتوح|مفتوحه|المفتوح|متوفر|تقييمه)(?![\p{L}\p{N}])/u.test(n);
+  const checkout = /(?:احسب|مجموع|فاتوره|سله|قسيمه|خصم|كم يطلع|كم يصير|الاجمالي|كلهن|كلها)/u.test(n);
+  const address = /(?<![\p{L}\p{N}])(?:العنوان|عنوان|مكان|موقع)(?![\p{L}\p{N}])/u.test(n);
+  return store && availability && !checkout && !address;
+}
+
+function isLocalProductLookup(n) {
+  return /(?:اكو|يوجد|اريد|الاقي|الاگي|الاكي|دور|ابحث|شوفلي|جيبلي).{0,45}(?:تمن|رز|زنگر|زنكر|زنجر|زنجير|سماعه|سماعات|بلوتوث|بطاريه|بطاريات|حليب|بلوتوث)/u.test(n)
+    && !/(?:المجموع|احسب|شارع|عنوان)/u.test(n);
+}
+
 const RULES = Object.freeze([
   {
     intent: MIMO_INTENTS.OUT_OF_SCOPE,
@@ -33,6 +56,12 @@ const RULES = Object.freeze([
     score: 0.975,
     pattern: /(?:(?:تكسي|تاكسي|taxi).*(?:محد|ما حد|لا يوجد|ماكو|no).*(?:قبل|سائق|سايق|كابتن|driver|accepted)|(?:محد|ما حد|لا يوجد|ماكو|لم يقبل).*(?:قبل|وافق).*(?:تكسي|تاكسي|taxi|رحله|مشوار|السياره)|(?:محد|ما حد|لا يوجد|ماكو|لم يقبل).*(?:سائق|سايق|كابتن|driver).*(?:تكسي|تاكسي|taxi|رحله|مشوار)|(?:لم يقبل).*(?:كابتن|سائق|سايق).*(?:تكسي|تاكسي|taxi)|no (?:captain|driver).*taxi|taxi.*no driver.*accepted)/u,
     tools: ["app_guide", "diagnose_problem"],
+  },
+  {
+    intent: MIMO_INTENTS.ORDER_STATUS_ETA,
+    score: 0.965,
+    matches: isPersonalOrderTracking,
+    tools: ["my_recent_orders", "diagnose_problem"],
   },
   {
     intent: MIMO_INTENTS.COMPLAINT_ESCALATION,
@@ -73,10 +102,22 @@ const RULES = Object.freeze([
     tools: ["search_products"],
   },
   {
+    intent: MIMO_INTENTS.CATALOG_SEARCH,
+    score: 0.945,
+    matches: isStoreDiscovery,
+    tools: ["find_stores"],
+  },
+  {
     intent: MIMO_INTENTS.CART_DELIVERY_MATH,
     score: 0.94,
     pattern: /(?:احسب|calculate|checkout total|guessed fees|three stores|سله|المجموع|مجموع|توصيل|قسيمه|خصم|قسم|نقسم|تقسيم الحساب|علي \d+|كم يطلع|كم يصير|كم المبلغ|اجور|رسوم|دينار|iqd|الفرق بين خيارين|ثلاثه متاجر)/u,
     tools: ["quote_order", "calculate"],
+  },
+  {
+    intent: MIMO_INTENTS.CATALOG_SEARCH,
+    score: 0.92,
+    matches: isLocalProductLookup,
+    tools: ["search_products"],
   },
   {
     intent: MIMO_INTENTS.CATALOG_SEARCH,
@@ -101,11 +142,11 @@ const RULES = Object.freeze([
 export function classifyMimoIntent(value) {
   const normalized = normalizeMimoText(value);
   const variant = detectMimoVariant(value);
-  if (isMimoPlaceQuery(normalized)) {
+  if (isMimoPlaceQuery(normalized) && !isStoreDiscovery(normalized) && !isPersonalOrderTracking(normalized)) {
     return { intent: MIMO_INTENTS.APP_HELP, confidence: 0.968, normalized, variant, suggestedTools: ["search_places"] };
   }
   for (const rule of RULES) {
-    if (rule.pattern.test(normalized)) {
+    if (rule.matches ? rule.matches(normalized) : rule.pattern.test(normalized)) {
       return { intent: rule.intent, confidence: rule.score, normalized, variant, suggestedTools: rule.tools };
     }
   }
@@ -126,8 +167,10 @@ export function classifyMimoIntent(value) {
 export function initialMimoToolChoice(value, classification = classifyMimoIntent(value)) {
   const n = classification.normalized;
   let name = null;
-  if (isMimoPlaceQuery(n)) name = "search_places";
+  if (classification.intent === MIMO_INTENTS.OUT_OF_SCOPE) return "required";
+  if (isMimoPlaceQuery(n) && !isStoreDiscovery(n) && !isPersonalOrderTracking(n)) name = "search_places";
   else if (/(?:(?:الغ|الغي|الغاء|إلغاء|cancel).*(?:طلب|order)|(?:طلب|order).*(?:الغ|الغي|الغاء|إلغاء|cancel))/u.test(n)) name = "my_recent_orders";
+  else if (isPersonalOrderTracking(n)) name = "my_recent_orders";
   else if (/(?:(?<![\p{L}\p{N}])(?:نفس|كرر|كررلي|تكرار|عيد|عيدلي|رجع|رجعلي|اعد|اعدلي|اعيد|اعيدلي)(?![\p{L}\p{N}]).{0,35}(?:طلبي|الطلب|طلب)|(?:طلبي|الطلب|طلب).{0,35}(?<![\p{L}\p{N}])(?:اريده|رجعه|كرره|عيده|تكرار)(?![\p{L}\p{N}])|last (?:order|طلب).*(?:رجع|repeat)|repeat(?: my)? last (?:order|طلب))/u.test(n)) name = "reorder_last";
   else if (/(?:(?:تكسي|تاكسي|taxi).*(?:محد|ما حد|لا يوجد|ماكو|no).*(?:قبل|سائق|سايق|كابتن|driver|accepted)|(?:محد|ما حد|لا يوجد|ماكو|لم يقبل).*(?:قبل|وافق).*(?:تكسي|تاكسي|taxi|رحله|مشوار|السياره)|(?:محد|ما حد|لا يوجد|ماكو|لم يقبل).*(?:سائق|سايق|كابتن|driver).*(?:تكسي|تاكسي|taxi|رحله|مشوار)|taxi.*no driver.*accepted)/u.test(n)) name = "app_guide";
   else if (/(?:(?:احتاج|اريد|دور|ابحث).{0,24}(?:خدمه|سباك|كهربائي|تنظيف|تبريد|تصليح)|(?:سباك|كهربائي|فني تبريد|عامل تنظيف).{0,24}(?:احتاج|اريد|دور|ابحث))/u.test(n)) name = "search_services";
@@ -139,12 +182,21 @@ export function initialMimoToolChoice(value, classification = classifyMimoIntent
   ) name = "escalate_to_admin";
   else if (/(?:كوبون|coupon|قسيمه)/u.test(n) && !/(?:احسب|المجموع|كم يطلع|كم يصير)/u.test(n)) name = "app_guide";
   else if (classification.intent === MIMO_INTENTS.CATALOG_SEARCH) {
-    if (/(?:اختارلي|اختار لي|اختر لي|اختار انت)/u.test(n)) name = "pick_for_me";
+    if (isStoreDiscovery(n)) name = "find_stores";
+    else if (isLocalProductLookup(n)) name = "search_products";
+    else if (/(?:اختارلي|اختار لي|اختر لي|اختار انت)/u.test(n)) name = "pick_for_me";
     else {
       name = /(?:متجر|محل|مطعم|ماركت|سوبرماركت|ملابس|هدية|الجديد|الجديده|افضل مطعم|احسن مطعم|اتسوق|اكل|صيدليه|صيدليات|المفتوحه|اعلي تقييم|الاكثر طلب)/u.test(n)
         ? "find_stores"
         : "search_products";
     }
+  } else if (classification.intent === MIMO_INTENTS.CART_DELIVERY_MATH
+      && /(?:قسم|تقسيم|الفرق الحسابي|بالدينار)/u.test(n)
+      && !/(?:التوصيل|توصيل|سله|سعر حال)/u.test(n)) {
+    name = "calculate_iqd";
+  } else if (classification.intent === MIMO_INTENTS.CART_DELIVERY_MATH
+      && /(?:التوصيل|توصيل|سله|اجور الخدمه|المجموع بعد خصم)/u.test(n)) {
+    name = "quote_order";
   } else if (classification.intent === MIMO_INTENTS.CART_DELIVERY_MATH && /(?:كباب|برگر|برغر|بيتزا|شاحن|منتج|وجبه|اخذت|اخذ)/u.test(n)) {
     name = "search_products";
   }

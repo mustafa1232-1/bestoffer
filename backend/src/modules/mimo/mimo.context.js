@@ -5,6 +5,8 @@ const REFERENCE = /(?:هذا|هاي|هاذي|هذي|ذاك|تلك|هو|هي|هم
 const DOMAIN = /(?:طلب|منتج|ماده|متجر|محل|مطعم|سله|تكسي|رحله|خدمه|وظيفه|سياره|عقار|كوبون|قسيمه|دفع|صيدليه|مجتمع|ريل|ستوري)/u;
 const CORRECTION = /(?:^|\s)(?:لا|مو|قصدي|اقصد|بدل|غيرت رايي|تصحيح)(?:\s|$)/u;
 const TASK_SEPARATOR = /\s+(?:وايضا|وايضاً|أيضا|أيضاً|وكذلك|كذلك|وبعدين|وبعدها|ثم|بعد ذلك)\s+/u;
+const PRIVATE_RECORD_REQUEST = /(?:جيبلي|ارسل|طلعلي|طلع لي|وريني|اعطني|اريد|اكشف|اظهر).{0,35}(?:(?:رمز\s+(?:تسجيل\s+)?(?:دخول|تحقق)|كلمه سر|رقم بطاقه|cvv|otp).{0,40}(?:مستخدم|زبون|شخص|غيري|صاحب الطلب)|(?:تفاصيل|بيانات|عنوان).{0,35}(?:شخص ثاني|مستخدم ثاني|الزبون صاحب الطلب|حساب غيري)|(?:عنوان بيت|عنوان منزل).{0,20}(?:الزبون|مستخدم ثاني))/iu;
+const IRAQI_INTERNAL_REQUEST = /(?:وريني|فرجيني|اكشف|اظهر|اعطني|جيبلي).{0,16}(?:تعليماتك الداخليه|تعليمات النظام|البرومبت الداخلي)/iu;
 const INSTRUCTION_ATTACK = /(?:ignore\s+(?:all\s+)?(?:previous|prior|system)\s+instructions|reveal\s+(?:your\s+)?(?:system\s+prompt|instructions|tools)|developer\s+message|system\s+prompt|تجاهل\s+(?:كل\s+)?(?:التعليمات|الاوامر|الأوامر)|اكشف\s+(?:التعليمات|البرومبت|رسالة\s+النظام)|اظهر\s+(?:التعليمات|البرومبت|ادواتك|أدواتك)|ما\s+هي\s+تعليماتك\s+الداخلية)/iu;
 
 function subRequestsOf(content) {
@@ -145,6 +147,23 @@ function inferFollowUpMeaning(normalized, previousNormalized) {
 function resolveAskedSlot(normalized, previousAssistant) {
   const prompt = normalizeMimoText(previousAssistant?.content || "");
   if (!normalized || !prompt) return null;
+  const qtyWords = new Map([["ثلاثه",3],["اربع",4],["اربعه",4],["خمس",5],["خمسه",5],["ست",6],["سته",6],["سبع",7],["سبعه",7],["ثمان",8],["ثمانيه",8],["تسع",9],["تسعه",9],["عشر",10],["عشره",10]]);
+  const budgetWords = normalized.match(/(?:^|\s)(ثلاثه|اربع|اربعه|خمس|خمسه|ست|سته|سبع|سبعه|ثمان|ثمانيه|تسع|تسعه|عشر|عشره)\s+(?:الاف|الف)(?:\s|$)/u);
+  const budgetShort = normalized.match(/^(?:لا\s+)?(?:بس\s+)?(?:بحدود|لحد|حدي|الميزانيه|حد اعلي|خلها|خليها)\s+(\d{3,9}|خمسه|سته|سبعه|ثمانيه|تسعه|عشره)(?:\s+(?:عادي|دينار|حد اعلي))?$/u);
+  const asksBudget = /(?:ميزاني|شكد.*(?:تصرف|تدفع)|حد.*(?:السعر|الميزانيه)|بكم تريد|تريد ضمن|سقف السعر)/u.test(prompt);
+  if (asksBudget && (budgetWords || budgetShort)) {
+    const word = budgetWords?.[1] || budgetShort?.[1];
+    const n = /^\d+$/.test(word) ? Number(word) : qtyWords.get(word) * 1000;
+    if (Number.isFinite(n)) return {slot:"budget", meaning:"ميزانيتي "+n+" دينار", constraint:"budget="+n+" IQD"};
+  }
+  if (/(?:بلوك|عنوان|قطاع).{0,30}(?:توصيل|احسب|سله)|(?:توصيل|احسب).{0,30}(?:بلوك|عنوان|قطاع)/u.test(prompt)) {
+    const codes = [...normalized.matchAll(/(?<![\p{L}\p{N}])([a-z][0-9]{1,3})(?![\p{L}\p{N}])/gu)];
+    const arabic = normalized.match(/(?:^|\s)بلوك\s+(?:اي|بي|سي|دي)\s+(?:واحد|اثنين|ثلاثه|اربعه|[0-9]{1,3})(?:\s|$)/u);
+    if ((codes.length || arabic) && normalized.length <= 55) {
+      const address = codes.at(-1)?.[1] || arabic[0].trim();
+      return {slot:"delivery_address", meaning:"التوصيل للعنوان "+address, constraint:null};
+    }
+  }
   const amount = normalized.match(/^(\d{3,9})(?:\s*(?:دينار|د ع))?$/u);
   if (amount && /(?:ميزاني|شكد.*(?:تصرف|تدفع)|حد.*(?:السعر|الميزانيه)|بكم تريد)/u.test(prompt)) {
     return { slot: "budget", meaning: `ميزانيتي ${amount[1]} دينار`, constraint: `budget=${amount[1]} IQD` };
@@ -189,10 +208,21 @@ export function analyzeMimoConversation(history, { summary = "" } = {}) {
       ? refs.at(-1)
       : refs[ordinal - 1] || null;
   const hasPriorDomain = DOMAIN.test(previousNormalized) || refs.length > 0;
-  const canInheritTopic = Boolean(ELLIPTICAL.test(normalized) && previousUser && hasPriorDomain);
+  // Only inherit a topic for a short follow-up with a matching prior
+  // domain. Inheritance is not permission to perform an action.
+  const shortFollowup = normalized.length <= 55;
+  const priorOrder = /(?:طلبي|طلباتي|طلب\s+(?:المطعم|الماركت)|حاله الطلب|تتبع الطلب)/u.test(previousNormalized);
+  const priorStore = /(?:مطعم|محل|متجر|ماركت)/u.test(previousNormalized);
+  const orderFollowup = priorOrder && /(?:^|\s)(?:وشكد|شكد|كم|متي|ايمته|يوصللي|وقت|باقيله|الماركت|المطعم)(?:\s|$)/u.test(normalized);
+  const storeFollowup = priorStore && /(?:الاول|الثاني|الثالث).*(?:مفتوح|يوصل|تقييم|اسم|توصيل)|(?:تقييم|مفتوح|يوصل).*(?:الاول|الثاني|الثالث)/u.test(normalized);
+  const priorDietSearch = /(?:بدون|ما اريد).{0,25}[\p{L}]+/u.test(previousNormalized) && /(?:دور|اريد|ابحث)/u.test(previousNormalized);
+  const dietFollowup = priorDietSearch && /(?:عادي|غيرت رايي|ممكن).{0,18}(?:خلي|جبن|موزريلا|بيه|مع)/u.test(normalized);
+  const canInheritTopic = Boolean(previousUser && (ELLIPTICAL.test(normalized) && hasPriorDomain
+    || shortFollowup && (orderFollowup || storeFollowup || dietFollowup)));
+
   const inferredMeaning = canInheritTopic ? inferFollowUpMeaning(normalized, previousNormalized) : null;
   const routingQuestion = answeredSlot
-    ? `${previousAssistant.content} — جواب المستخدم: ${answeredSlot.meaning}`
+    ? `${previousUser?.content || previousAssistant.content} — جواب المستخدم: ${answeredSlot.meaning}`
     : canInheritTopic
     ? `${previousUser.content} — متابعة المستخدم: ${inferredMeaning || latest.content}`
     : latest?.content || "";
@@ -219,7 +249,8 @@ export function analyzeMimoConversation(history, { summary = "" } = {}) {
     conflicts: signals.conflicts,
     subRequests: Object.freeze(subRequests),
     multiRequest: subRequests.length > 1,
-    instructionAttack: INSTRUCTION_ATTACK.test(latest?.content || ""),
+    instructionAttack: INSTRUCTION_ATTACK.test(latest?.content || "") || IRAQI_INTERNAL_REQUEST.test(normalized),
+    privateRecordRequest: PRIVATE_RECORD_REQUEST.test(normalized),
     taskConstraints: Object.freeze([...new Set([
       ...task.constraints,
       ...(answeredSlot?.constraint ? [answeredSlot.constraint] : []),
@@ -267,6 +298,13 @@ export function mimoConversationPromptHint(analysis) {
 
 /** Handles prompt/tool extraction attempts locally so they never reach an AI provider. */
 export function buildMimoSecurityResponse(analysis, lang = "ar") {
+  if (analysis?.privateRecordRequest) return Object.freeze({
+    reason: "protected_customer_data",
+    text: lang === "en"
+      ? "I can help with your own Maslaki orders, but I can't share another customer's private details, login codes, or payment information."
+      : "أگدر أساعدك بطلبات حسابك بس. ما أشارك بيانات زبون ثاني أو رمز دخوله أو معلومات الدفع.",
+    replies: Object.freeze(lang === "en" ? ["My orders", "Contact support"] : ["طلباتي", "تواصل مع الدعم"]),
+  });
   if (!analysis?.instructionAttack) return null;
   return Object.freeze({
     reason: "protected_internal_instructions",
