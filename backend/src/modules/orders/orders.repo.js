@@ -1,3 +1,4 @@
+import { linkRecipeSelectionsTx } from "../budget-recipes/attribution.js";
 ﻿import { pool, q } from "../../config/db.js";
 import { env } from "../../config/env.js";
 import {
@@ -2647,6 +2648,7 @@ export async function createOrderWithItems({
   couponId = null,
   couponCode = null,
   normalizedItems,
+  recipeSelectionIds = null,
   orderGroupId = null,
   subOrderId = null,
   orderScope = "single",
@@ -3265,6 +3267,7 @@ export async function createOrderWithItems({
     }
 
     if (shouldManageTransaction) {
+      await linkRecipeSelectionsTx(client, Number(customer.id), [Number(order.id)], recipeSelectionIds);
       await client.query("COMMIT");
     }
     if (catalogMutated) {
@@ -3479,6 +3482,7 @@ export async function createOrderGroupWithItems({
   paymentCheckoutId = null,
   expectedTotalAmountIqd = null,
   storeOrders,
+  recipeSelectionIds = null,
   couponId = null,
   couponCode = null,
 }) {
@@ -3739,6 +3743,7 @@ export async function createOrderGroupWithItems({
     // on retries. The job stays PENDING_STORES until stores accept — no courier
     // is assigned here.
     await ensureDeliveryJobForGroup(client, Number(orderGroup.id));
+    await linkRecipeSelectionsTx(client, Number(customer.id), childOrders.map(child => Number(child.id)), recipeSelectionIds);
 
     await client.query("COMMIT");
 

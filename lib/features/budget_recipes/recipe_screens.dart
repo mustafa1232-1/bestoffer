@@ -1,0 +1,1359 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/auth/auth_guard.dart';
+import '../../core/files/image_picker_service.dart';
+import '../../core/files/local_image_file.dart';
+import '../../core/media/cached_app_image.dart';
+import '../../core/utils/parsers.dart';
+import '../auth/state/auth_controller.dart';
+import '../orders/models/cart_item_model.dart';
+import '../orders/state/cart_controller.dart';
+import '../orders/ui/cart_screen.dart';
+import '../products/models/product_model.dart';
+import 'budget_recipes_api.dart';
+import 'budget_screen.dart';
+
+void recipeNotice(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+String recipeEmoji(String effect) => switch (effect) {
+  'fire' => '🔥',
+  'ice' => '❄️',
+  'steam' => '♨️',
+  _ => '🍳',
+};
+
+class BudgetRecipesHomeCards extends ConsumerStatefulWidget {
+  const BudgetRecipesHomeCards({super.key});
+  @override
+  ConsumerState<BudgetRecipesHomeCards> createState() =>
+      _BudgetRecipesHomeCardsState();
+}
+
+class _BudgetRecipesHomeCardsState
+    extends ConsumerState<BudgetRecipesHomeCards> {
+  late final Future<List<Map<String, dynamic>>> _today;
+  @override
+  void initState() {
+    super.initState();
+    _today = ref.read(budgetRecipesApiProvider).recipes(limit: 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FutureBuilder<List<Map<String, dynamic>>>(
+          future: _today,
+          builder: (context, snapshot) {
+            final recipe = snapshot.data?.firstOrNull;
+            return Card(
+              clipBehavior: Clip.antiAlias,
+              margin: EdgeInsets.zero,
+              child: InkWell(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const RecipeHubScreen()),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [cs.primaryContainer, cs.tertiaryContainer],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'وصفات اليوم',
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.w900),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  recipe == null
+                                      ? 'وصفات سهلة، مقاديرها بسلة وحدة'
+                                      : textValue(recipe['title']),
+                                ),
+                                const SizedBox(height: 6),
+                                const Text('شوف طبخات الأسبوع ←'),
+                              ],
+                            ),
+                          ),
+                          RecipeVisual(
+                            recipe: recipe ?? const {'animation': 'steam'},
+                            width: 98,
+                            height: 98,
+                            animated: true,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            leading: Icon(
+              Icons.account_balance_wallet_outlined,
+              color: cs.primary,
+              size: 34,
+            ),
+            title: const Text(
+              'مصروفي',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: const Text('شكد عندك، شكد صرفت، وشكد بقى؟'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () async {
+              if (await requireAuthBeforeAction(
+                    context,
+                    featureArabic: 'مصروفي',
+                    featureEnglish: 'My budget',
+                  ) &&
+                  context.mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const BudgetScreen()),
+                );
+              }
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+}
+
+class RecipeVisual extends StatefulWidget {
+  const RecipeVisual({
+    super.key,
+    required this.recipe,
+    required this.width,
+    required this.height,
+    this.animated = false,
+  });
+  final Map<String, dynamic> recipe;
+  final double width, height;
+  final bool animated;
+  @override
+  State<RecipeVisual> createState() => _RecipeVisualState();
+}
+
+class _RecipeVisualState extends State<RecipeVisual>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController controller;
+  @override
+  void initState() {
+    super.initState();
+    controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.animated && !MediaQuery.of(context).disableAnimations) {
+      controller.repeat(reverse: true);
+    } else {
+      controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = textValue(widget.recipe['imageUrl']);
+    final effect = textValue(widget.recipe['animation']);
+    final tint = effect == 'ice'
+        ? Colors.cyan
+        : effect == 'fire'
+        ? Colors.deepOrange
+        : Theme.of(context).colorScheme.secondary;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: SizedBox(
+        width: widget.width,
+        height: widget.height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Container(color: tint.withValues(alpha: .18)),
+            if (url.isNotEmpty)
+              CachedAppImage(
+                imageUrl: url,
+                fit: BoxFit.cover,
+                errorWidget: (_, _, _) =>
+                    const Center(child: Icon(Icons.restaurant_menu, size: 38)),
+              )
+            else
+              const Center(child: Icon(Icons.restaurant_menu, size: 38)),
+            if (effect != 'none')
+              Positioned(
+                right: 3,
+                bottom: 3,
+                child: AnimatedBuilder(
+                  animation: controller,
+                  builder: (context, child) => Transform.translate(
+                    offset: Offset(0, -9 * controller.value),
+                    child: Opacity(
+                      opacity: .7 + .3 * controller.value,
+                      child: child,
+                    ),
+                  ),
+                  child: Text(
+                    recipeEmoji(effect),
+                    style: const TextStyle(fontSize: 32),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class RecipeHubScreen extends ConsumerStatefulWidget {
+  const RecipeHubScreen({super.key});
+  @override
+  ConsumerState<RecipeHubScreen> createState() => _RecipeHubScreenState();
+}
+
+class _RecipeHubScreenState extends ConsumerState<RecipeHubScreen> {
+  String mode = 'all';
+  int offset = 0;
+  late Future<List<Map<String, dynamic>>> future;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  void load() {
+    future = ref
+        .read(budgetRecipesApiProvider)
+        .recipes(mode: mode, offset: offset);
+  }
+
+  void refresh() {
+    setState(load);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('وصفات اليوم'),
+        actions: [
+          IconButton(onPressed: refresh, icon: const Icon(Icons.refresh)),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          if (!await requireAuthBeforeAction(
+                context,
+                featureArabic: 'إضافة وصفة',
+              ) ||
+              !context.mounted) {
+            return;
+          }
+          final ok = await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(builder: (_) => const RecipeEditorScreen()),
+          );
+          if (ok == true && mounted) refresh();
+        },
+        icon: const Icon(Icons.add),
+        label: const Text('أضف وصفة'),
+      ),
+      body: Column(
+        children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final entry in const {
+                'all': 'كل الوصفات',
+                'week': 'طبخات الأسبوع',
+                'saved': 'المحفوظات',
+              }.entries)
+                ChoiceChip(
+                  label: Text(entry.value),
+                  selected: mode == entry.key,
+                  onSelected: (_) async {
+                    if (entry.key == 'saved' &&
+                        !await requireAuthBeforeAction(
+                          context,
+                          featureArabic: 'وصفاتك المحفوظة',
+                        )) {
+                      return;
+                    }
+                    if (!mounted) return;
+                    setState(() {
+                      mode = entry.key;
+                      offset = 0;
+                      load();
+                    });
+                  },
+                ),
+            ],
+          ),
+          Expanded(
+            child: FutureBuilder<List<Map<String, dynamic>>>(
+              future: future,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: FilledButton(
+                      onPressed: refresh,
+                      child: const Text('حاول مرة ثانية'),
+                    ),
+                  );
+                }
+                final rows = snapshot.data ?? [];
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 100),
+                  children: [
+                    if (rows.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(child: Text('بعد ماكو وصفات هنا')),
+                      ),
+                    ...rows.map(
+                      (r) => RecipeListCard(
+                        recipe: r,
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => RecipeDetailScreen(
+                                recipeId: intValue(r['id']),
+                              ),
+                            ),
+                          );
+                          if (mounted) refresh();
+                        },
+                      ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (offset > 0)
+                          TextButton(
+                            onPressed: () => setState(() {
+                              offset = (offset - 25).clamp(0, 100000).toInt();
+                              load();
+                            }),
+                            child: const Text('السابق'),
+                          ),
+                        if (rows.length == 25)
+                          TextButton(
+                            onPressed: () => setState(() {
+                              offset += 25;
+                              load();
+                            }),
+                            child: const Text('التالي'),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class RecipeListCard extends StatelessWidget {
+  const RecipeListCard({super.key, required this.recipe, required this.onTap});
+  final Map<String, dynamic> recipe;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Card(
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            RecipeVisual(recipe: recipe, width: 95, height: 95),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    textValue(recipe['title']),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    '${recipe['servings']} أشخاص • ${recipe['minutes']} دقيقة',
+                  ),
+                  Text(
+                    '⭐ ${recipe['rating']} • انطلبت ${recipe['completedCount']} مرة',
+                  ),
+                  Text(textValue(recipe['authorName'])),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_left),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class RecipeDetailScreen extends ConsumerStatefulWidget {
+  const RecipeDetailScreen({
+    super.key,
+    required this.recipeId,
+    this.admin = false,
+  });
+  final int recipeId;
+  final bool admin;
+  @override
+  ConsumerState<RecipeDetailScreen> createState() => _RecipeDetailScreenState();
+}
+
+class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
+  late Future<Map<String, dynamic>> future;
+  final excluded = <int>{};
+  bool busy = false;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  void load() {
+    final auth = ref.read(authControllerProvider);
+    future = ref
+        .read(budgetRecipesApiProvider)
+        .recipe(
+          widget.recipeId,
+          admin: widget.admin,
+          authenticated: auth.isAuthed && auth.isCustomer,
+        );
+  }
+
+  void refresh() {
+    if (mounted) setState(load);
+  }
+
+  Future<bool> missingConfirm(List<Map<String, dynamic>> rows) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('بعض المقادير غير متوفرة'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ...rows.map(
+                  (r) => ListTile(
+                    title: Text(textValue(r['ingredientText'])),
+                    subtitle: Text(textValue(r['amountText'])),
+                    leading: const Icon(Icons.warning_amber),
+                  ),
+                ),
+                const Text('تحب تتابع وتضيف المقادير المتوفرة فقط؟'),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('رجوع'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('إي، تابع'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+  Future<void> add() async {
+    if (busy ||
+        !await requireAuthBeforeAction(
+          context,
+          featureArabic: 'ضيف المقادير للسلة',
+        ) ||
+        !mounted) {
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      final api = ref.read(budgetRecipesApiProvider);
+      var quote = await api.prepare(widget.recipeId, excluded.toList());
+      if (!mounted) return;
+      final missing = asRows(quote['missing']);
+      if (asRows(quote['lines']).isEmpty) {
+        recipeNotice(
+          context,
+          'ماكو مقادير متوفرة للإضافة. تقدر تقرأ طريقة الطبخ.',
+        );
+        refresh();
+        return;
+      }
+      if (missing.isNotEmpty) {
+        if (!await missingConfirm(missing) || !mounted) return;
+        quote = await api.prepare(
+          widget.recipeId,
+          excluded.toList(),
+          acceptMissing: true,
+        );
+        if (!mounted) return;
+        final initial = missing.map((r) => intValue(r['ingredientId'])).toSet();
+        final changed = asRows(quote['missing'])
+            .where((r) => !initial.contains(intValue(r['ingredientId'])))
+            .toList();
+        if (changed.isNotEmpty &&
+            (!await missingConfirm(changed) || !mounted)) {
+          return;
+        }
+      }
+      final selection = textValue(quote['selectionId']);
+      final items = asRows(quote['lines'])
+          .map(
+            (r) => CartItemModel(
+              product: ProductModel.fromJson(asMap(r['product'])),
+              quantity: intValue(r['quantity']),
+              merchantId: intValue(r['merchantId']),
+              merchantName: textValue(r['merchantName']),
+            ),
+          )
+          .toList();
+      final result = ref
+          .read(cartControllerProvider.notifier)
+          .addRecipeItems(items, selection);
+      if (result != RecipeCartStatus.added) {
+        recipeNotice(
+          context,
+          result == RecipeCartStatus.storeLimitExceeded
+              ? 'السلة تسمح بحد أقصى ٦ متاجر. ما ضفنا أي مادة.'
+              : 'الكمية أو التوفر تغيّر، ما ضفنا أي مادة. حاول مرة ثانية.',
+        );
+        return;
+      }
+      recipeNotice(
+        context,
+        'ضفنا المقادير للسلة. راجع السعر النهائي قبل الطلب.',
+      );
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const CartScreen()),
+      );
+      refresh();
+    } catch (_) {
+      if (mounted) {
+        recipeNotice(context, 'تعذر إضافة المقادير، حاول مرة ثانية.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> react(
+    Map<String, dynamic> recipe, {
+    bool toggleLike = false,
+    bool toggleSave = false,
+  }) async {
+    if (!await requireAuthBeforeAction(
+          context,
+          featureArabic: 'التفاعل مع الوصفات',
+        ) ||
+        !mounted) {
+      return;
+    }
+    final r = asMap(recipe['reaction']);
+    try {
+      await ref
+          .read(budgetRecipesApiProvider)
+          .react(
+            widget.recipeId,
+            toggleLike ? r['liked'] != true : r['liked'] == true,
+            toggleSave ? r['saved'] != true : r['saved'] == true,
+          );
+      refresh();
+    } catch (_) {
+      if (mounted) recipeNotice(context, 'تعذر حفظ التفاعل');
+    }
+  }
+
+  Future<void> addReview() async {
+    if (!await requireAuthBeforeAction(context, featureArabic: 'تقييم وصفة') ||
+        !mounted) {
+      return;
+    }
+    int rating = 5;
+    final comment = TextEditingController();
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: const Text('شلون كانت الوصفة؟'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                children: List.generate(
+                  5,
+                  (i) => IconButton(
+                    onPressed: () => setDialog(() => rating = i + 1),
+                    icon: Icon(
+                      i < rating ? Icons.star : Icons.star_border,
+                      color: Colors.amber,
+                    ),
+                  ),
+                ),
+              ),
+              TextField(
+                controller: comment,
+                maxLength: 500,
+                decoration: const InputDecoration(
+                  hintText: 'اكتب تجربتك (اختياري)',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('انشر التقييم'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final msg = comment.text;
+    comment.dispose();
+    if (yes == true && mounted) {
+      try {
+        await ref
+            .read(budgetRecipesApiProvider)
+            .review(widget.recipeId, rating, msg);
+        refresh();
+      } catch (_) {
+        if (mounted) recipeNotice(context, 'تعذر إرسال التقييم');
+      }
+    }
+  }
+
+  Future<void> moderate(Map<String, dynamic> r) async {
+    String status = textValue(r['status']);
+    if (status.isEmpty) status = 'pending';
+    DateTime? day = DateTime.tryParse(textValue(r['featuredDay'])),
+        week = DateTime.tryParse(textValue(r['featuredWeek']));
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: const Text('مراجعة الوصفة'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: status,
+                  items:
+                      const {
+                            'pending': 'قيد المراجعة',
+                            'published': 'منشورة',
+                            'rejected': 'مرفوضة',
+                            'archived': 'مؤرشفة',
+                          }.entries
+                          .map(
+                            (e) => DropdownMenuItem(
+                              value: e.key,
+                              child: Text(e.value),
+                            ),
+                          )
+                          .toList(),
+                  onChanged: (v) => setDialog(() => status = v!),
+                ),
+                ListTile(
+                  title: Text(day == null ? 'حدد وصفة اليوم' : dateValue(day!)),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () => setDialog(() => day = null),
+                  ),
+                  onTap: () async {
+                    final d = await showDatePicker(
+                      context: ctx,
+                      initialDate: day ?? DateTime.now(),
+                      firstDate: DateTime(2025),
+                      lastDate: DateTime(2035),
+                    );
+                    if (d != null) setDialog(() => day = d);
+                  },
+                ),
+                ListTile(
+                  title: Text(
+                    week == null ? 'حدد أسبوع الوصفة' : dateValue(week!),
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () => setDialog(() => week = null),
+                  ),
+                  onTap: () async {
+                    final d = await showDatePicker(
+                      context: ctx,
+                      initialDate: week ?? DateTime.now(),
+                      firstDate: DateTime(2025),
+                      lastDate: DateTime(2035),
+                    );
+                    if (d != null) {
+                      setDialog(
+                        () => week = d.subtract(Duration(days: d.weekday - 1)),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('احفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (yes == true && mounted) {
+      try {
+        await ref.read(budgetRecipesApiProvider).moderateRecipe(
+          widget.recipeId,
+          {
+            'status': status,
+            'featuredDay': day == null ? null : dateValue(day!),
+            'featuredWeek': week == null ? null : dateValue(week!),
+          },
+        );
+        refresh();
+      } catch (_) {
+        if (mounted) recipeNotice(context, 'تعذر حفظ المراجعة');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('كتاب الوصفات')),
+    body: FutureBuilder<Map<String, dynamic>>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError || snapshot.data == null) {
+          return Center(
+            child: FilledButton(
+              onPressed: refresh,
+              child: const Text('تعذر تحميل الوصفة، حاول مرة ثانية'),
+            ),
+          );
+        }
+        final recipe = snapshot.data!, quote = asMap(recipe['quote']);
+        final missing = asRows(quote['missing'])
+            .map((r) => intValue(r['ingredientId']))
+            .toSet();
+        final reaction = asMap(recipe['reaction']);
+        final lines = asRows(quote['lines']);
+        final ingredients = asRows(recipe['ingredients']);
+        var estimate = 0.0;
+        for (final i in ingredients) {
+          if (excluded.contains(intValue(i['id'])) ||
+              missing.contains(intValue(i['id']))) {
+            continue;
+          }
+          final line = lines
+              .where(
+                (l) => intValue(l['productId']) == intValue(i['productId']),
+              )
+              .firstOrNull;
+          if (line != null && intValue(line['quantity']) > 0) {
+            estimate +=
+                moneyValue(line['estimatedLineTotal']) /
+                intValue(line['quantity']) *
+                intValue(i['packageQuantity']);
+          }
+        }
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            RecipeVisual(
+              recipe: recipe,
+              width: double.infinity,
+              height: 200,
+              animated: true,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              textValue(recipe['title']),
+              style: Theme.of(context).textTheme.headlineMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            Text(
+              '${recipe['servings']} أشخاص • ${recipe['minutes']} دقيقة • انطلبت ${recipe['completedCount']} مرة',
+            ),
+            Text(textValue(recipe['description'])),
+            if (widget.admin)
+              FilledButton(
+                onPressed: () => moderate(recipe),
+                child: const Text('مراجعة ونشر / تحديد وصفة اليوم والأسبوع'),
+              ),
+            if (!widget.admin)
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => react(recipe, toggleLike: true),
+                    icon: Icon(
+                      reaction['liked'] == true
+                          ? Icons.favorite
+                          : Icons.favorite_border,
+                    ),
+                    label: Text('${recipe['likeCount']}'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => react(recipe, toggleSave: true),
+                    icon: Icon(
+                      reaction['saved'] == true
+                          ? Icons.bookmark
+                          : Icons.bookmark_border,
+                    ),
+                    label: const Text('احفظ'),
+                  ),
+                ],
+              ),
+            const SizedBox(height: 15),
+            Text('المقادير', style: Theme.of(context).textTheme.titleLarge),
+            const Text('شيل علامة الصح من المواد الموجودة عندك بالبيت.'),
+            ...ingredients.map((i) {
+              final line = lines
+                  .where(
+                    (l) => intValue(l['productId']) == intValue(i['productId']),
+                  )
+                  .firstOrNull;
+              final linked = line == null
+                  ? ''
+                  : ' • ${asMap(line['product'])['name']} من ${line['merchantName']} (${i['packageQuantity']} عبوة)';
+              return CheckboxListTile(
+                value: !excluded.contains(intValue(i['id'])),
+                title: Text(textValue(i['ingredientText'])),
+                subtitle: Text(
+                  '${i['amountText']}$linked${missing.contains(intValue(i['id'])) ? ' • غير متوفر حالياً' : ''}',
+                ),
+                onChanged: widget.admin
+                    ? null
+                    : (v) => setState(() {
+                        final id = intValue(i['id']);
+                        if (v == true) {
+                          excluded.remove(id);
+                        } else {
+                          excluded.add(id);
+                        }
+                      }),
+              );
+            }),
+            Text(
+              'السعر التقريبي للمقادير: ${iqd(estimate)}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const Text(
+              'قبل أجور التوصيل والخدمة. السعر والتوفر النهائيان بالسلة.',
+            ),
+            if (!widget.admin)
+              FilledButton.icon(
+                onPressed: busy ? null : add,
+                icon: const Icon(Icons.shopping_basket),
+                label: Text(busy ? 'جاري التحقق...' : 'ضيف المقادير للسلة'),
+              ),
+            const SizedBox(height: 20),
+            Text('طريقة الطبخ', style: Theme.of(context).textTheme.titleLarge),
+            ...((recipe['steps'] as List?) ?? []).asMap().entries.map(
+              (e) => Card(
+                child: ListTile(
+                  leading: CircleAvatar(child: Text('${e.key + 1}')),
+                  title: Text(textValue(e.value)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'تقييمات الناس ⭐ ${recipe['rating']}',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            if (!widget.admin)
+              OutlinedButton(
+                onPressed: addReview,
+                child: const Text('اكتب تقييمك'),
+              ),
+            ...asRows(recipe['reviews']).map(
+              (r) => Card(
+                child: ListTile(
+                  title: Text('${r['name']} • ⭐ ${r['rating']}'),
+                  subtitle: Text(textValue(r['comment'])),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _Ingredient {
+  final name = TextEditingController(),
+      amount = TextEditingController(),
+      packs = TextEditingController(text: '1');
+  Map<String, dynamic>? product;
+  void dispose() {
+    name.dispose();
+    amount.dispose();
+    packs.dispose();
+  }
+}
+
+class RecipeEditorScreen extends ConsumerStatefulWidget {
+  const RecipeEditorScreen({super.key, this.admin = false});
+  final bool admin;
+  @override
+  ConsumerState<RecipeEditorScreen> createState() => _RecipeEditorScreenState();
+}
+
+class _RecipeEditorScreenState extends ConsumerState<RecipeEditorScreen> {
+  final form = GlobalKey<FormState>();
+  final title = TextEditingController(),
+      desc = TextEditingController(),
+      servings = TextEditingController(text: '4'),
+      minutes = TextEditingController(text: '30'),
+      steps = TextEditingController();
+  final ingredients = <_Ingredient>[_Ingredient()];
+  String animation = 'steam';
+  LocalImageFile? photo;
+  bool busy = false;
+  @override
+  void dispose() {
+    for (final c in [title, desc, servings, minutes, steps]) {
+      c.dispose();
+    }
+    for (final i in ingredients) {
+      i.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> pickProduct(_Ingredient ing) async {
+    final selected = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) =>
+          ProductPickerDialog(admin: widget.admin, initial: ing.name.text),
+    );
+    if (selected != null && mounted) {
+      setState(() {
+        ing.product = selected;
+        if (ing.name.text.trim().isEmpty) {
+          ing.name.text = textValue(selected['name']);
+        }
+      });
+    }
+  }
+
+  Future<void> save() async {
+    if (!form.currentState!.validate()) return;
+    setState(() => busy = true);
+    try {
+      final api = ref.read(budgetRecipesApiProvider);
+      final image = photo == null
+          ? null
+          : await api.uploadRecipeImage(photo!, admin: widget.admin);
+      await api.createRecipe({
+        'title': title.text,
+        'description': desc.text,
+        'servings': tryParseLocalizedInt(servings.text),
+        'minutes': tryParseLocalizedInt(minutes.text),
+        'animation': animation,
+        'imageUrl': image,
+        'steps': steps.text
+            .split('\n')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        'ingredients': ingredients
+            .map(
+              (i) => {
+                'ingredientText': i.name.text,
+                'amountText': i.amount.text,
+                'productId': i.product?['productId'],
+                'packageQuantity': tryParseLocalizedInt(i.packs.text) ?? 1,
+              },
+            )
+            .toList(),
+      }, admin: widget.admin);
+      if (mounted) {
+        recipeNotice(
+          context,
+          widget.admin ? 'تم نشر الوصفة' : 'وصلت وصفتك للمراجعة!',
+        );
+        Navigator.pop(context, true);
+      }
+    } catch (_) {
+      if (mounted) {
+        recipeNotice(
+          context,
+          'ما قدرنا نحفظ الوصفة، راجع المقادير وحاول ثانية.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  String? requiredText(String? v) =>
+      v == null || v.trim().isEmpty ? 'اكتب هذا الحقل' : null;
+  String? number(String? v, int min, int max) {
+    final n = tryParseLocalizedInt(v);
+    return n == null || n < min || n > max ? 'اكتب رقم من $min إلى $max' : null;
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.admin ? 'أضف وصفة رسمية' : 'شارك وصفتك')),
+    body: Form(
+      key: form,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          TextFormField(
+            controller: title,
+            maxLength: 120,
+            decoration: const InputDecoration(labelText: 'اسم الأكلة'),
+            validator: requiredText,
+          ),
+          TextFormField(
+            controller: desc,
+            maxLength: 1000,
+            maxLines: 2,
+            decoration: const InputDecoration(labelText: 'وصف مختصر'),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: servings,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'عدد الأشخاص'),
+                  validator: (v) => number(v, 1, 50),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  controller: minutes,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'مدة الطبخ / دقيقة',
+                  ),
+                  validator: (v) => number(v, 1, 1440),
+                ),
+              ),
+            ],
+          ),
+          DropdownButtonFormField<String>(
+            initialValue: animation,
+            decoration: const InputDecoration(labelText: 'حركة البطاقة'),
+            items:
+                const {
+                      'steam': 'بخار ♨️',
+                      'fire': 'نار 🔥',
+                      'ice': 'ثلج ❄️',
+                      'none': 'بدون حركة',
+                    }.entries
+                    .map(
+                      (e) =>
+                          DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    )
+                    .toList(),
+            onChanged: (v) => setState(() => animation = v ?? 'steam'),
+          ),
+          OutlinedButton.icon(
+            onPressed: busy
+                ? null
+                : () async {
+                    final file = await pickImageFromDevice();
+                    if (file != null && mounted) setState(() => photo = file);
+                  },
+            icon: const Icon(Icons.photo_camera),
+            label: Text(photo == null ? 'أضف صورة' : photo!.name),
+          ),
+          const SizedBox(height: 15),
+          Text('المقادير', style: Theme.of(context).textTheme.titleLarge),
+          const Text(
+            'اكتب اسم المادة وابحث عنها بمتاجر مسلكي. إذا مو موجودة، خلها مكتوبة فقط.',
+          ),
+          ...ingredients.asMap().entries.map((entry) {
+            final i = entry.value;
+            return Card(
+              key: ObjectKey(i),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text('مكون ${entry.key + 1}')),
+                        if (ingredients.length > 1)
+                          IconButton(
+                            onPressed: busy
+                                ? null
+                                : () => setState(() {
+                                    ingredients.remove(i);
+                                    i.dispose();
+                                  }),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                      ],
+                    ),
+                    TextFormField(
+                      controller: i.name,
+                      maxLength: 180,
+                      decoration: const InputDecoration(
+                        labelText: 'اسم المادة',
+                        hintText: 'مثلاً تمن',
+                      ),
+                      validator: requiredText,
+                    ),
+                    TextFormField(
+                      controller: i.amount,
+                      maxLength: 100,
+                      decoration: const InputDecoration(
+                        labelText: 'الكمية بالوصفة',
+                        hintText: 'كيلو أو كوب أو ملعقة',
+                      ),
+                      validator: requiredText,
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: busy ? null : () => pickProduct(i),
+                      icon: const Icon(Icons.search),
+                      label: Text(
+                        i.product == null
+                            ? 'ابحث عن المادة داخل مسلكي'
+                            : '${i.product!['name']} • ${i.product!['merchantName']}',
+                      ),
+                    ),
+                    if (i.product != null) ...[
+                      TextFormField(
+                        controller: i.packs,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'عدد العبوات التي ستضاف للسلة',
+                          helperText:
+                              'مثلاً عبوة ٥٠٠ غرام: تحتاج عبوتين لكل كيلو',
+                        ),
+                        validator: (v) => number(v, 1, 100),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() => i.product = null),
+                        child: const Text('اتركها كتابة فقط'),
+                      ),
+                    ] else
+                      const Text(
+                        'مادة مكتوبة، لن تضاف للسلة إن لم تكن مرتبطة بمنتج.',
+                      ),
+                  ],
+                ),
+              ),
+            );
+          }),
+          OutlinedButton.icon(
+            onPressed: ingredients.length >= 30 || busy
+                ? null
+                : () => setState(() => ingredients.add(_Ingredient())),
+            icon: const Icon(Icons.add),
+            label: const Text('أضف مقدار'),
+          ),
+          TextFormField(
+            controller: steps,
+            minLines: 4,
+            maxLines: 10,
+            decoration: const InputDecoration(
+              labelText: 'طريقة الطبخ',
+              hintText: 'اكتب كل خطوة بسطر منفصل',
+            ),
+            validator: (v) {
+              if (requiredText(v) != null) return requiredText(v);
+              final rows = v!
+                  .split('\n')
+                  .where((e) => e.trim().isNotEmpty)
+                  .toList();
+              return rows.length > 30 || rows.any((e) => e.trim().length > 1000)
+                  ? 'بحد أقصى ٣٠ خطوة، كل خطوة أقل من ١٠٠٠ حرف'
+                  : null;
+            },
+          ),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: busy ? null : save,
+            child: Text(
+              busy
+                  ? 'جاري الحفظ...'
+                  : widget.admin
+                  ? 'انشر الوصفة'
+                  : 'أرسل للمراجعة',
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class ProductPickerDialog extends ConsumerStatefulWidget {
+  const ProductPickerDialog({
+    super.key,
+    required this.admin,
+    required this.initial,
+  });
+  final bool admin;
+  final String initial;
+  @override
+  ConsumerState<ProductPickerDialog> createState() =>
+      _ProductPickerDialogState();
+}
+
+class _ProductPickerDialogState extends ConsumerState<ProductPickerDialog> {
+  late final TextEditingController ctrl;
+  Future<List<Map<String, dynamic>>>? future;
+  @override
+  void initState() {
+    super.initState();
+    ctrl = TextEditingController(text: widget.initial);
+    if (ctrl.text.trim().isNotEmpty) search();
+  }
+
+  @override
+  void dispose() {
+    ctrl.dispose();
+    super.dispose();
+  }
+
+  void search() {
+    final term = ctrl.text.trim();
+    if (term.isEmpty) return;
+    setState(
+      () => future = ref
+          .read(budgetRecipesApiProvider)
+          .searchProducts(term, admin: widget.admin),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('المواد المتوفرة بمسلكي'),
+    content: SizedBox(
+      width: 400,
+      height: 360,
+      child: Column(
+        children: [
+          TextField(
+            controller: ctrl,
+            onSubmitted: (_) => search(),
+            decoration: InputDecoration(
+              hintText: 'مثلاً رز أو تمن',
+              suffixIcon: IconButton(
+                onPressed: search,
+                icon: const Icon(Icons.search),
+              ),
+            ),
+          ),
+          Expanded(
+            child: future == null
+                ? const Center(child: Text('اكتب اسم المادة'))
+                : FutureBuilder<List<Map<String, dynamic>>>(
+                    future: future,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (snapshot.hasError) {
+                        return const Center(child: Text('تعذر البحث'));
+                      }
+                      final rows = snapshot.data ?? [];
+                      if (rows.isEmpty) {
+                        return const Center(
+                          child: Text('ماكو مادة مطابقة؛ تقدر تكتبها يدوياً.'),
+                        );
+                      }
+                      return ListView(
+                        children: rows
+                            .map(
+                              (p) => ListTile(
+                                title: Text(textValue(p['name'])),
+                                subtitle: Text(
+                                  '${p['merchantName']} • ${iqd(p['discountedPrice'] ?? p['price'])}',
+                                ),
+                                onTap: () => Navigator.pop(context, p),
+                              ),
+                            )
+                            .toList(),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('رجوع'),
+      ),
+    ],
+  );
+}

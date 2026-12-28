@@ -1,3 +1,5 @@
+import '../../budget_recipes/budget_recipes_api.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -143,6 +145,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('دفعتك تأكدت وطلبك انرسل ✅')),
         );
+        await _showBudgetAfterOrder();
       } else if (pending.isLive || pending.needsReview) {
         setState(() => _pendingPayment = pending);
       } else {
@@ -154,6 +157,33 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     }
   }
 
+  // Advisory only: an unavailable budget service must never block checkout.
+  Future<void> _showBudgetAfterOrder() async {
+    if (!AppFeatureFlags.budgetRecipes || !mounted) return;
+    try {
+      final data = await ref
+          .read(budgetRecipesApiProvider)
+          .budget(monthValue(baghdadNow()))
+          .timeout(const Duration(seconds: 2));
+      final budget = asMap(data['budget']);
+      if (!mounted || budget.isEmpty) return;
+      final remaining = moneyValue(budget['remaining']);
+      final exceeded = asRows(budget['lines'])
+          .where((line) => line['alert'] == 'limit' || line['alert'] == 'near')
+          .map((line) => textValue(line['label']))
+          .join('، ');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'مصروفي: باقي ${iqd(remaining)} بعد الطلب. ${exceeded.isEmpty ? "" : "انتبه لميزانية $exceeded."}',
+          ),
+        ),
+      );
+    } catch (_) {
+      /* The order has already succeeded. */
+    }
+  }
+
   /// Opens the FIB screen; on a placed order clears the cart like cash does.
   Future<void> _runFibPayment(PaymentCheckout checkout) async {
     final result = await showFibPaymentScreen(context, checkout);
@@ -162,6 +192,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     if (result != null && result.isOrderCreated) {
       ref.read(cartControllerProvider.notifier).clear();
       await ref.read(ordersControllerProvider.notifier).loadMyOrders();
+      await _showBudgetAfterOrder();
       if (mounted) Navigator.of(context).pop(true);
     }
   }
@@ -292,6 +323,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     required int addressId,
   }) {
     final payload = <String, dynamic>{'note': null, 'addressId': addressId};
+    if (cart.recipeSelectionIds.isNotEmpty) {
+      payload['recipeSelectionIds'] = cart.recipeSelectionIds;
+    }
     if (cart.storesCount > 1) {
       payload['storeOrders'] = cart.storeSections
           .map(
@@ -630,6 +664,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             couponId: (_appliedCoupon?['id'] as num?)?.toInt(),
             couponCode: _appliedCoupon?['code']?.toString(),
           );
+      if (ok) await _showBudgetAfterOrder();
       if (mounted && ok) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {

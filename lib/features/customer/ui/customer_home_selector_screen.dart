@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/i18n/app_localizations_context.dart';
+import '../../../core/config/app_feature_flags.dart';
+import '../../budget_recipes/recipe_screens.dart';
 import '../../../core/i18n/locale_text.dart';
 import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/auth/auth_guard.dart';
@@ -1482,6 +1484,8 @@ class _CustomerHomeSelectorScreenState
                       ),
                       const SizedBox(height: 18),
                     ],
+                    if (AppFeatureFlags.budgetRecipes)
+                      const BudgetRecipesHomeCards(),
                     ..._gamesBanner(),
                     ParcelHomeCard(
                       onTap: () => Navigator.of(context).push(

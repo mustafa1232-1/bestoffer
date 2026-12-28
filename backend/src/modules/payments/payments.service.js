@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
+import { normalizeSelectionIds } from "../budget-recipes/logic.js";
 import { AppError } from "../../shared/utils/errors.js";
 import { newGatewayOrderId } from "./fib-card.client.js";
 import { FibError } from "./fib.client.js";
@@ -48,6 +49,8 @@ export function sanitizeCheckoutPayload(raw) {
   for (const key of ALLOWED_PAYLOAD_KEYS) {
     if (raw[key] !== undefined && raw[key] !== null) payload[key] = raw[key];
   }
+  const recipeSelectionIds = normalizeSelectionIds(raw.recipeSelectionIds);
+  if (recipeSelectionIds.length) payload.recipeSelectionIds = recipeSelectionIds;
   if (Array.isArray(payload.storeOrders)) {
     payload.storeOrders = payload.storeOrders.map((s) => {
       const { imageUrl, imageFile, ...rest } = s || {};

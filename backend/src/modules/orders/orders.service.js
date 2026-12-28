@@ -279,6 +279,7 @@ export async function createOrder(customerUserId, dto) {
           : null,
       paymentMethod,
       storeOrders: normalizedStoreOrders,
+      recipeSelectionIds: dto.recipeSelectionIds,
       couponId:
         dto.couponId == null || dto.couponId === ""
           ? null
@@ -303,6 +304,7 @@ export async function createOrder(customerUserId, dto) {
             ? dto.couponCode.trim().toUpperCase()
             : null,
         normalizedItems: normalizeItems(dto.items),
+        recipeSelectionIds: dto.recipeSelectionIds,
       });
 
   invalidateOrderListCacheForUser(customerUserId);
@@ -353,6 +355,7 @@ export async function createPrepaidOrderGroup(
     paymentCheckoutId,
     expectedTotalAmountIqd: expectedAmountIqd,
     storeOrders: toStoreOrdersDto(dto),
+    recipeSelectionIds: dto.recipeSelectionIds,
     couponId:
       Array.isArray(dto?.storeOrders) && dto.couponId != null
         ? Number(dto.couponId)

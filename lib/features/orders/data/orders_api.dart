@@ -641,6 +641,9 @@ Future<Object> _withOptionalOrderImage(
   if (body.containsKey('storeOrders')) {
     map['storeOrders'] = jsonEncode(body['storeOrders']);
   }
+  if (body.containsKey('recipeSelectionIds')) {
+    map['recipeSelectionIds'] = jsonEncode(body['recipeSelectionIds']);
+  }
   map['imageFile'] = await imageFile.toMultipartFile();
   return FormData.fromMap(map);
 }
