@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/parsers.dart';
+import '../../core/theme/app_theme.dart';
 import 'budget_recipes_api.dart';
+import 'budget_recipe_visuals.dart';
 import 'recipe_screens.dart';
 
 const budgetCategories = <String, String>{
@@ -109,9 +111,18 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                   onPressed: () => _move(-1),
                   icon: const Icon(Icons.chevron_left),
                 ),
-                Text(
-                  monthValue(_month),
-                  style: Theme.of(context).textTheme.titleLarge,
+                Flexible(
+                  child: AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    child: Text(
+                      monthValue(_month),
+                      key: ValueKey(monthValue(_month)),
+                      style: Theme.of(context).textTheme.titleLarge,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 ),
                 IconButton(
                   tooltip: 'الشهر التالي',
@@ -161,11 +172,6 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                         runSpacing: 8,
                         children: [
                           FilledButton.icon(
-                            onPressed: () => setState(() => _edit = true),
-                            icon: const Icon(Icons.edit),
-                            label: const Text('عدّل ميزانيتك'),
-                          ),
-                          OutlinedButton.icon(
                             onPressed: () async {
                               final ok = await showDialog<bool>(
                                 context: context,
@@ -175,6 +181,11 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                             },
                             icon: const Icon(Icons.add),
                             label: const Text('أضف مصروف'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => setState(() => _edit = true),
+                            icon: const Icon(Icons.edit_outlined),
+                            label: const Text('عدّل ميزانيتك'),
                           ),
                         ],
                       ),
@@ -209,6 +220,16 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                         'وين راحت فلوسك؟',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
+                      if (asRows(data['entries']).isEmpty)
+                        const Card(
+                          child: ListTile(
+                            leading: Icon(Icons.receipt_long_outlined),
+                            title: Text('بعد ما سجلت أي مصروف'),
+                            subtitle: Text(
+                              'طلباتك المكتملة ومصاريفك اليدوية تبين هنا.',
+                            ),
+                          ),
+                        ),
                       ...asRows(data['entries']).map(
                         (e) => ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -326,49 +347,132 @@ class BudgetOverview extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          color: cs.primaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'باقيلك من دخلك',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                Text(
-                  iqd(remaining),
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: remaining < 0 ? cs.error : cs.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 8,
-                  children: [
-                    Text('دخل: ${iqd(budget['income'])}'),
-                    Text('صرفت: ${iqd(budget['spent'])}'),
-                    Text('محجوز: ${iqd(budget['reserved'])}'),
-                    Text('مخصص للتوفير: ${iqd(budget['savings'])}'),
-                    Text('غير مخصص: ${iqd(budget['unallocated'])}'),
-                  ],
-                ),
-                if (moneyValue(budget['unallocated']) < 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      'المبالغ التي خططت لها أكبر من دخلك.',
-                      style: TextStyle(color: cs.error),
-                    ),
-                  ),
-                const Text(
-                  'المحجوز يشمل الطلبات المؤكدة التي لم تكتمل بعد. المصروف الثابت المخطط لا يُحسب مدفوعاً إلا عندما تسجله.',
-                ),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [
+                Color.alphaBlend(cs.primaryContainer, cs.surface),
+                Color.alphaBlend(cs.primary.withValues(alpha: .09), cs.surface),
               ],
             ),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: cs.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const FeatureIcon(
+                    icon: Icons.account_balance_wallet_outlined,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'باقيلك من دخلك',
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(color: cs.onSurface),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                iqd(remaining),
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  color: remaining < 0 ? cs.error : cs.onSurface,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (moneyValue(budget['income']) > 0)
+                FeatureProgress(
+                  value:
+                      ((moneyValue(budget['spent']) +
+                                  moneyValue(budget['reserved'])) /
+                              moneyValue(budget['income']))
+                          .clamp(0.0, 1.0)
+                          .toDouble(),
+                  color: remaining < 0 ? cs.error : cs.primary,
+                ),
+              const SizedBox(height: 14),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final metrics = <Widget>[
+                    _BudgetMetric(
+                      label: 'دخل',
+                      value: iqd(budget['income']),
+                      icon: Icons.south_west_rounded,
+                    ),
+                    _BudgetMetric(
+                      label: 'صرفت',
+                      value: iqd(budget['spent']),
+                      icon: Icons.shopping_bag_outlined,
+                    ),
+                    _BudgetMetric(
+                      label: 'محجوز',
+                      value: iqd(budget['reserved']),
+                      icon: Icons.schedule_rounded,
+                    ),
+                    _BudgetMetric(
+                      label: 'مخصص للتوفير',
+                      value: iqd(budget['savings']),
+                      icon: Icons.savings_outlined,
+                    ),
+                    _BudgetMetric(
+                      label: 'غير مخصص',
+                      value: iqd(budget['unallocated']),
+                      icon: Icons.pie_chart_outline,
+                    ),
+                  ];
+                  const spacing = 10.0;
+                  final scaledMinimum = MediaQuery.textScalerOf(context)
+                      .scale(132);
+                  final columns =
+                      ((constraints.maxWidth + spacing) /
+                              (scaledMinimum + spacing))
+                          .floor()
+                          .clamp(1, 3)
+                          .toInt();
+                  final width =
+                      (constraints.maxWidth - (columns - 1) * spacing) /
+                      columns;
+                  return Wrap(
+                    runSpacing: 8,
+                    spacing: spacing,
+                    children: [
+                      for (var i = 0; i < metrics.length; i++)
+                        SizedBox(
+                          width: columns == 2 && i == metrics.length - 1
+                              ? constraints.maxWidth
+                              : width,
+                          child: metrics[i],
+                        ),
+                    ],
+                  );
+                },
+              ),
+              if (moneyValue(budget['unallocated']) < 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    'المبالغ التي خططت لها أكبر من دخلك.',
+                    style: TextStyle(
+                      color: cs.error,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Text(
+                'المحجوز يشمل الطلبات المؤكدة التي لم تكتمل بعد. المصروف الثابت المخطط لا يُحسب مدفوعاً إلا عندما تسجله.',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 10),
@@ -390,7 +494,7 @@ class BudgetOverview extends StatelessWidget {
               final limit = e['alert'] == 'limit', near = e['alert'] == 'near';
               return Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -404,17 +508,22 @@ class BudgetOverview extends StatelessWidget {
                               ),
                             ),
                           ),
-                          Text('باقي ${iqd(e['remaining'])}'),
+                          Flexible(
+                            child: Text(
+                              'باقي ${iqd(e['remaining'])}',
+                              textAlign: TextAlign.end,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      LinearProgressIndicator(
+                      FeatureProgress(
                         value: ratio,
                         color: limit
                             ? cs.error
                             : near
-                            ? Colors.orange
-                            : null,
+                            ? context.maslakiTokens.warning
+                            : cs.primary,
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -426,7 +535,9 @@ class BudgetOverview extends StatelessWidget {
                               ? 'وصلت للحد اللي حددته'
                               : 'قربت توصل للحد اللي حددته',
                           style: TextStyle(
-                            color: limit ? cs.error : Colors.orange.shade800,
+                            color: limit
+                                ? cs.error
+                                : context.maslakiTokens.warning,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -436,6 +547,49 @@ class BudgetOverview extends StatelessWidget {
               );
             }),
       ],
+    );
+  }
+}
+
+class _BudgetMetric extends StatelessWidget {
+  const _BudgetMetric({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+  final String label, value;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: cs.surface.withValues(alpha: .88),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: cs.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: cs.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
+        ],
+      ),
     );
   }
 }
@@ -495,13 +649,21 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
         labelText: label,
         hintText: hint,
         suffixText: 'د.ع',
-        border: const OutlineInputBorder(),
+        filled: true,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       ),
       validator: (t) => amountError(t, required: required),
     ),
   );
   Future<void> save() async {
-    if (!_form.currentState!.validate()) return;
+    final valid = _form.currentState!.validate();
+    // ListView may unmount earlier fields; never submit invalid offscreen data.
+    if (!valid ||
+        amountError(income.text, required: true) != null ||
+        [savings, ...fields.values].any((c) => amountError(c.text) != null)) {
+      recipeNotice(context, 'تأكد من دخلك والمبالغ اللي كتبتها بالأعلى.');
+      return;
+    }
     setState(() => busy = true);
     try {
       await ref.read(budgetRecipesApiProvider).saveBudget({
@@ -544,23 +706,40 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
           'حدد شكد يدخل إلك بالشهر وشكد تتوقع تصرف. تقدر تعدل بأي وقت.',
         ),
         const SizedBox(height: 18),
-        field(
-          income,
-          'دخلك الشهري',
-          'شكد راتبك أو دخلك بالشهر؟',
-          required: true,
+        FeatureSection(
+          icon: Icons.account_balance_wallet_outlined,
+          title: 'دخلك وتوفيرك',
+          subtitle: 'اكتب المبالغ بالدينار العراقي.',
+          children: [
+            field(
+              income,
+              'دخلك الشهري',
+              'شكد راتبك أو دخلك بالشهر؟',
+              required: true,
+            ),
+            field(savings, 'توفير', 'شكد تريد تخلي على جنب؟'),
+          ],
         ),
-        field(savings, 'توفير', 'شكد تريد تخلي على جنب؟'),
-        Text('مصاريف ثابتة', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 10),
-        ...budgetCategories.entries
-            .take(5)
-            .map((e) => field(fields[e.key]!, e.value, 'شكد تدفع بالشهر؟')),
-        Text('مصاريف تخطط إلها', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 10),
-        ...budgetCategories.entries
-            .skip(5)
-            .map((e) => field(fields[e.key]!, e.value, 'شكد مخطط تصرف؟')),
+        FeatureSection(
+          icon: Icons.home_outlined,
+          title: 'مصاريف ثابتة',
+          subtitle: 'الأشياء اللي تدفعها كل شهر. خلّي الحقل فارغ إذا ما عندك.',
+          children: [
+            ...budgetCategories.entries
+                .take(5)
+                .map((e) => field(fields[e.key]!, e.value, 'شكد تدفع بالشهر؟')),
+          ],
+        ),
+        FeatureSection(
+          icon: Icons.shopping_basket_outlined,
+          title: 'مصاريف تخطط إلها',
+          subtitle: 'حدد شكد تحب تصرف على كل شي.',
+          children: [
+            ...budgetCategories.entries
+                .skip(5)
+                .map((e) => field(fields[e.key]!, e.value, 'شكد مخطط تصرف؟')),
+          ],
+        ),
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 12),
           child: Text(

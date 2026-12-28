@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +14,7 @@ import '../orders/state/cart_controller.dart';
 import '../orders/ui/cart_screen.dart';
 import '../products/models/product_model.dart';
 import 'budget_recipes_api.dart';
+import 'budget_recipe_visuals.dart';
 import 'budget_screen.dart';
 
 void recipeNotice(BuildContext context, String text) =>
@@ -63,7 +66,13 @@ class _BudgetRecipesHomeCardsState
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
-                            colors: [cs.primaryContainer, cs.tertiaryContainer],
+                            colors: [
+                              cs.surface,
+                              Color.alphaBlend(
+                                cs.primary.withValues(alpha: .12),
+                                cs.surface,
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -88,7 +97,24 @@ class _BudgetRecipesHomeCardsState
                                       : textValue(recipe['title']),
                                 ),
                                 const SizedBox(height: 6),
-                                const Text('شوف طبخات الأسبوع ←'),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        'شوف طبخات الأسبوع',
+                                        style: TextStyle(
+                                          color: cs.primary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: cs.primary,
+                                      size: 20,
+                                    ),
+                                  ],
+                                ),
                               ],
                             ),
                           ),
@@ -111,17 +137,16 @@ class _BudgetRecipesHomeCardsState
         Card(
           margin: EdgeInsets.zero,
           child: ListTile(
-            leading: Icon(
-              Icons.account_balance_wallet_outlined,
-              color: cs.primary,
-              size: 34,
+            leading: const FeatureIcon(
+              icon: Icons.account_balance_wallet_outlined,
+              size: 52,
             ),
             title: const Text(
               'مصروفي',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             subtitle: const Text('شكد عندك، شكد صرفت، وشكد بقى؟'),
-            trailing: const Icon(Icons.chevron_left),
+            trailing: const Icon(Icons.chevron_right),
             onTap: () async {
               if (await requireAuthBeforeAction(
                     context,
@@ -166,16 +191,32 @@ class _RecipeVisualState extends State<RecipeVisual>
     super.initState();
     controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 3200),
     );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (widget.animated && !MediaQuery.of(context).disableAnimations) {
-      controller.repeat(reverse: true);
-    } else {
+    _syncAnimation();
+  }
+
+  @override
+  void didUpdateWidget(covariant RecipeVisual oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncAnimation();
+  }
+
+  void _syncAnimation() {
+    final effect = textValue(widget.recipe['animation']);
+    final enabled =
+        widget.animated &&
+        const {'fire', 'ice', 'steam'}.contains(effect) &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.of(context);
+    if (enabled && !controller.isAnimating) {
+      controller.repeat();
+    } else if (!enabled && controller.isAnimating) {
       controller.stop();
     }
   }
@@ -213,22 +254,25 @@ class _RecipeVisualState extends State<RecipeVisual>
               )
             else
               const Center(child: Icon(Icons.restaurant_menu, size: 38)),
-            if (effect != 'none')
-              Positioned(
-                right: 3,
-                bottom: 3,
-                child: AnimatedBuilder(
-                  animation: controller,
-                  builder: (context, child) => Transform.translate(
-                    offset: Offset(0, -9 * controller.value),
-                    child: Opacity(
-                      opacity: .7 + .3 * controller.value,
-                      child: child,
+            if (const {'fire', 'ice', 'steam'}.contains(effect))
+              PositionedDirectional(
+                bottom: 0,
+                end: 2,
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: controller,
+                      builder: (context, _) => CustomPaint(
+                        size: Size(
+                          math.min(
+                            widget.width.isFinite ? widget.width * .6 : 120,
+                            120,
+                          ),
+                          math.min(widget.height * .75, 96),
+                        ),
+                        painter: _RecipeEffect(effect, controller.value, tint),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    recipeEmoji(effect),
-                    style: const TextStyle(fontSize: 32),
                   ),
                 ),
               ),
@@ -237,6 +281,73 @@ class _RecipeVisualState extends State<RecipeVisual>
       ),
     );
   }
+}
+
+/// Small, bounded, decorative particles. They never cover the text or affect
+/// hit testing. No external animation runtime or network asset is required.
+class _RecipeEffect extends CustomPainter {
+  const _RecipeEffect(this.effect, this.phase, this.tint);
+  final String effect;
+  final double phase;
+  final Color tint;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    for (var i = 0; i < 5; i++) {
+      final t = (phase + i / 5) % 1;
+      final fade = (math.sin(math.pi * t) * .84).clamp(0.0, 1.0).toDouble();
+      final x = size.width * (.15 + .7 * i / 4) + math.sin(t * 5 + i) * 3;
+      final y = size.height * (effect == 'ice' ? .12 + .75 * t : .9 - .76 * t);
+      final r = math.min(size.width, size.height) * .10 * (1 - .4 * t);
+      final paint = Paint()..strokeCap = StrokeCap.round;
+      if (effect == 'fire') {
+        final flame = Path()
+          ..moveTo(x, y - r * 1.7)
+          ..quadraticBezierTo(x + r * 1.5, y, x + r * .65, y + r)
+          ..quadraticBezierTo(x, y + r * 1.5, x - r * .65, y + r)
+          ..quadraticBezierTo(x - r * 1.4, y, x, y - r * 1.7);
+        canvas.drawPath(
+          flame,
+          paint..color = Colors.deepOrange.withValues(alpha: fade),
+        );
+        canvas.drawCircle(
+          Offset(x, y + r * .35),
+          r * .45,
+          paint..color = Colors.amber.withValues(alpha: fade),
+        );
+      } else if (effect == 'ice') {
+        paint
+          ..color = const Color(0xFFB9F3FF).withValues(alpha: fade)
+          ..strokeWidth = 1.6;
+        for (var j = 0; j < 3; j++) {
+          final a = j * math.pi / 3 + t;
+          final d = Offset(math.cos(a) * r, math.sin(a) * r);
+          canvas.drawLine(Offset(x, y) - d, Offset(x, y) + d, paint);
+        }
+      } else {
+        final steam = Path()
+          ..moveTo(x - r, y + r)
+          ..cubicTo(x + r, y + r * .1, x - r, y - r * .5, x + r, y - r * 1.5);
+        canvas.drawPath(
+          steam,
+          paint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.6
+            ..color = Color.lerp(
+              tint,
+              Colors.white,
+              .5,
+            )!.withValues(alpha: fade),
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RecipeEffect oldDelegate) =>
+      oldDelegate.phase != phase ||
+      oldDelegate.effect != effect ||
+      oldDelegate.tint != tint;
 }
 
 class RecipeHubScreen extends ConsumerStatefulWidget {
@@ -407,7 +518,7 @@ class RecipeListCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            RecipeVisual(recipe: recipe, width: 95, height: 95),
+            RecipeVisual(recipe: recipe, width: 98, height: 112),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -415,6 +526,8 @@ class RecipeListCard extends StatelessWidget {
                 children: [
                   Text(
                     textValue(recipe['title']),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
@@ -424,11 +537,16 @@ class RecipeListCard extends StatelessWidget {
                   Text(
                     '⭐ ${recipe['rating']} • انطلبت ${recipe['completedCount']} مرة',
                   ),
-                  Text(textValue(recipe['authorName'])),
+                  Text(
+                    textValue(recipe['authorName']),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_left),
+            const Icon(Icons.chevron_right),
           ],
         ),
       ),
@@ -828,7 +946,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             RecipeVisual(
               recipe: recipe,
               width: double.infinity,
-              height: 200,
+              height: 224,
               animated: true,
             ),
             const SizedBox(height: 12),
@@ -837,8 +955,23 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               style: Theme.of(context).textTheme.headlineMedium
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
-            Text(
-              '${recipe['servings']} أشخاص • ${recipe['minutes']} دقيقة • انطلبت ${recipe['completedCount']} مرة',
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Chip(
+                  avatar: const Icon(Icons.people_outline, size: 18),
+                  label: Text('${recipe['servings']} أشخاص'),
+                ),
+                Chip(
+                  avatar: const Icon(Icons.schedule, size: 18),
+                  label: Text('${recipe['minutes']} دقيقة'),
+                ),
+                Chip(
+                  avatar: const Icon(Icons.shopping_bag_outlined, size: 18),
+                  label: Text('انطلبت ${recipe['completedCount']} مرة'),
+                ),
+              ],
             ),
             Text(textValue(recipe['description'])),
             if (widget.admin)
@@ -873,6 +1006,28 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             const SizedBox(height: 15),
             Text('المقادير', style: Theme.of(context).textTheme.titleLarge),
             const Text('شيل علامة الصح من المواد الموجودة عندك بالبيت.'),
+            if (missing.isNotEmpty)
+              Card(
+                color: Theme.of(context).colorScheme.tertiaryContainer,
+                child: ListTile(
+                  leading: Icon(
+                    Icons.info_outline,
+                    color: Theme.of(context).colorScheme.onTertiaryContainer,
+                  ),
+                  title: Text(
+                    'بعض المقادير غير متوفرة حالياً',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onTertiaryContainer,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'تقدر تكمل بالمواد المتوفرة بعد ما تأكد اختيارك.',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onTertiaryContainer,
+                    ),
+                  ),
+                ),
+              ),
             ...ingredients.map((i) {
               final line = lines
                   .where(
@@ -882,22 +1037,26 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               final linked = line == null
                   ? ''
                   : ' • ${asMap(line['product'])['name']} من ${line['merchantName']} (${i['packageQuantity']} عبوة)';
-              return CheckboxListTile(
-                value: !excluded.contains(intValue(i['id'])),
-                title: Text(textValue(i['ingredientText'])),
-                subtitle: Text(
-                  '${i['amountText']}$linked${missing.contains(intValue(i['id'])) ? ' • غير متوفر حالياً' : ''}',
+              return Card(
+                elevation: 0,
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                child: CheckboxListTile(
+                  value: !excluded.contains(intValue(i['id'])),
+                  title: Text(textValue(i['ingredientText'])),
+                  subtitle: Text(
+                    '${i['amountText']}$linked${missing.contains(intValue(i['id'])) ? ' • غير متوفر حالياً' : ''}',
+                  ),
+                  onChanged: widget.admin
+                      ? null
+                      : (v) => setState(() {
+                          final id = intValue(i['id']);
+                          if (v == true) {
+                            excluded.remove(id);
+                          } else {
+                            excluded.add(id);
+                          }
+                        }),
                 ),
-                onChanged: widget.admin
-                    ? null
-                    : (v) => setState(() {
-                        final id = intValue(i['id']);
-                        if (v == true) {
-                          excluded.remove(id);
-                        } else {
-                          excluded.add(id);
-                        }
-                      }),
               );
             }),
             Text(
@@ -911,6 +1070,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               FilledButton.icon(
                 onPressed: busy ? null : add,
                 icon: const Icon(Icons.shopping_basket),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
                 label: Text(busy ? 'جاري التحقق...' : 'ضيف المقادير للسلة'),
               ),
             const SizedBox(height: 20),
@@ -918,7 +1080,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ...((recipe['steps'] as List?) ?? []).asMap().entries.map(
               (e) => Card(
                 child: ListTile(
-                  leading: CircleAvatar(child: Text('${e.key + 1}')),
+                  leading: CircleAvatar(
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
+                    foregroundColor: Theme.of(context)
+                        .colorScheme
+                        .onPrimaryContainer,
+                    child: Text('${e.key + 1}'),
+                  ),
                   title: Text(textValue(e.value)),
                 ),
               ),
@@ -1122,6 +1292,14 @@ class _RecipeEditorScreenState extends ConsumerState<RecipeEditorScreen> {
                     .toList(),
             onChanged: (v) => setState(() => animation = v ?? 'steam'),
           ),
+          const SizedBox(height: 12),
+          RecipeVisual(
+            recipe: {'animation': animation},
+            width: double.infinity,
+            height: 108,
+            animated: true,
+          ),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: busy
                 ? null
