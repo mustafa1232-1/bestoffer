@@ -103,6 +103,7 @@ class _CustomerHomeSelectorScreenState
   MerchantModel? _bestStore;
   String? _openStoresError;
   DateTime? _lastAdsReloadAt;
+  int _recipeRefresh = 0;
 
   @override
   void initState() {
@@ -428,6 +429,9 @@ class _CustomerHomeSelectorScreenState
 
   Future<void> _refreshHome() async {
     ref.invalidate(homeGamesBannerProvider);
+    if (AppFeatureFlags.budgetRecipes && mounted) {
+      setState(() => _recipeRefresh++);
+    }
     await Future.wait<void>([
       ref.read(customerAdBoardControllerProvider.notifier).load(force: true),
       ref.read(recentActivityControllerProvider.notifier).load(force: true),
@@ -1484,8 +1488,13 @@ class _CustomerHomeSelectorScreenState
                       ),
                       const SizedBox(height: 18),
                     ],
-                    if (AppFeatureFlags.budgetRecipes)
-                      const BudgetRecipesHomeCards(),
+                    if (AppFeatureFlags.budgetRecipes) ...[
+                      HomeEntrance(
+                        order: 2,
+                        child: RecipeHomeFeature(key: ValueKey(_recipeRefresh)),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     ..._gamesBanner(),
                     ParcelHomeCard(
                       onTap: () => Navigator.of(context).push(
@@ -1534,6 +1543,10 @@ class _CustomerHomeSelectorScreenState
                       child: BasmayaLifeBanner(onTap: () => _openShopping()),
                     ),
                     const SizedBox(height: 18),
+                    if (AppFeatureFlags.budgetRecipes) ...[
+                      const BudgetHomeShortcut(),
+                      const SizedBox(height: 18),
+                    ],
                     smartExperienceSection,
                     const SizedBox(height: 18),
                     HomeAdCarousel(

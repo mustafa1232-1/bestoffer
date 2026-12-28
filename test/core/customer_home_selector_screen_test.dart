@@ -1,4 +1,18 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:maslaki/core/config/app_feature_flags.dart';
+import 'package:maslaki/core/theme/app_theme.dart';
+import 'package:maslaki/features/budget_recipes/budget_recipes_api.dart';
+import 'package:maslaki/features/budget_recipes/recipe_screens.dart';
+import 'package:maslaki/features/budget_recipes/recipe_cinematic_art.dart';
+import 'package:maslaki/features/parcels/ui/parcel_home_card.dart';
+
+import '../features/budget_recipes/budget_recipes_test.dart' show FakeApi;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
@@ -186,10 +200,13 @@ Future<void> _pumpHomeSelector(
     null,
   ),
   NavigatorObserver? observer,
+  bool recipePreview = false,
+  GlobalKey? previewBoundary,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        budgetRecipesApiProvider.overrideWithValue(FakeApi()),
         authControllerProvider.overrideWith(
           (ref) => _FakeAuthController(
             ref,
@@ -224,13 +241,26 @@ Future<void> _pumpHomeSelector(
         ),
       ],
       child: MaterialApp(
-        locale: const Locale('en'),
+        locale: recipePreview ? const Locale('ar') : const Locale('en'),
+        theme: recipePreview ? AppTheme.light() : null,
+        debugShowCheckedModeBanner: false,
+        builder: recipePreview
+            ? (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                child: AppBackdrop(child: child!),
+              )
+            : null,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         navigatorObservers: observer == null
             ? const <NavigatorObserver>[]
             : <NavigatorObserver>[observer],
-        home: const CustomerHomeSelectorScreen(),
+        home: previewBoundary == null
+            ? const CustomerHomeSelectorScreen()
+            : RepaintBoundary(
+                key: previewBoundary,
+                child: const CustomerHomeSelectorScreen(),
+              ),
       ),
     ),
   );
@@ -239,6 +269,75 @@ Future<void> _pumpHomeSelector(
 }
 
 void main() {
+  testWidgets(
+    'recipe hero occupies the real main home before parcel and independent budget below categories',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final key = GlobalKey();
+      await (FontLoader(AppTheme.fontFamily)
+            ..addFont(rootBundle.load('assets/fonts/Tajawal-Regular.ttf'))
+            ..addFont(rootBundle.load('assets/fonts/Tajawal-Bold.ttf')))
+          .load();
+      await (FontLoader(
+        'MaterialIcons',
+      )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+      await _pumpHomeSelector(
+        tester,
+        user: _user(),
+        recipePreview: true,
+        previewBoundary: key,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      final hero = find.byType(RecipeHomeHero);
+      final budget = find.byType(BudgetHomeShortcut);
+      expect(hero, findsOneWidget);
+      expect(budget, findsOneWidget);
+      expect(
+        tester.getTopLeft(hero).dy,
+        lessThan(tester.getTopLeft(find.byType(ParcelHomeCard)).dy),
+      );
+      expect(
+        tester.getTopLeft(budget).dy,
+        greaterThan(
+          tester.getTopLeft(find.byType(PopularCategoriesSection)).dy,
+        ),
+      );
+      expect(tester.getSize(hero).width, closeTo(362, 2));
+      expect(tester.takeException(), isNull);
+      final directory = Platform.environment['MASLAKI_UI_PREVIEW_DIR'];
+      if (directory != null) {
+        await tester.runAsync(() async {
+          final ctx = tester.element(hero);
+          await precacheImage(
+            const AssetImage(RecipeKitchenBackdrop.asset),
+            ctx,
+          );
+          for (final asset in [
+            'assets/brand/home_promo_shopping.png',
+            'assets/brand/home_promo_taxi.png',
+            'assets/brand/home_promo_services.png',
+            'assets/brand/home_promo_open_market.png',
+          ]) {
+            await precacheImage(AssetImage(asset), ctx);
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 350));
+        });
+        await tester.pump(const Duration(milliseconds: 150));
+        final boundary =
+            key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 2);
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          await File('$directory/maslaki-real-home.png')
+              .writeAsBytes(bytes!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+    },
+    skip: !AppFeatureFlags.budgetRecipes,
+  );
+
   testWidgets('shows ad carousel when ad-board has items', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 2200));
     addTearDown(() => tester.binding.setSurfaceSize(null));

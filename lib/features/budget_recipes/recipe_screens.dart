@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,26 +13,21 @@ import '../orders/ui/cart_screen.dart';
 import '../products/models/product_model.dart';
 import 'budget_recipes_api.dart';
 import 'budget_recipe_visuals.dart';
+import 'recipe_cinematic_art.dart';
 import 'budget_screen.dart';
 
 void recipeNotice(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-String recipeEmoji(String effect) => switch (effect) {
-  'fire' => '🔥',
-  'ice' => '❄️',
-  'steam' => '♨️',
-  _ => '🍳',
-};
 
-class BudgetRecipesHomeCards extends ConsumerStatefulWidget {
-  const BudgetRecipesHomeCards({super.key});
+/// A standalone feature on the actual customer home. It loads the same
+/// published recipe feed as the book, with today's featured recipe first.
+class RecipeHomeFeature extends ConsumerStatefulWidget {
+  const RecipeHomeFeature({super.key});
   @override
-  ConsumerState<BudgetRecipesHomeCards> createState() =>
-      _BudgetRecipesHomeCardsState();
+  ConsumerState<RecipeHomeFeature> createState() => _RecipeHomeFeatureState();
 }
 
-class _BudgetRecipesHomeCardsState
-    extends ConsumerState<BudgetRecipesHomeCards> {
+class _RecipeHomeFeatureState extends ConsumerState<RecipeHomeFeature> {
   late final Future<List<Map<String, dynamic>>> _today;
   @override
   void initState() {
@@ -42,133 +35,330 @@ class _BudgetRecipesHomeCardsState
     _today = ref.read(budgetRecipesApiProvider).recipes(limit: 1);
   }
 
+  void _browse() => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const RecipeHubScreen()),
+  );
+
+  @override
+  Widget build(BuildContext context) =>
+      FutureBuilder<List<Map<String, dynamic>>>(
+        future: _today,
+        builder: (context, snapshot) {
+          final recipe = snapshot.data?.firstOrNull;
+          final recipeId = intValue(recipe?['id']);
+          return RecipeHomeHero(
+            recipe: recipe,
+            onBrowse: _browse,
+            onOpen: recipeId > 0
+                ? () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => RecipeDetailScreen(recipeId: recipeId),
+                    ),
+                  )
+                : _browse,
+          );
+        },
+      );
+}
+
+/// Editorial full-width, naturally sized banner: readable with large text,
+/// no image/text overlap, and every area has an obvious purpose.
+class RecipeHomeHero extends StatelessWidget {
+  const RecipeHomeHero({
+    super.key,
+    this.recipe,
+    required this.onOpen,
+    required this.onBrowse,
+  });
+  final Map<String, dynamic>? recipe;
+  final VoidCallback onOpen, onBrowse;
+
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FutureBuilder<List<Map<String, dynamic>>>(
-          future: _today,
-          builder: (context, snapshot) {
-            final recipe = snapshot.data?.firstOrNull;
-            return Card(
-              clipBehavior: Clip.antiAlias,
-              margin: EdgeInsets.zero,
-              child: InkWell(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const RecipeHubScreen()),
-                ),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              cs.surface,
-                              Color.alphaBlend(
-                                cs.primary.withValues(alpha: .12),
-                                cs.surface,
-                              ),
-                            ],
-                          ),
+    final theme = Theme.of(context);
+    final title = textValue(recipe?['title']).trim();
+    final imageUrl = textValue(recipe?['imageUrl']).trim();
+    final effect = recipe == null ? 'steam' : textValue(recipe?['animation']);
+    final minutes = intValue(recipe?['minutes']);
+    final servings = intValue(recipe?['servings']);
+    const ink = Color(0xFFF9F6ED);
+    const accent = Color(0xFFEDD092);
+    const green = Color(0xFF11261F);
+    final radius = BorderRadius.circular(24);
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Semantics(
+        container: true,
+        child: Material(
+          color: green,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < 340;
+              final photoWidth = constraints.maxWidth * (narrow ? .48 : .54);
+              return Stack(
+                children: [
+                  const Positioned.fill(child: RecipeKitchenBackdrop()),
+                  if (imageUrl.isNotEmpty)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: photoWidth,
+                      child: CachedAppImage(
+                        imageUrl: imageUrl,
+                        fit: BoxFit.cover,
+                        memCacheWidth: 720,
+                        maxWidthDiskCache: 900,
+                        placeholder: (_, _) => const RecipeKitchenBackdrop(),
+                        errorWidget: (_, _, _) => const RecipeKitchenBackdrop(),
+                      ),
+                    ),
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: photoWidth,
+                    child: RecipeCinematicMotion(effect: effect),
+                  ),
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerRight,
+                          end: Alignment.centerLeft,
+                          colors: [
+                            green,
+                            Color(0xF412261E),
+                            Color(0xB311261F),
+                            Color(0x000E1C16),
+                          ],
+                          stops: [0, .39, .61, 1],
                         ),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(16),
+                  ),
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: radius,
+                        border: Border.all(color: const Color(0x4479A58A)),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0x18100000),
+                            Colors.transparent,
+                            Color(0x260B1810),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: onOpen,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        12,
+                        15,
+                        narrow ? 14 : 18,
+                        12,
+                      ),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
+                            flex: narrow ? 64 : 59,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  'وصفات اليوم',
-                                  style: Theme.of(context).textTheme.titleLarge
-                                      ?.copyWith(fontWeight: FontWeight.w900),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  recipe == null
-                                      ? 'وصفات سهلة، مقاديرها بسلة وحدة'
-                                      : textValue(recipe['title']),
-                                ),
-                                const SizedBox(height: 6),
                                 Row(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
+                                    const Icon(
+                                      Icons.auto_awesome_rounded,
+                                      size: 15,
+                                      color: accent,
+                                    ),
+                                    const SizedBox(width: 5),
                                     Flexible(
                                       child: Text(
-                                        'شوف طبخات الأسبوع',
-                                        style: TextStyle(
-                                          color: cs.primary,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                        'وصفات اليوم',
+                                        style: theme.textTheme.labelLarge
+                                            ?.copyWith(
+                                              color: accent,
+                                              fontWeight: FontWeight.w800,
+                                            ),
                                       ),
-                                    ),
-                                    Icon(
-                                      Icons.chevron_right_rounded,
-                                      color: cs.primary,
-                                      size: 20,
                                     ),
                                   ],
                                 ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  title.isEmpty ? 'شنو نطبخ اليوم؟' : title,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.headlineSmall
+                                      ?.copyWith(
+                                        color: ink,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.18,
+                                      ),
+                                ),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 2,
+                                  children: [
+                                    if (minutes > 0)
+                                      _RecipeHeroMeta(
+                                        icon: Icons.schedule_rounded,
+                                        label: '$minutes دقيقة',
+                                      ),
+                                    if (servings > 0)
+                                      _RecipeHeroMeta(
+                                        icon: Icons.people_outline_rounded,
+                                        label: '$servings أشخاص',
+                                      ),
+                                    if (minutes <= 0 && servings <= 0)
+                                      Text(
+                                        'كل المقادير بسلة وحدة',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: const Color(0xFFD4E2D7),
+                                            ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Container(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 42,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF2E7CC),
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          title.isEmpty
+                                              ? 'اكتشف الوصفات'
+                                              : 'شوف الوصفة',
+                                          style: theme.textTheme.labelLarge
+                                              ?.copyWith(
+                                                color: green,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 18,
+                                        color: green,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (title.isNotEmpty)
+                                  TextButton(
+                                    onPressed: onBrowse,
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: ink,
+                                      minimumSize: const Size(0, 44),
+                                      padding: EdgeInsets.zero,
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                    ),
+                                    child: const Text('كل الوصفات'),
+                                  ),
                               ],
                             ),
                           ),
-                          RecipeVisual(
-                            recipe: recipe ?? const {'animation': 'steam'},
-                            width: 98,
-                            height: 98,
-                            animated: true,
-                          ),
+                          const Spacer(flex: 39),
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 10),
-        Card(
-          margin: EdgeInsets.zero,
-          child: ListTile(
-            leading: const FeatureIcon(
-              icon: Icons.account_balance_wallet_outlined,
-              size: 52,
-            ),
-            title: const Text(
-              'مصروفي',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            subtitle: const Text('شكد عندك، شكد صرفت، وشكد بقى؟'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              if (await requireAuthBeforeAction(
-                    context,
-                    featureArabic: 'مصروفي',
-                    featureEnglish: 'My budget',
-                  ) &&
-                  context.mounted) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const BudgetScreen()),
-                );
-              }
+                  ),
+                ],
+              );
             },
           ),
         ),
-        const SizedBox(height: 12),
-      ],
+      ),
     );
   }
 }
 
-class RecipeVisual extends StatefulWidget {
+class _RecipeHeroMeta extends StatelessWidget {
+  const _RecipeHeroMeta({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 15, color: const Color(0xFFC0D5C5)),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: const Color(0xFFE0EEE4)),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Budget remains an independent shortcut elsewhere in the home, not attached
+/// to the culinary hero or inserted inside the recipe book.
+class BudgetHomeShortcut extends StatelessWidget {
+  const BudgetHomeShortcut({super.key});
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    child: ListTile(
+      leading: const FeatureIcon(
+        icon: Icons.account_balance_wallet_outlined,
+        size: 52,
+      ),
+      title: const Text(
+        'مصروفي',
+        style: TextStyle(fontWeight: FontWeight.bold),
+      ),
+      subtitle: const Text('شكد عندك، شكد صرفت، وشكد بقى؟'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        if (await requireAuthBeforeAction(
+              context,
+              featureArabic: 'مصروفي',
+              featureEnglish: 'My budget',
+            ) &&
+            context.mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const BudgetScreen()),
+          );
+        }
+      },
+    ),
+  );
+}
+
+class RecipeVisual extends StatelessWidget {
   const RecipeVisual({
     super.key,
     required this.recipe,
@@ -180,174 +370,34 @@ class RecipeVisual extends StatefulWidget {
   final double width, height;
   final bool animated;
   @override
-  State<RecipeVisual> createState() => _RecipeVisualState();
-}
-
-class _RecipeVisualState extends State<RecipeVisual>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController controller;
-  @override
-  void initState() {
-    super.initState();
-    controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3200),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncAnimation();
-  }
-
-  @override
-  void didUpdateWidget(covariant RecipeVisual oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _syncAnimation();
-  }
-
-  void _syncAnimation() {
-    final effect = textValue(widget.recipe['animation']);
-    final enabled =
-        widget.animated &&
-        const {'fire', 'ice', 'steam'}.contains(effect) &&
-        !MediaQuery.disableAnimationsOf(context) &&
-        TickerMode.of(context);
-    if (enabled && !controller.isAnimating) {
-      controller.repeat();
-    } else if (!enabled && controller.isAnimating) {
-      controller.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final url = textValue(widget.recipe['imageUrl']);
-    final effect = textValue(widget.recipe['animation']);
-    final tint = effect == 'ice'
-        ? Colors.cyan
-        : effect == 'fire'
-        ? Colors.deepOrange
-        : Theme.of(context).colorScheme.secondary;
+    final url = textValue(recipe['imageUrl']);
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: SizedBox(
-        width: widget.width,
-        height: widget.height,
+        width: width,
+        height: height,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Container(color: tint.withValues(alpha: .18)),
             if (url.isNotEmpty)
               CachedAppImage(
                 imageUrl: url,
                 fit: BoxFit.cover,
-                errorWidget: (_, _, _) =>
-                    const Center(child: Icon(Icons.restaurant_menu, size: 38)),
+                memCacheWidth: 720,
+                maxWidthDiskCache: 900,
+                placeholder: (_, _) => const RecipeKitchenBackdrop(),
+                errorWidget: (_, _, _) => const RecipeKitchenBackdrop(),
               )
             else
-              const Center(child: Icon(Icons.restaurant_menu, size: 38)),
-            if (const {'fire', 'ice', 'steam'}.contains(effect))
-              PositionedDirectional(
-                bottom: 0,
-                end: 2,
-                child: IgnorePointer(
-                  child: RepaintBoundary(
-                    child: AnimatedBuilder(
-                      animation: controller,
-                      builder: (context, _) => CustomPaint(
-                        size: Size(
-                          math.min(
-                            widget.width.isFinite ? widget.width * .6 : 120,
-                            120,
-                          ),
-                          math.min(widget.height * .75, 96),
-                        ),
-                        painter: _RecipeEffect(effect, controller.value, tint),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              const RecipeKitchenBackdrop(),
+            if (animated)
+              RecipeCinematicMotion(effect: textValue(recipe['animation'])),
           ],
         ),
       ),
     );
   }
-}
-
-/// Small, bounded, decorative particles. They never cover the text or affect
-/// hit testing. No external animation runtime or network asset is required.
-class _RecipeEffect extends CustomPainter {
-  const _RecipeEffect(this.effect, this.phase, this.tint);
-  final String effect;
-  final double phase;
-  final Color tint;
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    for (var i = 0; i < 5; i++) {
-      final t = (phase + i / 5) % 1;
-      final fade = (math.sin(math.pi * t) * .84).clamp(0.0, 1.0).toDouble();
-      final x = size.width * (.15 + .7 * i / 4) + math.sin(t * 5 + i) * 3;
-      final y = size.height * (effect == 'ice' ? .12 + .75 * t : .9 - .76 * t);
-      final r = math.min(size.width, size.height) * .10 * (1 - .4 * t);
-      final paint = Paint()..strokeCap = StrokeCap.round;
-      if (effect == 'fire') {
-        final flame = Path()
-          ..moveTo(x, y - r * 1.7)
-          ..quadraticBezierTo(x + r * 1.5, y, x + r * .65, y + r)
-          ..quadraticBezierTo(x, y + r * 1.5, x - r * .65, y + r)
-          ..quadraticBezierTo(x - r * 1.4, y, x, y - r * 1.7);
-        canvas.drawPath(
-          flame,
-          paint..color = Colors.deepOrange.withValues(alpha: fade),
-        );
-        canvas.drawCircle(
-          Offset(x, y + r * .35),
-          r * .45,
-          paint..color = Colors.amber.withValues(alpha: fade),
-        );
-      } else if (effect == 'ice') {
-        paint
-          ..color = const Color(0xFFB9F3FF).withValues(alpha: fade)
-          ..strokeWidth = 1.6;
-        for (var j = 0; j < 3; j++) {
-          final a = j * math.pi / 3 + t;
-          final d = Offset(math.cos(a) * r, math.sin(a) * r);
-          canvas.drawLine(Offset(x, y) - d, Offset(x, y) + d, paint);
-        }
-      } else {
-        final steam = Path()
-          ..moveTo(x - r, y + r)
-          ..cubicTo(x + r, y + r * .1, x - r, y - r * .5, x + r, y - r * 1.5);
-        canvas.drawPath(
-          steam,
-          paint
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.6
-            ..color = Color.lerp(
-              tint,
-              Colors.white,
-              .5,
-            )!.withValues(alpha: fade),
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RecipeEffect oldDelegate) =>
-      oldDelegate.phase != phase ||
-      oldDelegate.effect != effect ||
-      oldDelegate.tint != tint;
 }
 
 class RecipeHubScreen extends ConsumerStatefulWidget {

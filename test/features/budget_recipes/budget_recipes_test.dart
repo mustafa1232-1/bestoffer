@@ -159,7 +159,9 @@ void main() {
       ProviderScope(
         overrides: [budgetRecipesApiProvider.overrideWithValue(api)],
         child: const MaterialApp(
-          home: Scaffold(body: BudgetRecipesHomeCards()),
+          home: Scaffold(
+            body: Column(children: [RecipeHomeFeature(), BudgetHomeShortcut()]),
+          ),
         ),
       ),
     );

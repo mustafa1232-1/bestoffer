@@ -11,6 +11,7 @@ import 'package:maslaki/core/theme/app_theme.dart';
 import 'package:maslaki/features/budget_recipes/budget_recipes_api.dart';
 import 'package:maslaki/features/budget_recipes/budget_screen.dart';
 import 'package:maslaki/features/budget_recipes/recipe_screens.dart';
+import 'package:maslaki/features/budget_recipes/recipe_cinematic_art.dart';
 
 import 'budget_recipes_test.dart' show FakeApi;
 
@@ -98,7 +99,8 @@ void main() {
           ListView(
             padding: const EdgeInsets.all(12),
             children: [
-              const BudgetRecipesHomeCards(),
+              const RecipeHomeFeature(),
+              const BudgetHomeShortcut(),
               const BudgetOverview(budget: sample),
               RecipeListCard(recipe: recipe, onTap: () {}),
             ],
@@ -165,6 +167,111 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.binding.transientCallbackCount, 0);
   });
+  testWidgets('featured recipe opens directly and browse stays independent', (
+    tester,
+  ) async {
+    var open = 0, browse = 0;
+    await tester.binding.setSurfaceSize(const Size(320, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      app(
+        RecipeHomeHero(
+          recipe: recipe,
+          onOpen: () => open++,
+          onBrowse: () => browse++,
+        ),
+        reduced: true,
+        scale: 1.3,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('شوف الوصفة'));
+    await tester.pumpAndSettle();
+    expect(open, 1);
+    await tester.tap(find.text('كل الوصفات'));
+    await tester.pumpAndSettle();
+    expect(browse, 1);
+    expect(open, 1);
+  });
+
+  testWidgets('motion pauses when the culinary card scrolls out of view', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final scroller = ScrollController();
+    addTearDown(scroller.dispose);
+    await tester.pumpWidget(
+      app(
+        SingleChildScrollView(
+          controller: scroller,
+          child: const Column(
+            children: [
+              SizedBox(
+                height: 220,
+                child: RecipeCinematicMotion(effect: 'fire'),
+              ),
+              SizedBox(height: 1500),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    scroller.jumpTo(650);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.binding.transientCallbackCount, 0);
+    scroller.jumpTo(0);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('optional capture of real Flutter cinematic motion', (
+    tester,
+  ) async {
+    final directory = Platform.environment['MASLAKI_MOTION_PREVIEW_DIR'];
+    if (directory == null) return;
+    final key = GlobalKey();
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      app(
+        Padding(
+          padding: const EdgeInsets.all(14),
+          child: RepaintBoundary(
+            key: key,
+            child: RecipeHomeHero(
+              recipe: recipe,
+              onOpen: () {},
+              onBrowse: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    // Ensure the local artwork is decoded before capturing frames.
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var frame = 0; frame < 96; frame++) {
+      await tester.pump(const Duration(microseconds: 66667));
+      final boundary =
+          key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 2);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        await File('$directory/frame_${frame.toString().padLeft(3, '0')}.png')
+            .writeAsBytes(bytes!.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('actual Flutter visual preview (synthetic data)', (tester) async {
     // Only write a preview on an explicit local opt-in; not a golden baseline.
     final directory = Platform.environment['MASLAKI_UI_PREVIEW_DIR'];
@@ -180,7 +287,8 @@ void main() {
             ListView(
               padding: const EdgeInsets.all(12),
               children: const [
-                BudgetRecipesHomeCards(),
+                RecipeHomeFeature(),
+                BudgetHomeShortcut(),
                 SizedBox(height: 14),
                 BudgetOverview(budget: sample),
               ],
