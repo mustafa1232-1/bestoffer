@@ -1419,20 +1419,38 @@ export async function completePhoneVerification(
   proof,
   { deviceFingerprint = null } = {},
 ) {
-  const user = await findUserByIdWithAuthFields(userId);
+  let user = Number(userId) > 0
+    ? await findUserByIdWithAuthFields(userId)
+    : null;
+  let payload;
+
+  if (user) {
+    payload = await otpSecurity.assertOtpProof({
+      proof,
+      phone: user.phone,
+      purpose: "phone_verify",
+      userId: user.id,
+      deviceFingerprint,
+    });
+  } else {
+    // The OTP proof itself is the authentication factor for this narrowly
+    // scoped action. This keeps old clients working when their access token
+    // expires between OTP verification and this completion request.
+    payload = await otpSecurity.assertPhoneVerificationProof({
+      proof,
+      deviceFingerprint,
+    });
+    user = await findUserByPhone(normalizePhone(payload.sub));
+  }
   if (!user || user.role !== "user") {
     throw new AppError("USER_NOT_FOUND", { status: 404 });
   }
-  const payload = await otpSecurity.assertOtpProof({
-    proof,
-    phone: user.phone,
-    purpose: "phone_verify",
-    userId: user.id,
-    deviceFingerprint,
-  });
   await markPhoneVerified(user.id, { deviceFingerprint });
   await otpSecurity.consumeOtpProof(payload, "phone_verify");
-  return getPhoneVerificationStatus(user.id);
+  return {
+    userId: Number(user.id),
+    status: await getPhoneVerificationStatus(user.id),
+  };
 }
 
 export async function logout(userId, sessionId) {

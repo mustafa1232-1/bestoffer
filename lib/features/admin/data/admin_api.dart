@@ -494,6 +494,22 @@ class AdminApi {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
+  Future<void> reviewServiceBooking(
+    int requestId, {
+    required String decision,
+    required int expectedVersion,
+    required String note,
+  }) async {
+    await dio.post(
+      '/api/admin/services/requests/$requestId/review',
+      data: {
+        'decision': decision,
+        'expectedVersion': expectedVersion,
+        'note': note,
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> monitoringServiceRequestDetail(
     int requestId, {
     bool includeMessages = false,

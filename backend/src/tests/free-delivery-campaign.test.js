@@ -18,6 +18,7 @@ const billingProfile = {
 test("free delivery campaign uses Baghdad midnight boundaries", () => {
   assert.equal(isFreeDeliveryCampaignActive("2026-12-10T20:59:59.999Z"), false);
   assert.equal(isFreeDeliveryCampaignActive(FREE_DELIVERY_CAMPAIGN.startsAt), true);
+  assert.equal(isFreeDeliveryCampaignActive("2026-12-24T09:00:00.000Z"), true);
   assert.equal(isFreeDeliveryCampaignActive("2026-12-31T20:59:59.999Z"), true);
   assert.equal(isFreeDeliveryCampaignActive(FREE_DELIVERY_CAMPAIGN.endsAt), false);
 });

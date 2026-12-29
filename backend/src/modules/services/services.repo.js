@@ -2922,6 +2922,7 @@ async function transitionServiceBookingByProviderUser({
   userId,
   requestId,
   status,
+  asAdmin = false,
   note = null,
   scheduledStartAt = null,
   scheduledEndAt = null,
@@ -2929,10 +2930,10 @@ async function transitionServiceBookingByProviderUser({
   idempotencyKey = null,
 }) {
   const transition = assertValidServiceBookingTransition(expectedVersion, idempotencyKey);
-  const provider = await getProviderByUserId(client, userId);
-  if (!provider) return null;
+  const provider = asAdmin ? null : await getProviderByUserId(client, userId);
+  await client.query('SELECT id FROM service_requests WHERE id = $1 FOR UPDATE', [requestId]);
   const request = await getRequestRaw(client, requestId);
-  if (!request || Number(request.provider_id) !== Number(provider.id)) return null;
+  if (!request || (!asAdmin && (!provider || Number(request.provider_id) !== Number(provider.id)))) return null;
   const currentStatus = normalizeServiceBookingState(request.status);
   const nextStatus = normalizeServiceBookingState(status);
   const providerAllowed = new Map([
@@ -3059,6 +3060,7 @@ async function transitionServiceBookingByCustomer({
   idempotencyKey = null,
 }) {
   const transition = assertValidServiceBookingTransition(expectedVersion, idempotencyKey);
+  await client.query('SELECT id FROM service_requests WHERE id = $1 FOR UPDATE', [requestId]);
   const request = await getRequestRaw(client, requestId);
   if (!request || Number(request.customer_user_id) !== Number(userId)) return null;
   const currentStatus = normalizeServiceBookingState(request.status);
@@ -3912,6 +3914,35 @@ export async function respondToQuoteByCustomer({
     } catch {
       // ignore
     }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function reviewServiceBookingByAdmin({userId, requestId, decision, note, expectedVersion}) {
+  const status = { approve: 'CONFIRMED', reject: 'REJECTED_BY_PROVIDER', cancel: 'CANCELLED_BY_ADMIN' }[decision];
+  if (!status || !['approve', 'reject', 'cancel'].includes(decision)) {
+    throw new AppError('SERVICE_BOOKING_INVALID_TRANSITION', { status: 400 });
+  }
+  await ensureServiceBookingSchema();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const locked = await client.query('SELECT id FROM service_requests WHERE id = $1 FOR UPDATE', [requestId]);
+    if (!locked.rowCount) throw new AppError('SERVICE_REQUEST_NOT_FOUND', { status: 404 });
+    const request = await getRequestRaw(client, requestId);
+    if (!isDirectBookingV2(request) || Number(request.booking_version) !== expectedVersion) {
+      throw new AppError('SERVICE_BOOKING_VERSION_CONFLICT', { status: 409 });
+    }
+    const updated = await transitionServiceBookingByProviderUser({
+      client, userId, requestId, status, note, expectedVersion, asAdmin: true,
+      idempotencyKey: `admin-review:${requestId}:${expectedVersion}:${decision}`,
+    });
+    await client.query('COMMIT');
+    return updated;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
     throw error;
   } finally {
     client.release();

@@ -1,5 +1,4 @@
-// Baghdad is UTC+3. The campaign stays active through the full day of
-// 2026-12-31 and stops exactly at 2027-01-01 00:00 Asia/Baghdad.
+// The campaign stays active through December 31 in Asia/Baghdad (UTC+3).
 const STARTS_AT = "2026-12-10T21:00:00.000Z";
 const ENDS_AT = "2026-12-31T21:00:00.000Z";
 

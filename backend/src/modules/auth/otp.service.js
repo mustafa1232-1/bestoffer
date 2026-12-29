@@ -330,6 +330,27 @@ export async function assertOtpProof({
   return payload;
 }
 
+// Phone verification is allowed to finish from the signed, single-use OTP
+// proof even when the app's access token expired while the user was entering
+// the code. The phone is only used to select the expected claim; assertOtpProof
+// still verifies the JWT signature, purpose, expiry, device binding and the
+// unconsumed database proof before returning it.
+export async function assertPhoneVerificationProof({
+  proof,
+  deviceFingerprint = null,
+}) {
+  if (!proof) throw new AppError("OTP_VERIFICATION_REQUIRED", { status: 403 });
+  const decoded = jwt.decode(String(proof));
+  const phone = normalizeIraqiMobile(decoded?.sub);
+  return assertOtpProof({
+    proof,
+    phone,
+    purpose: "phone_verify",
+    userId: null,
+    deviceFingerprint,
+  });
+}
+
 export async function consumeOtpProof(payload, action) {
   const result = await q(
     `UPDATE otp_security_proof
