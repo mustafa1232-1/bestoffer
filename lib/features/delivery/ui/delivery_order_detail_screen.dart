@@ -11,6 +11,7 @@ import '../../../core/i18n/locale_text.dart';
 import '../../../core/network/api_error_mapper.dart';
 import '../../../core/utils/currency.dart';
 import '../../../core/utils/order_status.dart';
+import '../../../core/widgets/full_image_viewer.dart';
 import '../../orders/models/order_model.dart';
 import '../../payments/payment_labels.dart';
 import '../../orders/ui/order_chat_screen.dart';
@@ -733,10 +734,13 @@ class _DeliveryOrderDetailScreenState
                                   padding: const EdgeInsetsDirectional.only(
                                     end: 8,
                                   ),
-                                  child: OrderItemThumbnail(
+                                  child: FullImageTap(
                                     imageUrl: item.displayImageUrl,
-                                    activityType: item.activityType,
-                                    size: 52,
+                                    child: OrderItemThumbnail(
+                                      imageUrl: item.displayImageUrl,
+                                      activityType: item.activityType,
+                                      size: 52,
+                                    ),
                                   ),
                                 ),
                               if (items.length > 3)

@@ -24,6 +24,7 @@ import '../state/delivery_controller.dart';
 import '../state/grouped_delivery_controller.dart';
 import 'courier_pages.dart';
 import 'delivery_reports_screens.dart';
+import 'delivery_money_panel.dart';
 import 'delivery_reconciliation_sheets.dart';
 import 'grouped_delivery_screens.dart';
 import '../../parcels/ui/courier_parcels_screen.dart';
@@ -495,32 +496,6 @@ class _DeliveryDashboardScreenState
 
   Widget _buildDashboardBody(DeliveryState state) {
     final metrics = _CourierDashboardMetrics.fromState(state);
-    final month = _DeliveryPeriod.fromMap(state.analytics['month']);
-    final kpis = _extractDashboardKpis(state.dashboardV2);
-    final appDue = _readDouble(kpis, const ['appDueTotal', 'app_due_total']);
-    final monthEarnings = _readDouble(kpis, const [
-      'monthEarnings',
-      'month_earnings',
-    ]);
-    final openSettlements = _readInt(kpis, const [
-      'openSettlements',
-      'open_settlements',
-    ]);
-    final serviceFees = _readDouble(kpis, const [
-      'serviceFeeTotal',
-      'service_fee_total',
-    ]);
-
-    void openEarnings() => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const DeliveryEarningsScreen()),
-    );
-
-    void openReconciliation() => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const DeliveryReconciliationScreen(),
-      ),
-    );
-
     return SingleChildScrollView(
       key: const Key('delivery_home_summary'),
       physics: const AlwaysScrollableScrollPhysics(),
@@ -528,86 +503,7 @@ class _DeliveryDashboardScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _DashboardSectionTitle(
-            title: context.lt(ar: 'الملخص المالي', en: 'Financial summary'),
-            subtitle: context.lt(
-              ar: 'كل بطاقة تفتح تقريرها التفصيلي',
-              en: 'Each card opens its detailed report',
-            ),
-          ),
-          const SizedBox(height: 12),
-          _DeliveryCardGrid(
-            children: [
-              _DeliveryHomeCard(
-                key: const Key('delivery_home_today_earnings'),
-                icon: Icons.payments_outlined,
-                label: context.lt(ar: 'أرباح اليوم', en: 'Today earnings'),
-                value: metrics.hasTodayEarnings
-                    ? formatIqd(metrics.todayFees)
-                    : '—',
-                hint: context.lt(ar: 'أجور التوصيل', en: 'Delivery fees'),
-                color: context.maslakiTokens.primaryAccent,
-                onTap: openEarnings,
-              ),
-              _DeliveryHomeCard(
-                key: const Key('delivery_home_app_due'),
-                icon: Icons.account_balance_wallet_outlined,
-                label: context.lt(ar: 'ذمة التطبيق', en: 'App due'),
-                value:
-                    kpis.containsKey('appDueTotal') ||
-                        kpis.containsKey('app_due_total')
-                    ? formatIqd(appDue)
-                    : '—',
-                hint: context.lt(ar: 'الصافي المطلوب', en: 'Net amount due'),
-                color: context.maslakiTokens.secondaryAccent,
-                onTap: openReconciliation,
-              ),
-              _DeliveryHomeCard(
-                key: const Key('delivery_home_open_settlements'),
-                icon: Icons.receipt_long_outlined,
-                label: context.lt(ar: 'تسويات مفتوحة', en: 'Open settlements'),
-                value:
-                    kpis.containsKey('openSettlements') ||
-                        kpis.containsKey('open_settlements')
-                    ? '$openSettlements'
-                    : '—',
-                hint: context.lt(ar: 'بانتظار المراجعة', en: 'Awaiting review'),
-                color: Colors.deepOrange,
-                onTap: openReconciliation,
-              ),
-              _DeliveryHomeCard(
-                key: const Key('delivery_home_month_earnings'),
-                icon: Icons.calendar_month_outlined,
-                label: context.lt(ar: 'أرباح الشهر', en: 'Month earnings'),
-                value:
-                    kpis.containsKey('monthEarnings') ||
-                        kpis.containsKey('month_earnings')
-                    ? formatIqd(monthEarnings)
-                    : state.analytics.containsKey('month')
-                    ? formatIqd(month.deliveryFees)
-                    : '—',
-                hint: context.lt(ar: 'الشهر الحالي', en: 'Current month'),
-                color: context.maslakiTokens.textPrimary,
-                onTap: openEarnings,
-              ),
-              _DeliveryHomeCard(
-                key: const Key('delivery_home_service_fees'),
-                icon: Icons.price_check_outlined,
-                label: context.lt(ar: 'رسوم الخدمة', en: 'Service fees'),
-                value:
-                    kpis.containsKey('serviceFeeTotal') ||
-                        kpis.containsKey('service_fee_total')
-                    ? formatIqd(serviceFees)
-                    : '—',
-                hint: context.lt(
-                  ar: 'المجمعة للتطبيق',
-                  en: 'Collected for app',
-                ),
-                color: context.maslakiTokens.success,
-                onTap: openReconciliation,
-              ),
-            ],
-          ),
+          const DeliveryMoneyPanel(),
           const SizedBox(height: 22),
           _DashboardSectionTitle(
             title: context.lt(ar: 'الطلبات', en: 'Orders'),
@@ -1023,83 +919,6 @@ class _DeliveryHomeCard extends StatelessWidget {
   }
 }
 
-class _DeliveryMetricTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback? onTap;
-
-  const _DeliveryMetricTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: context.maslakiTokens.cardPrimary.withValues(alpha: 0.94),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: context.maslakiTokens.secondaryAccent.withValues(alpha: 0.22),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          width: 152,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, size: 18),
-                    if (onTap != null) ...[
-                      const Spacer(),
-                      Icon(
-                        Icons.chevron_right,
-                        size: 16,
-                        color: context.maslakiTokens.primaryAccent,
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: context.maslakiTokens.textPrimary.withValues(
-                      alpha: 0.72,
-                    ),
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: context.maslakiTokens.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _DeliveryAvailabilityCard extends StatelessWidget {
   final DeliveryState state;
   final ValueChanged<bool> onChanged;
@@ -1186,16 +1005,10 @@ class _DeliveryEarningsKpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final day = _DeliveryPeriod.fromMap(state.analytics['day']);
-    final month = _DeliveryPeriod.fromMap(state.analytics['month']);
     final readiness = state.endDayReadiness;
-    final outstanding =
-        num.tryParse('${readiness['outstandingAmount'] ?? 0}') ?? 0;
-    final totalAppDue = num.tryParse('${readiness['totalAppDue'] ?? 0}') ?? 0;
     final canEndDay = readiness['canEndDay'] != false;
-    final hasAppDue = readiness.containsKey('totalAppDue');
-    final hasOutstanding = readiness.containsKey('outstandingAmount');
     final scheme = Theme.of(context).colorScheme;
+    final day = _DeliveryPeriod.fromMap(state.analytics['day']);
 
     return Card(
       child: Padding(
@@ -1203,71 +1016,32 @@ class _DeliveryEarningsKpiCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.lt(ar: 'أرباح وذمم اليوم', en: 'Today finance'),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: onOpenEarnings,
-                  icon: const Icon(Icons.insights_outlined, size: 18),
-                  label: Text(context.lt(ar: 'التقرير', en: 'Report')),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _DeliveryMetricTile(
-                  icon: Icons.payments_outlined,
-                  label: context.lt(ar: 'أرباح اليوم', en: 'Today earnings'),
-                  value: state.analytics.containsKey('day')
-                      ? formatIqd(day.deliveryFees)
-                      : '—',
-                  onTap: onOpenEarnings,
-                ),
-                _DeliveryMetricTile(
-                  icon: Icons.account_balance_wallet_outlined,
-                  label: context.lt(ar: 'ذمة التطبيق', en: 'App due'),
-                  value: hasAppDue ? formatIqd(totalAppDue) : '—',
-                  onTap: onOpenEarnings,
-                ),
-                _DeliveryMetricTile(
-                  icon: Icons.receipt_long_outlined,
-                  label: context.lt(ar: 'تسويات مفتوحة', en: 'Open due'),
-                  value: hasOutstanding ? formatIqd(outstanding) : '—',
-                  onTap: onOpenEarnings,
-                ),
-                _DeliveryMetricTile(
-                  icon: Icons.calendar_month_outlined,
-                  label: context.lt(ar: 'أرباح الشهر', en: 'Month earnings'),
-                  value: state.analytics.containsKey('month')
-                      ? formatIqd(month.deliveryFees)
-                      : '—',
-                  onTap: onOpenEarnings,
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
+            const DeliveryMoneyPanel(),
             OutlinedButton.icon(
               key: const ValueKey('delivery-open-money'),
               onPressed: onOpenEarnings,
-              icon: const Icon(Icons.compare_arrows_rounded),
+              icon: const Icon(Icons.receipt_long_outlined),
               label: Text(
-                context.lt(
-                  ar: 'فروقات الأسعار ورسوم الخدمة والمجموع',
-                  en: 'Price differences, service fees and total',
-                ),
-                textAlign: TextAlign.center,
+                context.lt(ar: 'تقرير التوصيل', en: 'Delivery report'),
               ),
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  context.lt(
+                    ar: 'الطلبات الحالية: ${state.currentOrders.length}',
+                    en: 'Current orders: ${state.currentOrders.length}',
+                  ),
+                ),
+                Text(
+                  context.lt(
+                    ar: 'المكتملة اليوم: ${day.deliveredOrdersCount}',
+                    en: 'Completed today: ${day.deliveredOrdersCount}',
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             FilledButton.icon(

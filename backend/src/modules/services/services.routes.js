@@ -153,6 +153,7 @@ servicesAdminRouter.patch(
 servicesAdminRouter.get('/reports', c.listServiceReportsForAdmin);
 servicesAdminRouter.patch('/reports/:reportId/review', c.adminReviewReport);
 servicesAdminRouter.get('/requests', c.listRequestsForAdmin);
+servicesAdminRouter.post('/requests/:requestId/review', requireSuperAdmin, c.reviewBookingAsAdmin);
 servicesAdminRouter.get('/stats', c.getAdminDashboardStats);
 servicesAdminRouter.get('/settings', c.listModuleSettings);
 servicesAdminRouter.put('/settings', c.upsertModuleSetting);

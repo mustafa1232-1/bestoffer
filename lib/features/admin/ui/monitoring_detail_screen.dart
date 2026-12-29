@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_error_mapper.dart';
+import '../../auth/state/auth_controller.dart';
 import '../state/admin_controller.dart';
 
 enum MonitoringDetailMode {
@@ -43,6 +44,7 @@ class _MonitoringDetailScreenState
   bool _loadInFlight = false;
   bool _includeSensitive = false;
   bool _assigningCourier = false;
+  bool _reviewingBooking = false;
   String? _reason;
   String? _error;
   Map<String, dynamic>? _payload;
@@ -494,6 +496,68 @@ class _MonitoringDetailScreenState
     );
   }
 
+  Future<void> _reviewBooking(
+    String decision,
+    String label,
+    int version,
+  ) async {
+    if (_reviewingBooking) return;
+    var note = '';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(label),
+        content: TextField(
+          maxLength: 500,
+          onChanged: (value) => note = value.trim(),
+          decoration: InputDecoration(
+            labelText: decision == 'approve'
+                ? 'ملاحظة اختيارية'
+                : 'السبب مطلوب',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('تأكيد'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _reviewingBooking) return;
+    if (decision != 'approve' && note.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('أدخل سبب الإجراء')));
+      return;
+    }
+    setState(() => _reviewingBooking = true);
+    try {
+      await ref
+          .read(adminApiProvider)
+          .reviewServiceBooking(
+            widget.id,
+            decision: decision,
+            expectedVersion: version,
+            note: note,
+          );
+      if (mounted) await _load();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تعذر تحديث الحجز. حدّث الصفحة وتحقق من حالته.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _reviewingBooking = false);
+    }
+  }
+
   List<Widget> _sections(BuildContext context) {
     final payload = _payload ?? const <String, dynamic>{};
     final children = <Widget>[
@@ -504,6 +568,41 @@ class _MonitoringDetailScreenState
         rows: _summaryRows(payload),
       ),
     ];
+
+    final request = payload['request'];
+    if (widget.mode == MonitoringDetailMode.serviceRequest &&
+        ref.watch(authControllerProvider).isSuperAdmin &&
+        request is Map &&
+        request['booking_flow_kind'] == 'V2') {
+      final status = '${request['status']}'.toUpperCase();
+      final version = int.tryParse('${request['booking_version']}');
+      if (version != null) {
+        final actions = switch (status) {
+          'PENDING_PROVIDER_CONFIRMATION' => [
+            ('approve', 'موافقة على الحجز'),
+            ('reject', 'رفض الحجز'),
+          ],
+          'CONFIRMED' || 'IN_PROGRESS' => [('cancel', 'إلغاء الحجز')],
+          _ => <(String, String)>[],
+        };
+        if (actions.isNotEmpty) {
+          children.add(
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (decision, label) in actions)
+                  OutlinedButton(
+                    onPressed: _reviewingBooking
+                        ? null
+                        : () => _reviewBooking(decision, label, version),
+                    child: Text(label),
+                  ),
+              ],
+            ),
+          );
+        }
+      }
+    }
 
     if (widget.mode == MonitoringDetailMode.order) {
       children.add(const SizedBox(height: MaslakiSpacing.sm));
@@ -733,16 +832,13 @@ class _MonitoringDetailScreenState
     return switch (widget.mode) {
       MonitoringDetailMode.taxiRide =>
         'يعرض مسار الرحلة، الكابتن، الزبون، الأجرة، الرسائل، والحالة الحالية.',
-      MonitoringDetailMode.order =>
-        'يعرض الطلب، المتجر، الزبون، الدلفري، المنتجات، الفاتورة، وأي تعديلات أو شكاوى.',
+      MonitoringDetailMode.order => 'يعرض الطلب، المتجر، الزبون، الدلفري، المنتجات، الفاتورة، وأي تعديلات أو شكاوى.',
       MonitoringDetailMode.deliveryCourier =>
         'يعرض حالة الدلفري، تواجده، انشغاله، المهام الحالية والسابقة.',
-      MonitoringDetailMode.serviceRequest =>
-        'يعرض طلب الخدمة، المزود، الزبون، الموعد، السعر، والمحادثات عند السماح.',
+      MonitoringDetailMode.serviceRequest => 'يعرض طلب الخدمة، المزود، الزبون، الموعد، السعر، والمحادثات عند السماح.',
       MonitoringDetailMode.realEstateListing =>
         'يعرض إعلان العقار، صاحبه، بيانات التواصل، البلاغات، وحالة النشر.',
-      MonitoringDetailMode.carListing =>
-        'يعرض إعلان السيارة، صاحب الإعلان، بيانات التواصل، البلاغات، وحالة النشر.',
+      MonitoringDetailMode.carListing => 'يعرض إعلان السيارة، صاحب الإعلان، بيانات التواصل، البلاغات، وحالة النشر.',
       MonitoringDetailMode.job =>
         'يعرض الوظيفة، صاحبها، وعدد المتقدمين وتفاصيل التقديم.',
       MonitoringDetailMode.communityUser =>
@@ -898,9 +994,8 @@ class _SectionCard extends StatelessWidget {
             Text(
               subtitle!,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.72),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.72),
               ),
             ),
           ],

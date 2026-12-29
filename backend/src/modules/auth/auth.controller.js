@@ -77,12 +77,16 @@ export async function requestOtp(req, res, next) {
 
 export async function verifyOtp(req, res, next) {
   try {
-    res.json(
-      await otpService.verifyOtp({
-        ...(req.body || {}),
-        deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
-      }),
-    );
+    const auth = await resolveOptionalAuth(req);
+    const result = await otpService.verifyOtp({
+      ...(req.body || {}),
+      userId: auth?.userId || null,
+      deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
+    });
+    if (auth?.userId && result?.verified === true) {
+      invalidateCustomerPhoneVerificationCache(auth.userId);
+    }
+    res.json(result);
   } catch (error) {
     next(error);
   }
@@ -358,15 +362,16 @@ export async function phoneVerificationStatus(req, res, next) {
 
 export async function completePhoneVerification(req, res, next) {
   try {
+    const auth = await resolveOptionalAuth(req);
     const result = await service.completePhoneVerification(
-      req.userId,
+      auth?.userId || null,
       req.body?.proof,
       {
         deviceFingerprint: extractDeviceContext(req).deviceFingerprint,
       },
     );
-    invalidateCustomerPhoneVerificationCache(req.userId);
-    res.json(result);
+    invalidateCustomerPhoneVerificationCache(result.userId);
+    res.json(result.status);
   } catch (error) {
     next(error);
   }

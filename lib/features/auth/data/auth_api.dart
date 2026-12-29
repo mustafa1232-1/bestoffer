@@ -146,7 +146,10 @@ class AuthApi {
         'requestId': requestId,
         'code': code,
       },
-      options: _anonymousAuthOptions,
+      // Keep authentication/session recovery active for the signed-in phone
+      // verification flow. Registration and PIN recovery must remain usable
+      // without a session.
+      options: purpose == 'phone_verify' ? null : _anonymousAuthOptions,
     );
     return Map<String, dynamic>.from(response.data as Map);
   }

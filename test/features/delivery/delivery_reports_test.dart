@@ -155,7 +155,7 @@ void main() {
     expect(find.text('No completed orders yet.'), findsOneWidget);
   });
 
-  testWidgets('each money card opens the orders behind its figure', (
+  testWidgets('the single amount due opens the orders behind the total', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(420, 1400));
@@ -170,17 +170,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.periods, ['day', 'month']);
 
-    await tester.tap(
+    expect(
       find.byKey(const ValueKey('delivery-money-priceDifference')),
+      findsNothing,
     );
-    await tester.pumpAndSettle();
-    expect(find.text('Item price differences • Month'), findsOneWidget);
-    expect(find.textContaining('#901'), findsOneWidget);
-    expect(find.textContaining('#902'), findsOneWidget);
-    // No difference on this one, so it is not listed here.
-    expect(find.textContaining('#903'), findsNothing);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('delivery-money-serviceFee')),
+      findsNothing,
+    );
 
     await tester.tap(find.byKey(const ValueKey('delivery-money-total')));
     await tester.pumpAndSettle();

@@ -74,7 +74,6 @@ authRouter.get(
 );
 authRouter.post(
   "/phone-verification/complete",
-  requireAuth,
   c.completePhoneVerification,
 );
 // إدارة بيانات الحساب والعناوين تستخدم لاحقاً في checkout والطلبات.

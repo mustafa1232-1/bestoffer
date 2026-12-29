@@ -248,7 +248,7 @@ export async function getServiceRequestMonitoringDetail(
   ).catch(() => ({ rows: [] }));
 
   const history = await q(
-    `SELECT status, note, actor_user_id, created_at
+    `SELECT next_status AS status, note, changed_by_user_id AS actor_user_id, created_at
      FROM service_request_status_history
      WHERE request_id = $1
      ORDER BY created_at ASC, id ASC`,

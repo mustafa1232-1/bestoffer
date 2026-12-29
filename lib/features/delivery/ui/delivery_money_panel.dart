@@ -25,7 +25,10 @@ extension on DeliveryMoneyKind {
       ar: 'رسوم الخدمة',
       en: 'Service fees',
     ),
-    DeliveryMoneyKind.total => context.lt(ar: 'المجموع', en: 'Total'),
+    DeliveryMoneyKind.total => context.lt(
+      ar: 'المستحق الكلي للتطبيق',
+      en: 'Total due to the app',
+    ),
   };
 
   String hint(BuildContext context) => switch (this) {
@@ -188,15 +191,15 @@ class DeliveryMoneyPanelState extends ConsumerState<DeliveryMoneyPanel> {
             ),
           )
         else ...[
-          for (final kind in DeliveryMoneyKind.values) ...[
-            _MoneyCard(
-              key: ValueKey('delivery-money-${kind.name}'),
-              kind: kind,
-              value: data == null ? null : _num(data[kind.field]),
-              onTap: data == null ? null : () => _open(kind),
-            ),
-            const SizedBox(height: 10),
-          ],
+          _MoneyCard(
+            key: const ValueKey('delivery-money-total'),
+            kind: DeliveryMoneyKind.total,
+            value: data == null
+                ? null
+                : _num(data[DeliveryMoneyKind.total.field]),
+            onTap: data == null ? null : () => _open(DeliveryMoneyKind.total),
+          ),
+          const SizedBox(height: 10),
           if (data != null)
             Text(
               context.lt(

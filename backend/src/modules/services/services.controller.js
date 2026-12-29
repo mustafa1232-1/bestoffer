@@ -499,6 +499,25 @@ export async function createQuote(req, res, next) {
   }
 }
 
+export async function reviewBookingAsAdmin(req, res, next) {
+  try {
+    const id = validateIdParam(req.params.requestId, 'requestId');
+    if (!id.ok) return validationError(res, id.errors);
+    const { decision, expectedVersion, note } = req.body || {};
+    if (!['approve', 'reject', 'cancel'].includes(decision) ||
+        !Number.isInteger(expectedVersion) || expectedVersion < 0 ||
+        typeof note !== 'string' || note.length > 500 ||
+        (decision !== 'approve' && !note.trim())) {
+      return validationError(res, ['decision', 'expectedVersion', 'note']);
+    }
+    res.json(await service.reviewBookingAsAdmin({
+      userId: req.userId, requestId: id.value, decision, expectedVersion, note: note.trim(),
+    }));
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function updateProviderRequestStatus(req, res, next) {
   try {
     const idv = validateIdParam(req.params.requestId, 'requestId');

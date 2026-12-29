@@ -1007,6 +1007,20 @@ export async function createQuote({ userId, userRole, requestId, dto }) {
   return quote;
 }
 
+export async function reviewBookingAsAdmin(input) {
+  const updated = await repo.reviewServiceBookingByAdmin(input);
+  if (updated?.customerUserId) {
+    await createNotification({
+      userId: Number(updated.customerUserId),
+      type: 'services.request.status.admin_review',
+      title: 'تم تحديث حجز الخدمة',
+      body: `طلبك ${updated.requestCode || `#${updated.id}`}: ${serviceRequestStatusLabel(updated.status)}.`,
+      payload: { target: 'service_request_details', targetModule: 'customer', requestId: updated.id },
+    }).catch(() => {});
+  }
+  return updated;
+}
+
 export async function updateRequestStatusByProvider({
   userId,
   userRole,
