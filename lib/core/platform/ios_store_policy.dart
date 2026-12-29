@@ -12,7 +12,8 @@ import 'package:flutter/foundation.dart';
 /// - paid upgrades (car/property seller plans, premium membership) and the
 ///   open market listing promotion request: payments that come from sellers
 ///   or advertisers, not from customers paying for their own order.
-/// - tobacco, hookah and vape stores, categories and products.
+/// - tobacco, hookah and vape discovery entries. The Maslaki Markets
+///   storefront can show its regular catalog on request.
 /// - the pharmacy section (prescriptions count as healthcare, a regulated
 ///   field under 5.1.1(ix)).
 /// - online payment (FIB / ZainCash) at checkout: cash only for now.
@@ -264,16 +265,19 @@ bool isTobaccoCatalogItem(Map<dynamic, dynamic> item) {
 /// Walks lists and maps; any map inside a list that
 /// [isIosRestrictedCatalogItem] is dropped. Returns the same instance when
 /// nothing changes.
-dynamic stripTobaccoContent(dynamic data) {
+dynamic stripTobaccoContent(dynamic data, {bool allowTobacco = false}) {
   if (data is List) {
     var changed = false;
     final out = <dynamic>[];
     for (final element in data) {
-      if (element is Map && isIosRestrictedCatalogItem(element)) {
+      if (element is Map &&
+          (allowTobacco
+              ? isPharmacyCatalogItem(element)
+              : isIosRestrictedCatalogItem(element))) {
         changed = true;
         continue;
       }
-      final next = stripTobaccoContent(element);
+      final next = stripTobaccoContent(element, allowTobacco: allowTobacco);
       if (!identical(next, element)) changed = true;
       out.add(next);
     }
@@ -284,7 +288,7 @@ dynamic stripTobaccoContent(dynamic data) {
     for (final entry in data.entries) {
       final value = entry.value;
       if (value is! List && value is! Map) continue;
-      final next = stripTobaccoContent(value);
+      final next = stripTobaccoContent(value, allowTobacco: allowTobacco);
       if (!identical(next, value)) {
         copy ??= Map<dynamic, dynamic>.of(data);
         copy[entry.key] = next;
@@ -322,5 +326,9 @@ dynamic applyIosStoreResponsePolicy({
   if (!iosStorePolicyActive) return data;
   if (method.toUpperCase() != 'GET') return data;
   if (_isExemptPath(path)) return data;
-  return stripTobaccoContent(data);
+  final uriPath = Uri.tryParse(path)?.path ?? path;
+  final isMaslakiMarketsCatalog = RegExp(
+    r'/api/merchants/265/(products|categories)/?$',
+  ).hasMatch(uriPath);
+  return stripTobaccoContent(data, allowTobacco: isMaslakiMarketsCatalog);
 }
