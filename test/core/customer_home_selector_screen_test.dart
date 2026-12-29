@@ -10,6 +10,9 @@ import 'package:maslaki/features/budget_recipes/budget_recipes_api.dart';
 import 'package:maslaki/features/budget_recipes/recipe_screens.dart';
 import 'package:maslaki/features/budget_recipes/recipe_cinematic_art.dart';
 import 'package:maslaki/features/parcels/ui/parcel_home_card.dart';
+import 'package:maslaki/features/customer/ui/home_games_banner.dart';
+import 'package:maslaki/features/games/data/home_banner_api.dart';
+import 'package:maslaki/features/games/ui/maslaki_games_screen.dart';
 
 import '../features/budget_recipes/budget_recipes_test.dart' show FakeApi;
 
@@ -202,11 +205,17 @@ Future<void> _pumpHomeSelector(
   NavigatorObserver? observer,
   bool recipePreview = false,
   GlobalKey? previewBoundary,
+  bool gamesEnabled = true,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         budgetRecipesApiProvider.overrideWithValue(FakeApi()),
+        homeGamesBannerProvider.overrideWith(
+          (_) async => HomeGamesBannerState(
+            banner: HomeGamesBannerConfig(enabled: gamesEnabled),
+          ),
+        ),
         authControllerProvider.overrideWith(
           (ref) => _FakeAuthController(
             ref,
@@ -291,6 +300,8 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       final hero = find.byType(RecipeHomeHero);
       final budget = find.byType(BudgetHomeShortcut);
+      final games = find.byType(HomeGamesBanner);
+      expect(games, findsOneWidget);
       expect(hero, findsOneWidget);
       expect(budget, findsOneWidget);
       expect(
@@ -302,6 +313,14 @@ void main() {
         greaterThan(
           tester.getTopLeft(find.byType(PopularCategoriesSection)).dy,
         ),
+      );
+      expect(
+        tester.getTopLeft(games).dy,
+        greaterThan(tester.getBottomLeft(find.byType(HomePromoGrid)).dy),
+      );
+      expect(
+        tester.getTopLeft(games).dy,
+        greaterThan(tester.getBottomLeft(budget).dy),
       );
       expect(tester.getSize(hero).width, closeTo(362, 2));
       expect(tester.takeException(), isNull);
@@ -336,6 +355,43 @@ void main() {
       }
     },
     skip: !AppFeatureFlags.budgetRecipes,
+  );
+
+  testWidgets(
+    'games stay below everyday services and can still be hidden by admin',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await _pumpHomeSelector(tester, user: _user(), recipePreview: true);
+      final games = find.byType(HomeGamesBanner);
+      expect(games, findsOneWidget);
+      expect(
+        tester.getTopLeft(games).dy,
+        greaterThan(tester.getBottomLeft(find.byType(HomePromoGrid)).dy),
+      );
+      expect(
+        tester.getTopLeft(games).dy,
+        greaterThan(tester.getTopLeft(find.byType(RecentActivitySection)).dy),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(games);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(games);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(MaslakiGamesScreen), findsOneWidget);
+
+      // Replace the provider scope so the admin banner state is reloaded.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await _pumpHomeSelector(
+        tester,
+        user: _user(),
+        recipePreview: true,
+        gamesEnabled: false,
+      );
+      expect(games, findsNothing);
+    },
   );
 
   testWidgets('shows ad carousel when ad-board has items', (tester) async {

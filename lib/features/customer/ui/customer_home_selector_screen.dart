@@ -1181,6 +1181,7 @@ class _CustomerHomeSelectorScreenState
         const HomeGamesBannerState(banner: HomeGamesBannerConfig());
     if (!state.banner.enabled && !state.canEdit) return const [];
     return [
+      const SizedBox(height: 14),
       Opacity(
         opacity: state.banner.enabled ? 1 : 0.45,
         child: HomeGamesBanner(
@@ -1495,7 +1496,6 @@ class _CustomerHomeSelectorScreenState
                       ),
                       const SizedBox(height: 14),
                     ],
-                    ..._gamesBanner(),
                     ParcelHomeCard(
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -1576,6 +1576,9 @@ class _CustomerHomeSelectorScreenState
                       state: recentActivityState,
                       onTap: _openRecentActivity,
                     ),
+                    // Entertainment stays discoverable, but the primary
+                    // everyday services and shopping keep priority.
+                    ..._gamesBanner(),
                     const SizedBox(height: 96),
                   ],
                 ),
