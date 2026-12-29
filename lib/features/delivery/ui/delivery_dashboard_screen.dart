@@ -496,32 +496,6 @@ class _DeliveryDashboardScreenState
 
   Widget _buildDashboardBody(DeliveryState state) {
     final metrics = _CourierDashboardMetrics.fromState(state);
-    final month = _DeliveryPeriod.fromMap(state.analytics['month']);
-    final kpis = _extractDashboardKpis(state.dashboardV2);
-    final appDue = _readDouble(kpis, const ['appDueTotal', 'app_due_total']);
-    final monthEarnings = _readDouble(kpis, const [
-      'monthEarnings',
-      'month_earnings',
-    ]);
-    final openSettlements = _readInt(kpis, const [
-      'openSettlements',
-      'open_settlements',
-    ]);
-    final serviceFees = _readDouble(kpis, const [
-      'serviceFeeTotal',
-      'service_fee_total',
-    ]);
-
-    void openEarnings() => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const DeliveryEarningsScreen()),
-    );
-
-    void openReconciliation() => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const DeliveryReconciliationScreen(),
-      ),
-    );
-
     return SingleChildScrollView(
       key: const Key('delivery_home_summary'),
       physics: const AlwaysScrollableScrollPhysics(),
@@ -529,86 +503,7 @@ class _DeliveryDashboardScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _DashboardSectionTitle(
-            title: context.lt(ar: 'الملخص المالي', en: 'Financial summary'),
-            subtitle: context.lt(
-              ar: 'كل بطاقة تفتح تقريرها التفصيلي',
-              en: 'Each card opens its detailed report',
-            ),
-          ),
-          const SizedBox(height: 12),
-          _DeliveryCardGrid(
-            children: [
-              _DeliveryHomeCard(
-                key: const Key('delivery_home_today_earnings'),
-                icon: Icons.payments_outlined,
-                label: context.lt(ar: 'أرباح اليوم', en: 'Today earnings'),
-                value: metrics.hasTodayEarnings
-                    ? formatIqd(metrics.todayFees)
-                    : '—',
-                hint: context.lt(ar: 'أجور التوصيل', en: 'Delivery fees'),
-                color: context.maslakiTokens.primaryAccent,
-                onTap: openEarnings,
-              ),
-              _DeliveryHomeCard(
-                key: const Key('delivery_home_app_due'),
-                icon: Icons.account_balance_wallet_outlined,
-                label: context.lt(ar: 'ذمة التطبيق', en: 'App due'),
-                value:
-                    kpis.containsKey('appDueTotal') ||
-                        kpis.containsKey('app_due_total')
-                    ? formatIqd(appDue)
-                    : '—',
-                hint: context.lt(ar: 'الصافي المطلوب', en: 'Net amount due'),
-                color: context.maslakiTokens.secondaryAccent,
-                onTap: openReconciliation,
-              ),
-              _DeliveryHomeCard(
-                key: const Key('delivery_home_open_settlements'),
-                icon: Icons.receipt_long_outlined,
-                label: context.lt(ar: 'تسويات مفتوحة', en: 'Open settlements'),
-                value:
-                    kpis.containsKey('openSettlements') ||
-                        kpis.containsKey('open_settlements')
-                    ? '$openSettlements'
-                    : '—',
-                hint: context.lt(ar: 'بانتظار المراجعة', en: 'Awaiting review'),
-                color: Colors.deepOrange,
-                onTap: openReconciliation,
-              ),
-              _DeliveryHomeCard(
-                key: const Key('delivery_home_month_earnings'),
-                icon: Icons.calendar_month_outlined,
-                label: context.lt(ar: 'أرباح الشهر', en: 'Month earnings'),
-                value:
-                    kpis.containsKey('monthEarnings') ||
-                        kpis.containsKey('month_earnings')
-                    ? formatIqd(monthEarnings)
-                    : state.analytics.containsKey('month')
-                    ? formatIqd(month.deliveryFees)
-                    : '—',
-                hint: context.lt(ar: 'الشهر الحالي', en: 'Current month'),
-                color: context.maslakiTokens.textPrimary,
-                onTap: openEarnings,
-              ),
-              _DeliveryHomeCard(
-                key: const Key('delivery_home_service_fees'),
-                icon: Icons.price_check_outlined,
-                label: context.lt(ar: 'رسوم الخدمة', en: 'Service fees'),
-                value:
-                    kpis.containsKey('serviceFeeTotal') ||
-                        kpis.containsKey('service_fee_total')
-                    ? formatIqd(serviceFees)
-                    : '—',
-                hint: context.lt(
-                  ar: 'المجمعة للتطبيق',
-                  en: 'Collected for app',
-                ),
-                color: context.maslakiTokens.success,
-                onTap: openReconciliation,
-              ),
-            ],
-          ),
+          const DeliveryMoneyPanel(),
           const SizedBox(height: 22),
           _DashboardSectionTitle(
             title: context.lt(ar: 'الطلبات', en: 'Orders'),

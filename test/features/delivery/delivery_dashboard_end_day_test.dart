@@ -35,6 +35,11 @@ class _FakeDeliveryApi extends DeliveryApi {
   int achievementsCalls = 0;
 
   @override
+  Future<Map<String, dynamic>> earningsBreakdown({
+    String period = 'day',
+  }) async => const {'total': 1500, 'ordersCount': 1, 'rows': []};
+
+  @override
   Future<List<dynamic>> ordersV2({
     String? status,
     int? merchantId,
@@ -180,13 +185,10 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('delivery_home_current')), findsOneWidget);
       expect(find.byKey(const Key('delivery_home_completed')), findsOneWidget);
-      expect(
-        find.byKey(const Key('delivery_home_today_earnings')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('delivery-money-total')), findsOneWidget);
       expect(find.text('Current orders'), findsOneWidget);
       expect(find.text('Completed orders'), findsOneWidget);
-      expect(find.text('Today earnings'), findsOneWidget);
+      expect(find.text('Total due to the app'), findsOneWidget);
       expect(find.textContaining('You cannot close the day yet'), findsNothing);
       expect(find.byType(FloatingActionButton), findsNothing);
       expect(api.readinessCalls, 0);
@@ -230,13 +232,11 @@ void main() {
     expect(find.text('Completed orders'), findsOneWidget);
 
     await openHome();
-    await tester.ensureVisible(
-      find.byKey(const Key('delivery_home_today_earnings')),
-    );
-    await tester.tap(find.byKey(const Key('delivery_home_today_earnings')));
+    await tester.ensureVisible(find.byKey(const Key('delivery-money-total')));
+    await tester.tap(find.byKey(const Key('delivery-money-total')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('delivery_home_today_earnings')), findsNothing);
-    expect(find.text('Delivery earnings'), findsOneWidget);
+    expect(find.byKey(const Key('delivery-money-total')), findsNothing);
+    expect(find.textContaining('Total due to the app'), findsWidgets);
   });
 
   testWidgets('delivery home fits a narrow Arabic phone', (tester) async {
@@ -256,7 +256,7 @@ void main() {
 
     expect(find.text('الطلبات الحالية'), findsOneWidget);
     expect(find.text('الطلبات المنتهية'), findsOneWidget);
-    expect(find.text('أرباح اليوم'), findsOneWidget);
+    expect(find.text('المستحق الكلي للتطبيق'), findsOneWidget);
     expect(find.text('ذمة التطبيق'), findsOneWidget);
     expect(find.text('تسويات مفتوحة'), findsOneWidget);
     expect(find.text('أرباح الشهر'), findsOneWidget);
