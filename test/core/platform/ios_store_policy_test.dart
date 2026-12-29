@@ -12,6 +12,32 @@ void main() {
   });
 
   group('tobacco filter', () {
+    test(
+      'shows tobacco inside Maslaki Markets on iOS only within its catalog',
+      () {
+        debugIosStorePolicyOverride = true;
+        final items = [
+          {'id': 1, 'name': 'Cigarettes', 'catalog_type': 'smoking'},
+          {'id': 2, 'name': 'Medicine', 'requiresPrescription': true},
+        ];
+        for (final section in ['products', 'categories']) {
+          final out = applyIosStoreResponsePolicy(
+            method: 'GET',
+            path: '/api/merchants/265/$section',
+            data: {'items': items},
+          );
+          expect(out['items'], [items.first]);
+        }
+        expect(
+          applyIosStoreResponsePolicy(
+            method: 'GET',
+            path: '/api/merchants/266/products',
+            data: items,
+          ),
+          isEmpty,
+        );
+      },
+    );
     test('drops tobacco stores, categories and products on iOS', () {
       debugIosStorePolicyOverride = true;
       final payload = <String, dynamic>{
