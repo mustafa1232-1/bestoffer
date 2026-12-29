@@ -257,9 +257,9 @@ void main() {
     expect(find.text('الطلبات الحالية'), findsOneWidget);
     expect(find.text('الطلبات المنتهية'), findsOneWidget);
     expect(find.text('المستحق الكلي للتطبيق'), findsOneWidget);
-    expect(find.text('ذمة التطبيق'), findsOneWidget);
-    expect(find.text('تسويات مفتوحة'), findsOneWidget);
-    expect(find.text('أرباح الشهر'), findsOneWidget);
+    expect(find.text('ذمة التطبيق'), findsNothing);
+    expect(find.text('تسويات مفتوحة'), findsNothing);
+    expect(find.text('أرباح الشهر'), findsNothing);
     expect(find.text('الطلبات الملغية'), findsOneWidget);
     expect(find.text('إجمالي الطلبات'), findsOneWidget);
     expect(tester.takeException(), isNull);
