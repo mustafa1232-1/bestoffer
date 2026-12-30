@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/app_feature_flags.dart';
 import '../../../core/files/image_picker_service.dart';
 import '../../../core/files/local_image_file.dart';
 import '../../../core/forms/backend_field_error_parser.dart';
@@ -567,7 +568,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       if (referralCodeCtrl.text.trim().isNotEmpty)
         'referralCode': referralCodeCtrl.text.trim().toUpperCase(),
       'analyticsConsentAccepted': true,
-      'analyticsConsentVersion': 'analytics_v1',
+      'analyticsConsentVersion': AppFeatureFlags.budgetRecipes
+          ? 'analytics_budget_v2'
+          : 'analytics_v1',
     };
 
     try {
@@ -906,9 +909,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                       controlAffinity:
                                           ListTileControlAffinity.leading,
                                       title: Text(
-                                        context
-                                            .l10n
-                                            .authRegisterConsentCheckbox,
+                                        AppFeatureFlags.budgetRecipes
+                                            ? "${context.l10n.authRegisterConsentCheckbox}\n${context.lt(ar: 'عند إنشاء ميزانية، تستخدم مسلكي بياناتها لتحليل المصروفات واختيار العروض المناسبة لك.', en: 'When you create a budget, Maslaki uses its data to analyze your spending and suggest appropriate offers.')}"
+                                            : context
+                                                  .l10n
+                                                  .authRegisterConsentCheckbox,
                                         style: TextStyle(
                                           color: fieldInk,
                                           fontWeight: FontWeight.w700,

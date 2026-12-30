@@ -276,6 +276,9 @@ class OrdersController extends StateNotifier<OrdersState> {
             : cleanedNote,
         'addressId': selectedAddress.id,
       };
+      if (cart.recipeSelectionIds.isNotEmpty) {
+        payload['recipeSelectionIds'] = cart.recipeSelectionIds;
+      }
       if (cart.storesCount > 1) {
         payload['storeOrders'] = cart.storeSections
             .map(

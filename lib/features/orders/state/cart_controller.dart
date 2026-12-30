@@ -11,6 +11,13 @@ import '../models/cart_item_model.dart';
 
 enum CartAddStatus { added, storeLimitExceeded }
 
+enum RecipeCartStatus {
+  added,
+  storeLimitExceeded,
+  stockUnavailable,
+  invalidSelection,
+}
+
 final cartControllerProvider = StateNotifierProvider<CartController, CartState>(
   (ref) {
     return CartController();
@@ -88,8 +95,13 @@ class CartStoreSection {
 class CartState {
   final List<CartItemModel> items;
   final String? draftNote;
+  final List<String> recipeSelectionIds;
 
-  const CartState({this.items = const [], this.draftNote});
+  const CartState({
+    this.items = const [],
+    this.draftNote,
+    this.recipeSelectionIds = const [],
+  });
 
   Set<int> get storeIds => items.map((item) => item.merchantId).toSet();
 
@@ -153,10 +165,17 @@ class CartState {
 
   int get totalItems => items.fold(0, (sum, item) => sum + item.quantity);
 
-  CartState copyWith({List<CartItemModel>? items, String? draftNote}) {
+  CartState copyWith({
+    List<CartItemModel>? items,
+    String? draftNote,
+    List<String>? recipeSelectionIds,
+  }) {
     return CartState(
       items: items ?? this.items,
       draftNote: draftNote ?? this.draftNote,
+      recipeSelectionIds: (items ?? this.items).isEmpty
+          ? const []
+          : recipeSelectionIds ?? this.recipeSelectionIds,
     );
   }
 }
@@ -198,7 +217,16 @@ class CartController extends StateNotifier<CartState> {
           .where((item) => item.quantity > 0 && item.product.id > 0)
           .toList(growable: false);
       if (items.map((item) => item.merchantId).toSet().length > 6) return;
-      state = CartState(items: items, draftNote: map['draftNote']?.toString());
+      state = CartState(
+        items: items,
+        draftNote: map['draftNote']?.toString(),
+        recipeSelectionIds: items.isEmpty
+            ? const []
+            : (map['recipeSelectionIds'] as List? ?? const [])
+                  .whereType<String>()
+                  .take(12)
+                  .toList(),
+      );
     } catch (_) {
       // A stale/corrupt cache must never prevent the app from opening.
     } finally {
@@ -219,6 +247,8 @@ class CartController extends StateNotifier<CartState> {
           'version': 2,
           'savedAt': DateTime.now().toUtc().toIso8601String(),
           'draftNote': state.draftNote,
+          if (state.recipeSelectionIds.isNotEmpty)
+            'recipeSelectionIds': state.recipeSelectionIds,
           'items': state.items.map(_itemToJson).toList(growable: false),
         }),
       );
@@ -353,6 +383,69 @@ class CartController extends StateNotifier<CartState> {
 
     _setState(state.copyWith(items: nextItems));
     return CartAddStatus.added;
+  }
+
+  /// Adds the checked recipe as one operation: no partial cart changes on
+  /// unavailable stock or the existing six-store limit. Checkout remains authoritative.
+  RecipeCartStatus addRecipeItems(
+    List<CartItemModel> items,
+    String selectionId,
+  ) {
+    if (items.isEmpty ||
+        selectionId.isEmpty ||
+        state.recipeSelectionIds.contains(selectionId) ||
+        state.recipeSelectionIds.length >= 12) {
+      return RecipeCartStatus.invalidSelection;
+    }
+    final stores = {...state.storeIds, ...items.map((i) => i.merchantId)};
+    if (stores.length > 6) return RecipeCartStatus.storeLimitExceeded;
+    final next = [...state.items];
+    for (final item in items) {
+      if (!item.product.isAvailable ||
+          item.quantity < 1 ||
+          item.product.id < 1 ||
+          item.merchantId != item.product.merchantId ||
+          item.product.hasVariants ||
+          item.hasVariantSelections ||
+          item.selectedVariantId != null ||
+          item.selectedModifiers.isNotEmpty) {
+        return RecipeCartStatus.stockUnavailable;
+      }
+      final count = next
+          .where(
+            (i) =>
+                i.product.id == item.product.id &&
+                i.merchantId == item.merchantId,
+          )
+          .fold<int>(0, (sum, i) => sum + i.quantity);
+      if (item.product.trackStock &&
+          (item.product.stockQuantity == null ||
+              count + item.quantity > item.product.stockQuantity!)) {
+        return RecipeCartStatus.stockUnavailable;
+      }
+      final index = next.indexWhere(
+        (i) =>
+            i.product.id == item.product.id &&
+            i.merchantId == item.merchantId &&
+            !i.hasVariantSelections &&
+            i.selectedVariantId == null &&
+            i.selectedModifiers.isEmpty,
+      );
+      if (index == -1) {
+        next.add(item);
+      } else {
+        next[index] = next[index].copyWith(
+          quantity: next[index].quantity + item.quantity,
+        );
+      }
+    }
+    _setState(
+      state.copyWith(
+        items: next,
+        recipeSelectionIds: [...state.recipeSelectionIds, selectionId],
+      ),
+    );
+    return RecipeCartStatus.added;
   }
 
   void decrementItem(

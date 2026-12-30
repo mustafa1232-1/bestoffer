@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/i18n/app_localizations_context.dart';
+import '../../../core/config/app_feature_flags.dart';
+import '../../budget_recipes/recipe_screens.dart';
 import '../../../core/i18n/locale_text.dart';
 import '../../../core/platform/ios_store_policy.dart';
 import '../../../core/auth/auth_guard.dart';
@@ -101,6 +103,7 @@ class _CustomerHomeSelectorScreenState
   MerchantModel? _bestStore;
   String? _openStoresError;
   DateTime? _lastAdsReloadAt;
+  int _recipeRefresh = 0;
 
   @override
   void initState() {
@@ -426,6 +429,9 @@ class _CustomerHomeSelectorScreenState
 
   Future<void> _refreshHome() async {
     ref.invalidate(homeGamesBannerProvider);
+    if (AppFeatureFlags.budgetRecipes && mounted) {
+      setState(() => _recipeRefresh++);
+    }
     await Future.wait<void>([
       ref.read(customerAdBoardControllerProvider.notifier).load(force: true),
       ref.read(recentActivityControllerProvider.notifier).load(force: true),
@@ -1175,6 +1181,7 @@ class _CustomerHomeSelectorScreenState
         const HomeGamesBannerState(banner: HomeGamesBannerConfig());
     if (!state.banner.enabled && !state.canEdit) return const [];
     return [
+      const SizedBox(height: 14),
       Opacity(
         opacity: state.banner.enabled ? 1 : 0.45,
         child: HomeGamesBanner(
@@ -1482,7 +1489,13 @@ class _CustomerHomeSelectorScreenState
                       ),
                       const SizedBox(height: 18),
                     ],
-                    ..._gamesBanner(),
+                    if (AppFeatureFlags.budgetRecipes) ...[
+                      HomeEntrance(
+                        order: 2,
+                        child: RecipeHomeFeature(key: ValueKey(_recipeRefresh)),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     ParcelHomeCard(
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -1530,6 +1543,10 @@ class _CustomerHomeSelectorScreenState
                       child: BasmayaLifeBanner(onTap: () => _openShopping()),
                     ),
                     const SizedBox(height: 18),
+                    if (AppFeatureFlags.budgetRecipes) ...[
+                      const BudgetHomeShortcut(),
+                      const SizedBox(height: 18),
+                    ],
                     smartExperienceSection,
                     const SizedBox(height: 18),
                     HomeAdCarousel(
@@ -1559,6 +1576,9 @@ class _CustomerHomeSelectorScreenState
                       state: recentActivityState,
                       onTap: _openRecentActivity,
                     ),
+                    // Entertainment stays discoverable, but the primary
+                    // everyday services and shopping keep priority.
+                    ..._gamesBanner(),
                     const SizedBox(height: 96),
                   ],
                 ),
