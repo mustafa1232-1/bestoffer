@@ -284,13 +284,16 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final key = GlobalKey();
-      await (FontLoader(AppTheme.fontFamily)
-            ..addFont(rootBundle.load('assets/fonts/Tajawal-Regular.ttf'))
-            ..addFont(rootBundle.load('assets/fonts/Tajawal-Bold.ttf')))
-          .load();
-      await (FontLoader(
-        'MaterialIcons',
-      )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+      final directory = Platform.environment['MASLAKI_UI_PREVIEW_DIR'];
+      if (directory != null) {
+        await (FontLoader(AppTheme.fontFamily)
+              ..addFont(rootBundle.load('assets/fonts/Tajawal-Regular.ttf'))
+              ..addFont(rootBundle.load('assets/fonts/Tajawal-Bold.ttf')))
+            .load();
+        await (FontLoader(
+          'MaterialIcons',
+        )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+      }
       await _pumpHomeSelector(
         tester,
         user: _user(),
@@ -324,7 +327,6 @@ void main() {
       );
       expect(tester.getSize(hero).width, closeTo(362, 2));
       expect(tester.takeException(), isNull);
-      final directory = Platform.environment['MASLAKI_UI_PREVIEW_DIR'];
       if (directory != null) {
         await tester.runAsync(() async {
           final ctx = tester.element(hero);
