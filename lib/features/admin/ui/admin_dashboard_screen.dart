@@ -1,3 +1,6 @@
+import '../../../core/config/app_feature_flags.dart';
+import '../../budget_recipes/admin_budget_recipes_screen.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -728,6 +731,20 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               ),
             ),
           ),
+        if (auth.isSuperAdmin && AppFeatureFlags.budgetRecipes) ...[
+          AppUserDrawerItem(
+            icon: Icons.account_balance_wallet_outlined,
+            label: navText(ar: 'ميزانيات العملاء', en: 'Customer budgets'),
+            group: groupMoney,
+            onTap: (_) => _openPage(const AdminCustomerBudgetsScreen()),
+          ),
+          AppUserDrawerItem(
+            icon: Icons.restaurant_menu,
+            label: navText(ar: 'وصفات اليوم', en: 'Recipes'),
+            group: groupCatalog,
+            onTap: (_) => _openPage(const AdminRecipesScreen()),
+          ),
+        ],
         if (canPermission('orders.live_carts.read'))
           AppUserDrawerItem(
             icon: Icons.shopping_cart_checkout_rounded,
@@ -1476,6 +1493,20 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           _openPage(MonitoringTaxiRidesScreen(initialStatus: status)),
       userName: auth.user?.fullName,
       quickActions: [
+        if (auth.isSuperAdmin && AppFeatureFlags.budgetRecipes) ...[
+          AdminQuickAction(
+            icon: Icons.account_balance_wallet_outlined,
+            label: navText(ar: 'ميزانيات العملاء', en: 'Customer budgets'),
+            color: const Color(0xFF6366F1),
+            onTap: () => _openPage(const AdminCustomerBudgetsScreen()),
+          ),
+          AdminQuickAction(
+            icon: Icons.restaurant_menu,
+            label: navText(ar: 'وصفات اليوم', en: 'Recipes'),
+            color: const Color(0xFFF59E0B),
+            onTap: () => _openPage(const AdminRecipesScreen()),
+          ),
+        ],
         if (canPermission('orders.read'))
           AdminQuickAction(
             icon: Icons.receipt_long_rounded,

@@ -11,6 +11,7 @@ import {
   getSupabaseRealtimeStatus,
 } from "./config/supabase.js";
 import { adminRouter } from "./modules/admin/admin.routes.js";
+import { budgetRouter, recipesRouter, budgetRecipesAdminRouter } from "./modules/budget-recipes/routes.js";
 import { assistantRouter } from "./modules/assistant/assistant.routes.js";
 import { mimoRouter } from "./modules/mimo/mimo.routes.js";
 import { paymentsRouter } from "./modules/payments/payments.routes.js";
@@ -443,6 +444,9 @@ function mountApiSurface(prefix = "/api") {
   app.use(`${prefix}/auth`, authRouter);
   app.use(`${prefix}/users`, usersRouter);
   app.use(`${prefix}/account`, accountRouter);
+  app.use(`${prefix}/admin/budget-recipes`, budgetRecipesAdminRouter);
+  app.use(`${prefix}/budget`, budgetRouter);
+  app.use(`${prefix}/recipes`, recipesRouter);
   app.use(`${prefix}/admin`, adminRouter);
   app.use(`${prefix}/merchants`, merchantsRouter);
   app.use(`${prefix}/owner`, ownerRouter);
