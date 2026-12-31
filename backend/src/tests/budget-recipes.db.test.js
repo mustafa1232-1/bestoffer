@@ -165,6 +165,7 @@ test("budget + recipe: real authenticated HTTP, moderated publication, product l
       );
     const p1 = await product(m1, "رز اختبار", 3000),
       p2 = await product(m2, "دجاج اختبار", 5000);
+    const cherry = await product(m1, "بسكويت بالكرز", 250);
     const address = Number(
       (
         await q(
@@ -228,16 +229,14 @@ test("budget + recipe: real authenticated HTTP, moderated publication, product l
     );
     assert.equal(publicRecipe.quote.estimatedSubtotal, 8000);
     assert.equal(publicRecipe.quote.missing.length, 1);
-    assert.ok(
-      (
-        await check(
-          baseUrl,
-          a.actor,
-          "GET",
-          "/api/recipes/products/search?q=" + encodeURIComponent("كيلو تمن"),
-        )
-      ).products.some((x) => x.productId === p1),
+    const riceSearch = await check(
+      baseUrl,
+      a.actor,
+      "GET",
+      "/api/recipes/products/search?q=" + encodeURIComponent("كيلو تمن"),
     );
+    assert.ok(riceSearch.products.some((x) => x.productId === p1));
+    assert.ok(!riceSearch.products.some((x) => x.productId === cherry));
     const no = await check(
       baseUrl,
       a.actor,

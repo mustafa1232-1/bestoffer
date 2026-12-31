@@ -260,6 +260,9 @@ const PRODUCT_COLUMNS = `p.id,p.merchant_id,p.name,p.price,p.discounted_price,p.
  (EXISTS(SELECT 1 FROM product_variant pv WHERE pv.product_id=p.id) OR EXISTS(SELECT 1 FROM product_variant_group vg WHERE vg.product_id=p.id AND vg.required)) AS has_variants`;
 const PRODUCT_FROM = `FROM product p JOIN merchant m ON m.id=p.merchant_id LEFT JOIN inventory_settings s ON s.merchant_id=p.merchant_id
  LEFT JOIN store_inventory_item si ON si.product_id=p.id AND si.merchant_id=p.merchant_id`;
+const normalizedSearchText = (column) =>
+  `trim(regexp_replace(regexp_replace(lower(translate(COALESCE(${column},''),'أإآى','اااي')),
+    '[ً-ٰٟـ]', '', 'g'), '[^[:alnum:]]+', ' ', 'g'))`;
 async function productsByIds(ids, client = { query: q }) {
   if (!ids.length) return new Map();
   const r = await client.query(
@@ -274,15 +277,46 @@ export async function productSearch(
 ) {
   const terms = ingredientSearchTerms(term);
   if (term.trim() && !terms.length) return [];
-  const patterns = (terms.length ? terms : [""]).map((x) => `%${x}%`);
   const r = await q(
     `SELECT ${PRODUCT_COLUMNS} ${PRODUCT_FROM}
+ CROSS JOIN LATERAL (
+   SELECT ${normalizedSearchText("p.name")} AS name,
+          ${normalizedSearchText("p.description")} AS description
+ ) search_text
+ CROSS JOIN LATERAL (
+   SELECT CASE
+     WHEN cardinality($1::text[])=0 THEN 0
+     WHEN search_text.name=($1::text[])[1] THEN 0
+     WHEN search_text.name=ANY($1::text[]) THEN 1
+     WHEN starts_with(search_text.name, ($1::text[])[1]||' ') THEN 2
+     WHEN EXISTS (SELECT 1 FROM unnest($1::text[]) AS term(value)
+       WHERE starts_with(search_text.name,term.value||' ')) THEN 3
+     WHEN strpos(' '||search_text.name||' ', ' '||($1::text[])[1]||' ')>0 THEN 4
+     WHEN EXISTS (SELECT 1 FROM unnest($1::text[]) AS term(value)
+       WHERE strpos(' '||search_text.name||' ', ' '||term.value||' ')>0) THEN 5
+     WHEN EXISTS (SELECT 1 FROM unnest($1::text[]) AS term(value)
+       WHERE strpos(term.value,' ')>0 AND NOT EXISTS (
+         SELECT 1 FROM unnest(string_to_array(term.value,' ')) AS word(value)
+         WHERE strpos(' '||search_text.name||' ', ' '||word.value||' ')=0
+       )) THEN 6
+     WHEN EXISTS (SELECT 1 FROM unnest($1::text[]) AS term(value)
+       WHERE strpos(' '||search_text.description||' ', ' '||term.value||' ')>0) THEN 7
+   END AS score
+ ) relevance
  WHERE p.deleted_at IS NULL AND m.is_approved AND NOT m.is_disabled AND m.is_open AND p.is_available
  AND ($2::boolean IS FALSE OR m.type::text='restaurant')
  AND ($3::numeric IS NULL OR COALESCE(p.discounted_price,p.price)<=$3)
- AND (translate(p.name,'أإآى','اااي') ILIKE ANY($1::text[]) OR translate(COALESCE(p.description,''),'أإآى','اااي') ILIKE ANY($1::text[]))
- ORDER BY COALESCE(p.discounted_price,p.price),p.id LIMIT 50`,
-    [patterns, restaurant, maxPrice],
+ AND relevance.score IS NOT NULL
+ AND NOT COALESCE(p.requires_prescription,FALSE)
+ AND NOT COALESCE(p.requires_review,FALSE)
+ AND NOT EXISTS (SELECT 1 FROM product_variant pv WHERE pv.product_id=p.id)
+ AND NOT EXISTS (SELECT 1 FROM product_variant_group vg WHERE vg.product_id=p.id AND vg.required)
+ AND (NOT COALESCE(s.inventory_enabled,FALSE) OR (
+   NOT COALESCE(si.manual_disabled,FALSE) AND NOT COALESCE(si.auto_disabled,FALSE)
+   AND si.stock_status IS DISTINCT FROM 'manual_disabled' AND si.quantity >= 1
+ ))
+ ORDER BY relevance.score,COALESCE(p.discounted_price,p.price),p.id LIMIT 25`,
+    [terms, restaurant, maxPrice],
   );
   return r.rows
     .filter((p) => isOrderable(p, 1))

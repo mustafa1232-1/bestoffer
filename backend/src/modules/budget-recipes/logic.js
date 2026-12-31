@@ -404,9 +404,10 @@ export function ingredientSearchTerms(text) {
     String(value || "")
       .replace(/[أإآ]/g, "ا")
       .replace(/ى/g, "ي")
-      .replace(/[ً-ٰٟ]/g, "")
+      .toLowerCase()
+      .replace(/[ً-ٰٟـ]/g, "")
       .replace(/[٠-٩۰-۹0-9]+/g, " ")
-      .replace(/[%_\\]/g, " ")
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
       .trim();
   const words = normalize(text)
     .split(/\s+/)
@@ -445,5 +446,11 @@ export function ingredientSearchTerms(text) {
     ["بيذنجان", "باذنجان"],
   ];
   const group = synonyms.find((g) => g.includes(base));
-  return [...new Set([base, ...(group || [])].filter(Boolean))].slice(0, 8);
+  const alternatives = group || words.flatMap((word, index) => {
+    const aliases = synonyms.find((items) => items.includes(word)) || [];
+    return aliases.map((alias) =>
+      words.map((part, position) => position === index ? alias : part).join(" ")
+    );
+  });
+  return [...new Set([base, ...alternatives].filter(Boolean))].slice(0, 8);
 }
