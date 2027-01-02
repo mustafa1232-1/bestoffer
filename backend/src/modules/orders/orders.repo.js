@@ -318,7 +318,8 @@ function roundMoney(value) {
   return Math.round((parsed + Number.EPSILON) * 100) / 100;
 }
 
-const GROUPED_DELIVERY_FEE_CAP_IQD = 2000;
+const CHECKOUT_DELIVERY_FEE_IQD = 500;
+const GROUPED_DELIVERY_FEE_CAP_IQD = 1000;
 
 function normalizePositiveInteger(value) {
   const parsed = Number(value);
@@ -408,8 +409,7 @@ function buildGroupedDeliveryFeePlan(entries) {
   const plansByOriginalIndex = new Array(normalized.length);
   let rawDeliveryFeeTotal = 0;
   let allocatedDeliveryFeeTotal = 0;
-  const groupedDeliveryFeeCap =
-    normalized.length > 1 ? GROUPED_DELIVERY_FEE_CAP_IQD : Number.POSITIVE_INFINITY;
+  const groupedDeliveryFeeCap = GROUPED_DELIVERY_FEE_CAP_IQD;
 
   for (
     let sortedIndex = 0;
@@ -422,7 +422,10 @@ function buildGroupedDeliveryFeePlan(entries) {
     const customerDeliveryFee = roundMoney(
       entry.customerDeliveryFee ?? rawDeliveryFee,
     );
-    const discountedDeliveryFee = roundMoney(customerDeliveryFee * multiplier);
+    const discountedDeliveryFee =
+      customerDeliveryFee > 0 && sortedIndex < 3
+        ? CHECKOUT_DELIVERY_FEE_IQD * multiplier
+        : 0;
     const remainingGroupedFee = Math.max(
       0,
       groupedDeliveryFeeCap - allocatedDeliveryFeeTotal,
@@ -2484,7 +2487,7 @@ async function calculateStoreOrderDraft({
     {
       subtotal,
       service_fee: 0,
-      delivery_fee: hasFreeDeliveryOffer ? 0 : null,
+      checkout_delivery_fee_override: CHECKOUT_DELIVERY_FEE_IQD,
       delivery_type: "delivery",
       courier_source: "app",
       has_free_delivery: hasFreeDeliveryOffer,
@@ -2997,11 +3000,8 @@ export async function createOrderWithItems({
       {
         subtotal,
         service_fee: 0,
-        delivery_fee: hasFreeDeliveryOffer
-          ? 0
-          : effectiveDeliveryFee == null
-            ? null
-            : effectiveDeliveryFee,
+        checkout_delivery_fee_override:
+          effectiveDeliveryFee ?? CHECKOUT_DELIVERY_FEE_IQD,
         delivery_type: "delivery",
         courier_source: "app",
         has_free_delivery: hasFreeDeliveryOffer,

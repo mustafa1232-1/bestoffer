@@ -351,12 +351,13 @@ function resolveDeliveryBreakdown({
     };
   }
 
+  const hasCheckoutFeeOverride = order?.checkout_delivery_fee_override != null;
   const baseAppDelivery =
-    explicitDeliveryFee > 0
+    hasCheckoutFeeOverride || explicitDeliveryFee > 0
       ? explicitDeliveryFee
       : roundMoney(profile.appDeliveryFeeValue);
   const baseStoreDelivery =
-    explicitDeliveryFee > 0
+    hasCheckoutFeeOverride || explicitDeliveryFee > 0
       ? explicitDeliveryFee
       : roundMoney(profile.storeDeliveryFeeValue || profile.appDeliveryFeeValue);
 
@@ -447,8 +448,10 @@ export function computeOrderFinancialSnapshot(order, profileInput = {}) {
   const explicitServiceFee = roundMoney(
     order?.service_fee ?? snapshotSource?.serviceFeeAmount ?? 0
   );
+  const checkoutDeliveryFeeOverride =
+    order?.checkout_delivery_fee_override ?? snapshotSource?.checkoutDeliveryFeeOverride;
   const explicitDeliveryFee = roundMoney(
-    order?.delivery_fee ?? snapshotSource?.deliveryFee ?? 0
+    checkoutDeliveryFeeOverride ?? order?.delivery_fee ?? snapshotSource?.deliveryFee ?? 0
   );
   const commissionAmount = roundMoney(
     snapshotSource?.commissionAmount ?? resolveCommissionAmount(subtotal, profile)
@@ -460,6 +463,7 @@ export function computeOrderFinancialSnapshot(order, profileInput = {}) {
   const delivery = resolveDeliveryBreakdown({
     order: {
       ...order,
+      checkout_delivery_fee_override: checkoutDeliveryFeeOverride,
       free_delivery_override:
         order?.free_delivery_override === true ||
         Boolean(snapshotSource?.freeDeliveryReason),
@@ -501,6 +505,9 @@ export function computeOrderFinancialSnapshot(order, profileInput = {}) {
   return {
     subtotal,
     deliveryFee: delivery.deliveryFee,
+    ...(checkoutDeliveryFeeOverride != null
+      ? { checkoutDeliveryFeeOverride: roundMoney(checkoutDeliveryFeeOverride) }
+      : {}),
     rawDeliveryFee: roundMoney(
       snapshotSource?.rawDeliveryFee ?? delivery.rawDeliveryFee
     ),

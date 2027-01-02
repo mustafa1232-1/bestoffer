@@ -34,18 +34,18 @@ function makeEntry({
   };
 }
 
-test("grouped delivery fee plan keeps a single store unchanged", () => {
+test("grouped delivery fee plan charges a fixed 500 IQD for one store", () => {
   const plan = buildGroupedDeliveryFeePlan([
     makeEntry({ rawDeliveryFee: 1200, subtotalAfterAllDiscounts: 10000, serviceFee: 500 }),
   ]);
 
   assert.equal(plan.rawDeliveryFeeTotal, 1200);
-  assert.equal(plan.allocatedDeliveryFeeTotal, 1200);
+  assert.equal(plan.allocatedDeliveryFeeTotal, 500);
   assert.equal(plan.entries.length, 1);
   assert.equal(plan.entries[0].deliveryFeeMultiplier, 1);
   assert.equal(plan.entries[0].rawDeliveryFee, 1200);
-  assert.equal(plan.entries[0].allocatedDeliveryFee, 1200);
-  assert.equal(plan.entries[0].totalAmount, 11700);
+  assert.equal(plan.entries[0].allocatedDeliveryFee, 500);
+  assert.equal(plan.entries[0].totalAmount, 11000);
 });
 
 test("grouped delivery fee plan applies 100%, 50% rules for 2 stores", () => {
@@ -60,10 +60,10 @@ test("grouped delivery fee plan applies 100%, 50% rules for 2 stores", () => {
   );
   assert.deepEqual(
     plan.entries.map((entry) => entry.allocatedDeliveryFee),
-    [1000, 500]
+    [500, 250]
   );
   assert.equal(plan.rawDeliveryFeeTotal, 2000);
-  assert.equal(plan.allocatedDeliveryFeeTotal, 1500);
+  assert.equal(plan.allocatedDeliveryFeeTotal, 750);
 });
 
 test("grouped delivery fee plan applies 100%, 50%, 50% rules for 3 stores", () => {
@@ -79,13 +79,13 @@ test("grouped delivery fee plan applies 100%, 50%, 50% rules for 3 stores", () =
   );
   assert.deepEqual(
     plan.entries.map((entry) => entry.allocatedDeliveryFee),
-    [1000, 500, 500]
+    [500, 250, 250]
   );
   assert.equal(plan.rawDeliveryFeeTotal, 3000);
-  assert.equal(plan.allocatedDeliveryFeeTotal, 2000);
+  assert.equal(plan.allocatedDeliveryFeeTotal, 1000);
 });
 
-test("grouped delivery fee plan caps four stores at 2000 IQD", () => {
+test("grouped delivery fee plan caps four stores at 1000 IQD", () => {
   const plan = buildGroupedDeliveryFeePlan([
     makeEntry({ rawDeliveryFee: 1000 }),
     makeEntry({ rawDeliveryFee: 1000 }),
@@ -99,13 +99,13 @@ test("grouped delivery fee plan caps four stores at 2000 IQD", () => {
   );
   assert.deepEqual(
     plan.entries.map((entry) => entry.allocatedDeliveryFee),
-    [1000, 500, 500, 0]
+    [500, 250, 250, 0]
   );
   assert.equal(plan.rawDeliveryFeeTotal, 4000);
-  assert.equal(plan.allocatedDeliveryFeeTotal, 2000);
+  assert.equal(plan.allocatedDeliveryFeeTotal, 1000);
 });
 
-test("grouped delivery fee plan never exceeds the 2000 IQD customer cap", () => {
+test("grouped delivery fee plan never exceeds the 1000 IQD customer cap", () => {
   const plan = buildGroupedDeliveryFeePlan([
     makeEntry({ rawDeliveryFee: 1000 }),
     makeEntry({ rawDeliveryFee: 1000 }),
@@ -121,10 +121,10 @@ test("grouped delivery fee plan never exceeds the 2000 IQD customer cap", () => 
   );
   assert.deepEqual(
     plan.entries.map((entry) => entry.allocatedDeliveryFee),
-    [1000, 500, 500, 0, 0, 0]
+    [500, 250, 250, 0, 0, 0]
   );
   assert.equal(plan.rawDeliveryFeeTotal, 6000);
-  assert.equal(plan.allocatedDeliveryFeeTotal, 2000);
+  assert.equal(plan.allocatedDeliveryFeeTotal, 1000);
 });
 
 test("grouped delivery fee plan honors pickup_sequence before checkout and creation order", () => {
@@ -140,19 +140,19 @@ test("grouped delivery fee plan honors pickup_sequence before checkout and creat
   );
   assert.deepEqual(
     plan.entries.map((entry) => entry.allocatedDeliveryFee),
-    [500, 1000, 500]
+    [250, 500, 250]
   );
-  assert.equal(plan.allocatedDeliveryFeeTotal, 2000);
+  assert.equal(plan.allocatedDeliveryFeeTotal, 1000);
 });
 
-test("grouped delivery fee plan rounds fractional allocations safely", () => {
+test("grouped delivery fee plan ignores fractional store rates", () => {
   const plan = buildGroupedDeliveryFeePlan([
     makeEntry({ rawDeliveryFee: 999.99 }),
     makeEntry({ rawDeliveryFee: 999.99 }),
   ]);
 
-  assert.equal(plan.entries[1].allocatedDeliveryFee, 500);
-  assert.equal(plan.allocatedDeliveryFeeTotal, 1499.99);
+  assert.equal(plan.entries[1].allocatedDeliveryFee, 250);
+  assert.equal(plan.allocatedDeliveryFeeTotal, 750);
 });
 
 test("grouped delivery fee plan preserves raw fees during a free campaign", () => {

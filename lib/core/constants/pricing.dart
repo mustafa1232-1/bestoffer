@@ -1,22 +1,17 @@
 // Temporary UI estimate only. Backend preview remains the source of truth
 // before order confirmation and final reporting.
 const int estimatedServiceFeeIqd = 500;
-const int deliveryFeeIqd = 1000;
-const int maximumGroupedDeliveryFeeIqd = 2000;
+const int deliveryFeeIqd = 500;
+const int maximumGroupedDeliveryFeeIqd = 1000;
 
 double calcGroupedDeliveryFee(Iterable<double> storeDeliveryFees) {
-  final fees = storeDeliveryFees.map((fee) => fee < 0 ? 0.0 : fee).toList();
-  if (fees.isEmpty) return 0;
-  if (fees.length == 1) return fees.first;
-
-  var total = fees.first;
-  for (final fee in fees.skip(1)) {
-    total += fee * 0.5;
-    if (total >= maximumGroupedDeliveryFeeIqd) {
-      return maximumGroupedDeliveryFeeIqd.toDouble();
+  var total = 0.0;
+  for (final (index, fee) in storeDeliveryFees.take(3).indexed) {
+    if (fee > 0) {
+      total += index == 0 ? deliveryFeeIqd : deliveryFeeIqd / 2;
     }
   }
-  return total.clamp(0, maximumGroupedDeliveryFeeIqd).toDouble();
+  return total;
 }
 
 double calcEstimatedServiceFee(double subtotal) {
