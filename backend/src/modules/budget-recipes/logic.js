@@ -269,7 +269,10 @@ export function isOrderable(p, qty) {
     !p.requires_prescription &&
     !p.requires_review &&
     !p.has_variants &&
+    // Same gate as checkout (shouldApplyProductInventoryGate): a product with
+    // no inventory row in an inventory-enabled store is not stock-tracked.
     (!p.inventory_enabled ||
+      p.stock_quantity == null ||
       (!p.manual_disabled &&
         !p.auto_disabled &&
         p.stock_status !== "manual_disabled" &&

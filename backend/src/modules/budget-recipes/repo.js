@@ -311,7 +311,7 @@ export async function productSearch(
  AND NOT COALESCE(p.requires_review,FALSE)
  AND NOT EXISTS (SELECT 1 FROM product_variant pv WHERE pv.product_id=p.id)
  AND NOT EXISTS (SELECT 1 FROM product_variant_group vg WHERE vg.product_id=p.id AND vg.required)
- AND (NOT COALESCE(s.inventory_enabled,FALSE) OR (
+ AND (NOT COALESCE(s.inventory_enabled,FALSE) OR si.quantity IS NULL OR (
    NOT COALESCE(si.manual_disabled,FALSE) AND NOT COALESCE(si.auto_disabled,FALSE)
    AND si.stock_status IS DISTINCT FROM 'manual_disabled' AND si.quantity >= 1
  ))

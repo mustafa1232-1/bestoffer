@@ -196,3 +196,17 @@ test("manual ingredients preserved and image schemes rejected", () => {
     recipeInput({ ...body, imageUrl: "javascript:alert(1)" }),
   );
 });
+test("untracked product in an inventory-enabled store stays orderable, like checkout", () => {
+  const untracked = { ...p, stock_quantity: null };
+  const quote = quoteRecipe(
+    [ingredient(1, 1, 2)],
+    new Map([[1, untracked]]),
+  );
+  assert.equal(quote.missing.length, 0);
+  assert.equal(quote.lines[0].quantity, 2);
+  const empty = quoteRecipe(
+    [ingredient(1, 1, 1)],
+    new Map([[1, { ...p, stock_quantity: 0 }]]),
+  );
+  assert.equal(empty.missing.length, 1);
+});
