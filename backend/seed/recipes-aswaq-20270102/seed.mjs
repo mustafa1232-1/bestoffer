@@ -1,4 +1,4 @@
-// Seeds official Maslaki recipes linked to أسواق مسلكي (merchant 265) products.
+// Seeds official Maslaki recipes linked to أسواق مسلكي (265), علوة (52), مجزرة (53), افران (54) products.
 // Run inside the bestoffer container: node seed.mjs <recipes.json url> [--apply]
 // Dry run by default. Idempotent: skips titles that already exist as official recipes.
 import { pool } from "/app/src/config/db.js";
@@ -21,7 +21,7 @@ const prods = (
 ).rows;
 const bad = ids.filter((id) => {
   const p = prods.find((x) => Number(x.id) === id);
-  return !p || p.deleted_at || Number(p.merchant_id) !== 265;
+  return !p || p.deleted_at || ![265, 52, 53, 54].includes(Number(p.merchant_id));
 });
 console.log(JSON.stringify({ recipes: recipes.length, linkedProducts: ids.length, badProducts: bad, existing: [...existing] }));
 if (bad.length) process.exit(2);
@@ -38,7 +38,7 @@ if (apply && created.length) {
   // Feature this week's collection and today's recipe (Baghdad time).
   await pool.query(
     "UPDATE cooking_recipe SET featured_week=date_trunc('week',NOW() AT TIME ZONE 'Asia/Baghdad')::date,moderated_by=$2,moderated_at=NOW() WHERE id=ANY($1::bigint[])",
-    [created.slice(0, 7), AUTHOR],
+    [created, AUTHOR],
   );
   await pool.query(
     "UPDATE cooking_recipe SET featured_day=(NOW() AT TIME ZONE 'Asia/Baghdad')::date WHERE id=$1",
