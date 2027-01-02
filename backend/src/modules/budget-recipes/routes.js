@@ -157,6 +157,10 @@ budgetRouter.get(
 recipesRouter.use(noStore);
 // The published recipe book is also visible to guest users; creating, buying,
 // reacting and saving always require an authenticated customer.
+// Apps that can put a product option (كيلو / نص كيلو) into the cart say so;
+// older ones get the weight in the product name instead.
+const wantsVariants = (req) =>
+  req.query?.variants === "1" || req.body?.variants === true;
 recipesRouter.get(
   "/",
   handle(async (req, res) => {
@@ -210,14 +214,22 @@ recipesRouter.post(
 recipesRouter.get(
   "/:id",
   handle(async (req, res) =>
-    res.json(await repo.recipeDetails(id(req.params.id))),
+    res.json(
+      await repo.recipeDetails(id(req.params.id), null, false, {
+        variants: wantsVariants(req),
+      }),
+    ),
   ),
 );
 recipesRouter.get(
   "/:id/me",
   ...customer,
   handle(async (req, res) =>
-    res.json(await repo.recipeDetails(id(req.params.id), req.userId)),
+    res.json(
+      await repo.recipeDetails(id(req.params.id), req.userId, false, {
+        variants: wantsVariants(req),
+      }),
+    ),
   ),
 );
 recipesRouter.post(
@@ -239,6 +251,7 @@ recipesRouter.post(
         req.userId,
         excluded.map((x) => id(x)),
         req.body?.acceptMissing === true,
+        { variants: wantsVariants(req) },
       ),
     );
   }),

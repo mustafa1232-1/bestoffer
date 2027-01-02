@@ -1,6 +1,7 @@
 import { getUserPublicById } from "../auth/auth.repo.js";
 import { resolveOrderAddress } from "../auth/auth.service.js";
 import * as repo from "./orders.repo.js";
+import { applyRecipeSelectionVariants } from "../budget-recipes/attribution.js";
 import { linkOrderToLiveCart } from "../live-carts/live-carts.service.js";
 import { AppError } from "../../shared/utils/errors.js";
 import {
@@ -261,7 +262,8 @@ export function cashOnlyPaymentMethod(raw) {
   throw new AppError("ONLINE_PAYMENT_REQUIRES_CHECKOUT", { status: 400 });
 }
 
-export async function createOrder(customerUserId, dto) {
+export async function createOrder(customerUserId, rawDto) {
+  const dto = await applyRecipeSelectionVariants(customerUserId, rawDto);
   const paymentMethod = cashOnlyPaymentMethod(dto?.paymentMethod);
   const { customer, deliveryAddress } = await resolveCheckoutContext(
     customerUserId,
@@ -342,9 +344,10 @@ export function toStoreOrdersDto(dto) {
  */
 export async function createPrepaidOrderGroup(
   customerUserId,
-  dto,
+  rawDto,
   { paymentMethod, paymentCheckoutId, expectedAmountIqd }
 ) {
+  const dto = await applyRecipeSelectionVariants(customerUserId, rawDto);
   const { customer, deliveryAddress } = await resolveCheckoutContext(customerUserId, dto);
   const created = await repo.createOrderGroupWithItems({
     customer,
@@ -372,7 +375,8 @@ export async function createPrepaidOrderGroup(
   return created;
 }
 
-export async function previewOrder(customerUserId, dto) {
+export async function previewOrder(customerUserId, rawDto) {
+  const dto = await applyRecipeSelectionVariants(customerUserId, rawDto);
   const { customer, deliveryAddress } = await resolveCheckoutContext(
     customerUserId,
     dto

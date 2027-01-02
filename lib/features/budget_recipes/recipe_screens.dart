@@ -80,7 +80,7 @@ class RecipeHomeHero extends StatelessWidget {
     final theme = Theme.of(context);
     final title = textValue(recipe?['title']).trim();
     final imageUrl = textValue(recipe?['imageUrl']).trim();
-    final effect = recipe == null ? 'steam' : textValue(recipe?['animation']);
+    final effect = recipe == null ? 'none' : textValue(recipe?['animation']);
     final minutes = intValue(recipe?['minutes']);
     final servings = intValue(recipe?['servings']);
     const ink = Color(0xFFF9F6ED);
@@ -716,14 +716,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       }
       final selection = textValue(quote['selectionId']);
       final items = asRows(quote['lines'])
-          .map(
-            (r) => CartItemModel(
+          .map((r) {
+            final variantId = intValue(r['variantId']);
+            return CartItemModel(
               product: ProductModel.fromJson(asMap(r['product'])),
               quantity: intValue(r['quantity']),
               merchantId: intValue(r['merchantId']),
               merchantName: textValue(r['merchantName']),
-            ),
-          )
+              selectedVariantId: variantId > 0 ? variantId : null,
+              selectedVariantSelections: asRows(r['variantSelections']),
+            );
+          })
           .toList();
       final result = ref
           .read(cartControllerProvider.notifier)
@@ -1084,9 +1087,12 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     (l) => intValue(l['productId']) == intValue(i['productId']),
                   )
                   .firstOrNull;
+              final option = line == null
+                  ? ''
+                  : textValue(line['variantLabel']).trim();
               final linked = line == null
                   ? ''
-                  : ' • ${asMap(line['product'])['name']} من ${line['merchantName']} (${i['packageQuantity']} عبوة)';
+                  : ' • ${asMap(line['product'])['name']}${option.isEmpty ? '' : ' ($option)'} من ${line['merchantName']} (${i['packageQuantity']} عبوة)';
               return Card(
                 elevation: 0,
                 margin: const EdgeInsets.symmetric(vertical: 4),
@@ -1195,7 +1201,7 @@ class _RecipeEditorScreenState extends ConsumerState<RecipeEditorScreen> {
       minutes = TextEditingController(text: '30'),
       steps = TextEditingController();
   final ingredients = <_Ingredient>[_Ingredient()];
-  String animation = 'steam';
+  String animation = 'none';
   LocalImageFile? photo;
   bool busy = false;
   @override
@@ -1330,17 +1336,17 @@ class _RecipeEditorScreenState extends ConsumerState<RecipeEditorScreen> {
             decoration: const InputDecoration(labelText: 'حركة البطاقة'),
             items:
                 const {
+                      'none': 'بدون حركة',
                       'steam': 'بخار ♨️',
                       'fire': 'نار 🔥',
                       'ice': 'ثلج ❄️',
-                      'none': 'بدون حركة',
                     }.entries
                     .map(
                       (e) =>
                           DropdownMenuItem(value: e.key, child: Text(e.value)),
                     )
                     .toList(),
-            onChanged: (v) => setState(() => animation = v ?? 'steam'),
+            onChanged: (v) => setState(() => animation = v ?? 'none'),
           ),
           const SizedBox(height: 12),
           RecipeVisual(

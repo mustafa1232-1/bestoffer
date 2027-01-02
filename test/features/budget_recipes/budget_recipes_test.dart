@@ -98,6 +98,53 @@ void main() {
       next.dispose();
     },
   );
+  test('recipe line with a picked option enters the cart with that option', () async {
+    SharedPreferences.setMockInitialValues({});
+    final c = CartController();
+    await Future<void>.delayed(const Duration(milliseconds: 25));
+    CartItemModel weighed(int variantId, String code, int qty) => CartItemModel(
+      product: product(9, 3, stock: 5),
+      quantity: qty,
+      merchantId: 3,
+      merchantName: 'علوة',
+      selectedVariantId: variantId,
+      selectedVariantSelections: [
+        {'groupCode': 'size', 'groupLabel': 'المقاس', 'optionCode': code, 'optionLabel': code},
+      ],
+    );
+    expect(
+      c.addRecipeItems([weighed(12, 'كيلو', 2), line(1, 3, 1)], 'recipe-a'),
+      RecipeCartStatus.added,
+    );
+    final kilo = c.state.items.firstWhere((i) => i.product.id == 9);
+    expect(kilo.selectedVariantId, 12);
+    expect(kilo.selectedVariantPayload?['variantId'], 12);
+    expect(kilo.variantSelectionsLabel, 'المقاس: كيلو');
+    // Same option merges; another option of the same product stays separate.
+    expect(
+      c.addRecipeItems([weighed(12, 'كيلو', 1), weighed(11, 'نص_كيلو', 1)], 'recipe-b'),
+      RecipeCartStatus.added,
+    );
+    expect(c.state.items.where((i) => i.product.id == 9).length, 2);
+    expect(
+      c.state.items.firstWhere((i) => i.selectedVariantId == 12).quantity,
+      3,
+    );
+    // The option's own stock still caps what a recipe may add.
+    expect(
+      c.addRecipeItems([weighed(12, 'كيلو', 3)], 'recipe-c'),
+      RecipeCartStatus.stockUnavailable,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    c.dispose();
+    final next = CartController();
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    expect(
+      next.state.items.firstWhere((i) => i.product.id == 9 && i.quantity == 3).selectedVariantId,
+      12,
+    );
+    next.dispose();
+  });
   test(
     'whole recipe rejects more than six stores without affecting cart',
     () async {

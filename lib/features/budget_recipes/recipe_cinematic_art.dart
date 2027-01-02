@@ -28,6 +28,11 @@ class RecipeCinematicMotion extends StatefulWidget {
   final String effect;
   final bool enabled;
 
+  /// Recipe motion is switched off app-wide: the effect loop kept a ticker
+  /// repainting on every frame and made the app feel heavy on modest phones.
+  /// Cards show the static photograph only. Flip this to bring effects back.
+  static const motionEnabled = false;
+
   @override
   State<RecipeCinematicMotion> createState() => _RecipeCinematicMotionState();
 }
@@ -107,6 +112,7 @@ class _RecipeCinematicMotionState extends State<RecipeCinematicMotion>
 
   void _sync() {
     final enabled =
+        RecipeCinematicMotion.motionEnabled &&
         widget.enabled &&
         _foreground &&
         _visible &&
@@ -130,7 +136,8 @@ class _RecipeCinematicMotionState extends State<RecipeCinematicMotion>
 
   @override
   Widget build(BuildContext context) {
-    if (!const {'fire', 'ice', 'steam'}.contains(widget.effect)) {
+    if (!RecipeCinematicMotion.motionEnabled ||
+        !const {'fire', 'ice', 'steam'}.contains(widget.effect)) {
       return const SizedBox.expand();
     }
     return IgnorePointer(

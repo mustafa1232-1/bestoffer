@@ -91,6 +91,9 @@ class BudgetRecipesApi {
     admin
         ? '$adminRoot/recipes/$id'
         : '$recipesRoot/$id${authenticated ? '/me' : ''}',
+    // This app can put a product option (كيلو / نص كيلو) into the cart, so
+    // the quote may include weighed produce and meat with a chosen option.
+    admin ? null : const {'variants': '1'},
   );
   Future<Map<String, dynamic>> prepare(
     int id,
@@ -99,7 +102,11 @@ class BudgetRecipesApi {
   }) async => asMap(
     (await dio.post(
       '$recipesRoot/$id/prepare',
-      data: {'excludedIngredientIds': excluded, 'acceptMissing': acceptMissing},
+      data: {
+        'excludedIngredientIds': excluded,
+        'acceptMissing': acceptMissing,
+        'variants': true,
+      },
     )).data,
   );
   Future<void> react(int id, bool liked, bool saved) async => dio.put(

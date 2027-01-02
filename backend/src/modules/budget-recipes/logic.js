@@ -228,7 +228,7 @@ export function recipeInput(body = {}) {
     body.steps.length > 30
   )
     bad("steps");
-  const animation = body.animation ?? "steam";
+  const animation = body.animation ?? "none";
   if (!["none", "fire", "ice", "steam"].includes(animation)) bad("animation");
   const imageUrl =
     body.imageUrl == null || body.imageUrl === ""
@@ -258,7 +258,71 @@ export function recipeInput(body = {}) {
   };
 }
 
-export function isOrderable(p, qty) {
+// Half a kilo (نص كيلو / نصف كيلو / 500 غرام), whether written as the option
+// code or its label.
+const HALF_KILO = /^(نصف?كيلو|نصفكغم|نصكغم|500(غم|غرام|جرام|g|gm|gram)?)$/;
+function isHalfKilo(option) {
+  return [option?.optionCode, option?.labelAr, option?.labelEn].some((x) =>
+    HALF_KILO.test(
+      String(x || "")
+        .toLowerCase()
+        .replace(/[\s_\-.]+/g, ""),
+    ),
+  );
+}
+
+// A product sold in options (كيلو / نص كيلو, colours) is added by a recipe as
+// half a kilo when the store sells it that way, so the smallest weighed pack
+// goes in the basket. When half a kilo is not offered or has run out, the
+// store's first orderable combination (its own sort order) is used instead, so
+// the ingredient never shows as unavailable while any option can be ordered.
+// Returns { variantId } for a product with combination rows, { selections }
+// for one with option groups only, or null when nothing can be ordered.
+export function pickRecipeVariant(catalog, qty) {
+  const groups = catalog?.groups || [];
+  if (!groups.length) return null;
+  const optionOf = (s) =>
+    catalog.groupByCode
+      ?.get(String(s.groupCode || s.group_code || "").toLowerCase())
+      ?.optionByCode?.get(
+        String(s.optionCode || s.option_code || "").toLowerCase(),
+      );
+  const variants = catalog.variants || [];
+  if (variants.length) {
+    const orderable = variants.filter((v) => {
+      if (v.isAvailable === false || Number(v.stockQuantity || 0) < qty)
+        return false;
+      const selections = Array.isArray(v.selections) ? v.selections : [];
+      return (
+        selections.length > 0 &&
+        selections.every((x) => {
+          const option = optionOf(x);
+          return option != null && option.isAvailable !== false;
+        })
+      );
+    });
+    const pick =
+      orderable.find((v) => v.selections.some((x) => isHalfKilo(optionOf(x)))) ??
+      orderable[0];
+    return pick ? { variantId: Number(pick.variantId) } : null;
+  }
+  const selections = [];
+  for (const group of groups) {
+    if (group.required !== true) continue;
+    const available = (group.options || []).filter(
+      (o) => o.isAvailable !== false,
+    );
+    const option = available.find(isHalfKilo) ?? available[0];
+    if (!option) return null;
+    selections.push({
+      groupCode: group.groupCode,
+      optionCode: option.optionCode,
+    });
+  }
+  return selections.length ? { selections } : null;
+}
+
+export function isOrderable(p, qty, variant = null) {
   return Boolean(
     p &&
     p.is_available &&
@@ -268,10 +332,12 @@ export function isOrderable(p, qty) {
     !p.deleted_at &&
     !p.requires_prescription &&
     !p.requires_review &&
-    !p.has_variants &&
+    (!p.has_variants || variant != null) &&
     // Same gate as checkout (shouldApplyProductInventoryGate): a product with
-    // no inventory row in an inventory-enabled store is not stock-tracked.
-    (!p.inventory_enabled ||
+    // no inventory row in an inventory-enabled store is not stock-tracked, and
+    // a concrete variant is gated by its own stock instead of the product row.
+    (variant?.variantId != null ||
+      !p.inventory_enabled ||
       p.stock_quantity == null ||
       (!p.manual_disabled &&
         !p.auto_disabled &&
@@ -279,13 +345,27 @@ export function isOrderable(p, qty) {
         Number(p.stock_quantity) >= qty)),
   );
 }
-export function quoteRecipe(ingredients, products, excludedIds = []) {
+// resolveVariant(product, quantity) picks and prices the option a recipe adds
+// for a product sold in options; without it (older apps that cannot put an
+// option into the cart) such products stay NOT_ORDERABLE.
+export function quoteRecipe(
+  ingredients,
+  products,
+  excludedIds = [],
+  { resolveVariant = null, weightInName = false } = {},
+) {
   const excluded = new Set(excludedIds);
   const totals = new Map();
   for (const i of ingredients) {
     if (excluded.has(Number(i.id)) || i.product_id == null) continue;
     const key = Number(i.product_id);
     totals.set(key, (totals.get(key) || 0) + Number(i.package_quantity));
+  }
+  const variants = new Map();
+  for (const [productId, quantity] of totals) {
+    const p = products.get(productId);
+    if (p?.has_variants && resolveVariant)
+      variants.set(productId, resolveVariant(p, quantity) ?? null);
   }
   const lines = [],
     missing = [],
@@ -294,7 +374,8 @@ export function quoteRecipe(ingredients, products, excludedIds = []) {
     const ingredientId = Number(i.id);
     if (excluded.has(ingredientId)) continue;
     const p = products.get(Number(i.product_id));
-    if (!isOrderable(p, totals.get(Number(i.product_id)) || 1)) {
+    const variant = variants.get(Number(i.product_id)) ?? null;
+    if (!isOrderable(p, totals.get(Number(i.product_id)) || 1, variant)) {
       missing.push({
         ingredientId,
         ingredientText: i.ingredient_text,
@@ -307,29 +388,71 @@ export function quoteRecipe(ingredients, products, excludedIds = []) {
   }
   for (const [productId, quantity] of totals) {
     const p = products.get(productId);
-    if (!isOrderable(p, quantity)) continue;
-    const price = Number(p.price),
-      discounted =
-        p.discounted_price == null ? null : Number(p.discounted_price);
+    const variant = variants.get(productId) ?? null;
+    if (!isOrderable(p, quantity, variant)) continue;
+    // Same base price as checkout: combination price, then option price, then
+    // the product price plus option deltas.
+    const delta = Number(variant?.priceDeltaTotal || 0);
+    const price = variant
+        ? (variant.priceOverride ??
+          variant.optionPriceOverride ??
+          Number(p.price) + delta)
+        : Number(p.price),
+      discounted = variant
+        ? (variant.discountedPriceOverride ??
+          (p.discounted_price == null
+            ? null
+            : Number(p.discounted_price) + delta))
+        : p.discounted_price == null
+          ? null
+          : Number(p.discounted_price);
     const unit = discounted == null ? price : Math.min(price, discounted);
+    const variantSelections = (variant?.selections || []).map((s) => ({
+      groupCode: s.groupCode,
+      groupLabel: s.groupLabel ?? s.groupCode,
+      optionCode: s.optionCode,
+      optionLabel: s.optionLabel ?? s.optionCode,
+      ...(s.optionId == null ? {} : { optionId: Number(s.optionId) }),
+    }));
+    const variantStock =
+      variant?.stockQuantity == null ? null : Number(variant.stockQuantity);
+    // Older app builds show the recipe line as a plain product, so the weight
+    // the recipe picked is written into the name: «بصل (نصف كيلو)».
+    const weight = (
+      variantSelections.find(
+        (s) => String(s.groupCode || "").toLowerCase() === "size",
+      ) ?? null
+    )?.optionLabel;
+    const shownName =
+      weightInName && variantSelections.length
+        ? `${p.name} (${weight || variantSelections.map((s) => s.optionLabel).join(" · ")})`
+        : p.name;
     lines.push({
       productId,
       merchantId: Number(p.merchant_id),
       merchantName: p.merchant_name,
       quantity,
       estimatedLineTotal: round(unit * quantity),
+      variantId: variant?.variantId ?? null,
+      variantSelections,
+      variantLabel: variantSelections.length
+        ? variantSelections.map((s) => s.optionLabel).join(" · ")
+        : null,
       product: {
         id: productId,
         merchantId: Number(p.merchant_id),
-        name: p.name,
+        name: shownName,
         price,
         discountedPrice: discounted,
         imageUrl: p.image_url,
         freeDelivery: p.free_delivery === true,
         isAvailable: true,
-        trackStock: p.inventory_enabled === true,
-        stockQuantity:
-          p.stock_quantity == null ? null : Number(p.stock_quantity),
+        trackStock: variant ? variantStock != null : p.inventory_enabled === true,
+        stockQuantity: variant
+          ? variantStock
+          : p.stock_quantity == null
+            ? null
+            : Number(p.stock_quantity),
       },
     });
   }
@@ -456,4 +579,51 @@ export function ingredientSearchTerms(text) {
     );
   });
   return [...new Set([base, ...alternatives].filter(Boolean))].slice(0, 8);
+}
+
+// Older app builds put a recipe's weighed item into the cart as a plain product
+// line (no option). The recipe selections the cart sends remember the option
+// each recipe picked, keyed "merchantId:productId" in variantByLine; this fills
+// it into order lines that name no option, so checkout prices and records the
+// same weight. Lines that carry any option input are left exactly as sent.
+const VARIANT_INPUT_KEYS = [
+  "selectedVariant",
+  "selectedVariantId",
+  "selected_variant_id",
+  "selectedVariantSelections",
+  "selectedVariantOptions",
+  "variantSelection",
+];
+export function fillRecipeVariants(dto, variantByLine) {
+  if (!dto || typeof dto !== "object" || !variantByLine?.size) return dto;
+  const fill = (merchantId, items) =>
+    Array.isArray(items)
+      ? items.map((item) => {
+          if (
+            !item ||
+            typeof item !== "object" ||
+            VARIANT_INPUT_KEYS.some((k) => item[k] != null)
+          )
+            return item;
+          const variantId = variantByLine.get(
+            `${Number(merchantId)}:${Number(item.productId)}`,
+          );
+          return variantId ? { ...item, selectedVariant: { variantId } } : item;
+        })
+      : items;
+  return {
+    ...dto,
+    ...(Array.isArray(dto.items)
+      ? { items: fill(dto.merchantId, dto.items) }
+      : {}),
+    ...(Array.isArray(dto.storeOrders)
+      ? {
+          storeOrders: dto.storeOrders.map((s) =>
+            s && typeof s === "object"
+              ? { ...s, items: fill(s.merchantId, s.items) }
+              : s,
+          ),
+        }
+      : {}),
+  };
 }
