@@ -145,9 +145,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.binding.transientCallbackCount, 0);
   });
-  testWidgets('all three decorations animate and dispose safely', (
+  testWidgets('recipe motion is switched off for every decoration', (
     tester,
   ) async {
+    expect(RecipeCinematicMotion.motionEnabled, isFalse);
     for (final effect in ['fire', 'ice', 'steam']) {
       await tester.pumpWidget(
         app(
@@ -160,7 +161,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 350));
-      expect(tester.binding.transientCallbackCount, greaterThan(0));
+      expect(tester.binding.transientCallbackCount, 0);
       expect(tester.takeException(), isNull);
     }
     await tester.pumpWidget(const SizedBox.shrink());
@@ -195,7 +196,7 @@ void main() {
     expect(open, 1);
   });
 
-  testWidgets('motion pauses when the culinary card scrolls out of view', (
+  testWidgets('culinary card never ticks while scrolling', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 640));
@@ -219,7 +220,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
-    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    expect(tester.binding.transientCallbackCount, 0);
     scroller.jumpTo(650);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -227,7 +228,7 @@ void main() {
     scroller.jumpTo(0);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    expect(tester.binding.transientCallbackCount, 0);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('optional capture of real Flutter cinematic motion', (

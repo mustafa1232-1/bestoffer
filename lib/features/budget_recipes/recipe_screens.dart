@@ -80,7 +80,7 @@ class RecipeHomeHero extends StatelessWidget {
     final theme = Theme.of(context);
     final title = textValue(recipe?['title']).trim();
     final imageUrl = textValue(recipe?['imageUrl']).trim();
-    final effect = recipe == null ? 'steam' : textValue(recipe?['animation']);
+    final effect = recipe == null ? 'none' : textValue(recipe?['animation']);
     final minutes = intValue(recipe?['minutes']);
     final servings = intValue(recipe?['servings']);
     const ink = Color(0xFFF9F6ED);
@@ -1195,7 +1195,7 @@ class _RecipeEditorScreenState extends ConsumerState<RecipeEditorScreen> {
       minutes = TextEditingController(text: '30'),
       steps = TextEditingController();
   final ingredients = <_Ingredient>[_Ingredient()];
-  String animation = 'steam';
+  String animation = 'none';
   LocalImageFile? photo;
   bool busy = false;
   @override
@@ -1330,17 +1330,17 @@ class _RecipeEditorScreenState extends ConsumerState<RecipeEditorScreen> {
             decoration: const InputDecoration(labelText: 'حركة البطاقة'),
             items:
                 const {
+                      'none': 'بدون حركة',
                       'steam': 'بخار ♨️',
                       'fire': 'نار 🔥',
                       'ice': 'ثلج ❄️',
-                      'none': 'بدون حركة',
                     }.entries
                     .map(
                       (e) =>
                           DropdownMenuItem(value: e.key, child: Text(e.value)),
                     )
                     .toList(),
-            onChanged: (v) => setState(() => animation = v ?? 'steam'),
+            onChanged: (v) => setState(() => animation = v ?? 'none'),
           ),
           const SizedBox(height: 12),
           RecipeVisual(

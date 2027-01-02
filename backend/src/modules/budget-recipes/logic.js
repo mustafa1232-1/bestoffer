@@ -228,7 +228,7 @@ export function recipeInput(body = {}) {
     body.steps.length > 30
   )
     bad("steps");
-  const animation = body.animation ?? "steam";
+  const animation = body.animation ?? "none";
   if (!["none", "fire", "ice", "steam"].includes(animation)) bad("animation");
   const imageUrl =
     body.imageUrl == null || body.imageUrl === ""
