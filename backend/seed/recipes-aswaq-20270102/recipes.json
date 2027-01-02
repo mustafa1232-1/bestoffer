@@ -1,0 +1,1163 @@
+[
+ {
+  "title": "تمن عراقي بالشعرية",
+  "description": "تمن أبيض مفلفل بالشعرية المحمّرة، يمشي ويه كل المرق.",
+  "servings": 4,
+  "minutes": 35,
+  "animation": "steam",
+  "imageUrl": null,
+  "steps": [
+   "اغسل التمن زين ونقّعه بالماي نص ساعة، وبعدين صفّيه.",
+   "حمّي الزيت بالجدر وحمّر الشعرية لحد ما يصير لونها ذهبي.",
+   "ضيف 4 أكواب ونص ماي والملح وخلّيه يغلي.",
+   "ضيف التمن وخلّيه على نار قوية لحد ما ينشف الماي من الوجه.",
+   "نزّل النار لأوطى درجة، غطّي الجدر بقطعة قماش وخلّيه يدم 20 دقيقة."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "رز بسمتي",
+    "amountText": "3 أكواب",
+    "productId": 5377,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "شعرية",
+    "amountText": "نص كوب",
+    "productId": 5398,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "3 ملاعق كبار",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "ملعقة صغيرة ونص",
+    "productId": 5474,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "شوربة عدس",
+  "description": "شوربة عدس عراقية دافية بالكمون والكركم، أحسن شي للشتا.",
+  "servings": 4,
+  "minutes": 40,
+  "animation": "steam",
+  "imageUrl": null,
+  "steps": [
+   "اغسل العدس لحد ما يصفى الماي.",
+   "قطّع البصل وقلّيه بالزيت لحد ما يذبل، وضيف الجزر المقطّع إذا تحب.",
+   "ضيف العدس و6 أكواب ماي ومكعب المرق والكركم، وخليها تغلي.",
+   "نزّل النار وخلّيها 25 دقيقة لحد ما يستوي العدس.",
+   "اضربها بالخلاط، ضيف الكمون والملح، وقدّمها ويه الليمون."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "عدس أحمر",
+    "amountText": "كوبين",
+    "productId": 5370,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "كمون",
+    "amountText": "ملعقة صغيرة",
+    "productId": 8616,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "كركم",
+    "amountText": "نص ملعقة صغيرة",
+    "productId": 8615,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "مكعبات مرق دجاج",
+    "amountText": "مكعب واحد",
+    "productId": 8642,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "ملعقتين كبار",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "حامض الليمون",
+    "amountText": "حسب الرغبة",
+    "productId": 5465,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "بصلة وحدة",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "جزر",
+    "amountText": "جزرة وحدة (اختياري)",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "مرقة فاصوليا يابسة",
+  "description": "مرقة فاصوليا بيضاء بالطماطة، تنطبخ ويه التمن العراقي.",
+  "servings": 5,
+  "minutes": 90,
+  "animation": "steam",
+  "imageUrl": null,
+  "steps": [
+   "نقّع الفاصوليا بالماي من الليل.",
+   "اسلق اللحم بالماي وشيل الرغوة.",
+   "قلّي البصل والثوم بالزيت، وضيف معجون الطماطم وحرّكه دقيقتين.",
+   "ضيف اللحم ومرقه والفاصوليا المصفّاة ومكعب المرق والبهارات.",
+   "خليها على نار هادية ساعة لحد ما تستوي الفاصوليا وتثخن المرقة، وتقدّم ويه التمن."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "فاصوليا بيضاء يابسة",
+    "amountText": "كوبين",
+    "productId": 5371,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "معجون طماطم",
+    "amountText": "3 ملاعق كبار",
+    "productId": 5421,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بهارات جدر",
+    "amountText": "ملعقة صغيرة",
+    "productId": 8606,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "مكعبات مرق لحم",
+    "amountText": "مكعب واحد",
+    "productId": 8643,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "ملعقتين كبار",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "لحم غنم أو عجل",
+    "amountText": "نص كيلو",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "بصلة وحدة",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ثوم",
+    "amountText": "3 فصوص",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "مرقة بامية",
+  "description": "البامية العراقية بالطماطة والنومي بصرة، طبخة الجمعة.",
+  "servings": 5,
+  "minutes": 75,
+  "animation": "steam",
+  "imageUrl": null,
+  "steps": [
+   "اسلق اللحم بالماي ويه النومي بصرة المثقوب.",
+   "حمّي الزيت وقلّي الثوم، ضيف معجون الطماطم وحرّكه.",
+   "ضيف اللحم ومرقه ومكعب المرق، وخليه يغلي.",
+   "ضيف البامية وهي مجمدة والثوم المطحون والملح.",
+   "خليها على نار هادية 30 دقيقة لحد ما تثخن، وتقدّم ويه التمن."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "بامية مجمدة",
+    "amountText": "كيس واحد",
+    "productId": 8664,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "معجون طماطم",
+    "amountText": "4 ملاعق كبار",
+    "productId": 5421,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ثوم مطحون",
+    "amountText": "ملعقة صغيرة",
+    "productId": 8602,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "نومي بصرة",
+    "amountText": "2 حبات",
+    "productId": 5472,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "مكعبات مرق لحم",
+    "amountText": "مكعب واحد",
+    "productId": 8643,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "ملعقتين كبار",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "لحم غنم",
+    "amountText": "نص كيلو",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ثوم طازج",
+    "amountText": "رأس ثوم",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "مرقة بزاليا وجزر",
+  "description": "مرقة بزاليا بالجزر والطماطة، سريعة وطيبة ويه التمن.",
+  "servings": 4,
+  "minutes": 50,
+  "animation": "steam",
+  "imageUrl": null,
+  "steps": [
+   "اسلق اللحم لحد ما يستوي.",
+   "قلّي البصل بالزيت، وضيف المعجون وحرّكه.",
+   "ضيف اللحم ومرقه ومكعب المرق والبهارات، وإذا تحب ضيف بطاطا مكعبات.",
+   "ضيف البزاليا والجزر وخليها 20 دقيقة على نار هادية.",
+   "ذوّق الملح وقدّمها ويه التمن."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "بزاليا وجزر مجمدة",
+    "amountText": "كيس واحد",
+    "productId": 8665,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "معجون طماطم",
+    "amountText": "3 ملاعق كبار",
+    "productId": 5421,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بهارات جدر",
+    "amountText": "ملعقة صغيرة",
+    "productId": 8606,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "مكعبات مرق لحم",
+    "amountText": "مكعب واحد",
+    "productId": 8643,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "ملعقتين كبار",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "لحم مقطّع",
+    "amountText": "نص كيلو",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "بصلة وحدة",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بطاطا",
+    "amountText": "حبتين (اختياري)",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "تشريب دجاج",
+  "description": "تشريب دجاج بالنومي بصرة والحمص، يتقدم فوق الخبز.",
+  "servings": 5,
+  "minutes": 90,
+  "animation": "steam",
+  "imageUrl": null,
+  "steps": [
+   "نقّع الحمص من الليل.",
+   "قطّع الدجاج واسلقه بالماي ويه البصل والنومي بصرة، وشيل الرغوة.",
+   "ضيف الحمص والبهارات والمعجون والملح.",
+   "خليه على نار هادية ساعة لحد ما يستوي الدجاج والحمص.",
+   "قطّع الخبز بالماعون، صب عليه المرق، وحط الدجاج فوقه."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "دجاج كامل",
+    "amountText": "دجاجة وحدة",
+    "productId": 5541,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بهارات تشريب دجاج",
+    "amountText": "ملعقة كبيرة",
+    "productId": 8564,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "نومي بصرة",
+    "amountText": "3 حبات",
+    "productId": 5472,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "حمص حب",
+    "amountText": "نص كوب",
+    "productId": 9265,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "معجون طماطم",
+    "amountText": "ملعقتين كبار",
+    "productId": 5421,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "بصلة وحدة",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "خبز عراقي أو تنور",
+    "amountText": "4 أرغفة",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "برياني دجاج",
+  "description": "برياني عراقي بالبطاطا والبزاليا والشعرية واللوز.",
+  "servings": 6,
+  "minutes": 80,
+  "animation": "fire",
+  "imageUrl": null,
+  "steps": [
+   "اسلق الدجاج ويه نص البهارات والملح واحتفظ بالمرق.",
+   "اسلق التمن بمرق الدجاج لحد ما يستوي نصه.",
+   "اقلي البطاطا والبصل المقطّع شرايح لحد ما يحمّر، وحمّر الشعرية واللوز والكشمش.",
+   "اخلط التمن ويه البزاليا والبطاطا والشعرية وباقي البهارات.",
+   "رتّب التمن والدجاج بالجدر، خليه يدم على نار هادية 25 دقيقة، وزيّنه باللوز والكشمش."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "رز بسمتي",
+    "amountText": "3 أكواب",
+    "productId": 5377,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "أفخاذ دجاج",
+    "amountText": "كيلو",
+    "productId": 5543,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بهارات برياني",
+    "amountText": "ملعقتين كبار",
+    "productId": 8620,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بزاليا وجزر مجمدة",
+    "amountText": "كوب",
+    "productId": 8665,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بطاطا مقلية مجمدة",
+    "amountText": "نص كيس",
+    "productId": 5567,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "شعرية",
+    "amountText": "نص كوب",
+    "productId": 5398,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "لوز مقشر",
+    "amountText": "ربع كوب",
+    "productId": 8621,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "نص كوب",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "بصلتين",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "كشمش",
+    "amountText": "ربع كوب",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "تمن أحمر",
+  "description": "تمن بالطماطة والبهارات، يمشي ويه الدجاج أو اللحم.",
+  "servings": 4,
+  "minutes": 40,
+  "animation": "steam",
+  "imageUrl": null,
+  "steps": [
+   "اغسل التمن ونقّعه نص ساعة.",
+   "قلّي البصل المفروم بالزيت، وضيف معجون الطماطم وحرّكه دقيقتين.",
+   "ضيف 4 أكواب ونص ماي ومكعب المرق والبهارات والملح وخليه يغلي.",
+   "ضيف التمن وخليه على نار قوية لحد ما ينشف الماي.",
+   "غطّيه وخليه يدم 20 دقيقة على نار هادية."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "رز بسمتي",
+    "amountText": "3 أكواب",
+    "productId": 5375,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "معجون طماطم",
+    "amountText": "3 ملاعق كبار",
+    "productId": 5421,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بهارات تمن أحمر",
+    "amountText": "ملعقة صغيرة",
+    "productId": 8635,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "مكعبات مرق دجاج",
+    "amountText": "مكعب واحد",
+    "productId": 8642,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "3 ملاعق كبار",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "بصلة صغيرة",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "فول بالدهن للفطور",
+  "description": "فول مدمس بالكمون وزيت الزيتون والليمون، ريوگ عراقي.",
+  "servings": 3,
+  "minutes": 10,
+  "animation": "steam",
+  "imageUrl": null,
+  "steps": [
+   "سخّن الفول ويه ماي العلبة على نار هادية.",
+   "هرس شوية منه بالشوكة.",
+   "ضيف الكمون والملح والليمون.",
+   "صبّه بالماعون وحط فوقه زيت الزيتون والطماطة المقطعة والخضرة، ويتاكل ويه الخبز الحار."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "فول مدمس",
+    "amountText": "علبتين",
+    "productId": 5402,
+    "packageQuantity": 2
+   },
+   {
+    "ingredientText": "زيت زيتون",
+    "amountText": "3 ملاعق كبار",
+    "productId": 9294,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "كمون",
+    "amountText": "نص ملعقة صغيرة",
+    "productId": 8616,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "حامض الليمون",
+    "amountText": "ملعقة كبيرة",
+    "productId": 5465,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "رشة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "طماطة",
+    "amountText": "حبة وحدة",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل أخضر أو بقدونس",
+    "amountText": "حسب الرغبة",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "خبز",
+    "amountText": "حسب الرغبة",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "معكرونة بالبشاميل والدجاج",
+  "description": "صينية معكرونة بمفروم الدجاج والبشاميل والموزاريلا بالفرن.",
+  "servings": 6,
+  "minutes": 60,
+  "animation": "fire",
+  "imageUrl": null,
+  "steps": [
+   "اسلق المعكرونة بماي وملح وصفّيها.",
+   "قلّي البصل بالزيت، ضيف المفروم لحد ما يتغيّر لونه، وبعدين المعجون والملح.",
+   "حضّر البشاميل حسب الظرف ويه الحليب.",
+   "بالصينية: نص المعكرونة، بعدها المفروم، بعدها باقي المعكرونة، وفوقها البشاميل والموزاريلا.",
+   "ادخلها الفرن على 200 درجة 25 دقيقة لحد ما يحمّر الوجه."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "معكرونة قلم",
+    "amountText": "كيس واحد",
+    "productId": 5390,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "مفروم دجاج",
+    "amountText": "400 غرام",
+    "productId": 5542,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "خلطة بشاميل",
+    "amountText": "ظرف واحد",
+    "productId": 5477,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "جبن موزاريلا",
+    "amountText": "كوب مبشور",
+    "productId": 9100,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "معجون طماطم",
+    "amountText": "ملعقتين كبار",
+    "productId": 5421,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "ملعقتين كبار",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "بصلة وحدة",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "حليب",
+    "amountText": "حسب تعليمات خلطة البشاميل",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "سباكيتي بصلصة الطماطة",
+  "description": "سباكيتي سريعة بالثوم والبابريكا وزيت الزيتون.",
+  "servings": 3,
+  "minutes": 25,
+  "animation": "steam",
+  "imageUrl": null,
+  "steps": [
+   "اسلق السباكيتي بماي مغلي وملح 9 دقايق، واحتفظ بكوب من ماي السلق.",
+   "حمّي زيت الزيتون وضيف الثوم والبابريكا نص دقيقة.",
+   "ضيف المعجون ونص كوب ماي السلق وخليها تغلي 5 دقايق.",
+   "ضيف السباكيتي للصلصة وقلّبها زين وقدّمها حارة."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "سباكيتي",
+    "amountText": "كيسين",
+    "productId": 5397,
+    "packageQuantity": 2
+   },
+   {
+    "ingredientText": "معجون طماطم",
+    "amountText": "3 ملاعق كبار",
+    "productId": 5421,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ثوم مطحون",
+    "amountText": "نص ملعقة صغيرة",
+    "productId": 8602,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بابريكا مدخن",
+    "amountText": "نص ملعقة صغيرة",
+    "productId": 8626,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت زيتون",
+    "amountText": "3 ملاعق كبار",
+    "productId": 9294,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "كص دجاج بالصاج",
+  "description": "كص دجاج بالبيت ويه الثومية والطرشي بخبز الصاج.",
+  "servings": 4,
+  "minutes": 40,
+  "animation": "fire",
+  "imageUrl": null,
+  "steps": [
+   "قطّع الدجاج شرايح رفيعة وتبّله بالبهارات والزيت والليمون، وخليه بالثلاجة ساعة.",
+   "اطبخه على طاوة حارة لحد ما يحمّر ويستوي.",
+   "سخّن خبز الصاج.",
+   "ادهن الخبز بالثومية، حط الكص والطماطة والبصل والطرشي، ولفّه."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "صدور دجاج بدون عظم",
+    "amountText": "700 غرام",
+    "productId": 5539,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بهارات كص دجاج",
+    "amountText": "ملعقتين كبار",
+    "productId": 8565,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "خبز صاج تورتيلا",
+    "amountText": "كيس واحد",
+    "productId": 5569,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ثومية",
+    "amountText": "حسب الرغبة",
+    "productId": 8793,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "خيار مخلل",
+    "amountText": "حسب الرغبة",
+    "productId": 5482,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "3 ملاعق كبار",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "حامض الليمون",
+    "amountText": "ملعقة كبيرة",
+    "productId": 5465,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "طماطة",
+    "amountText": "حبتين",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "بصلة وحدة",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "فاهيتا دجاج بالتورتيلا",
+  "description": "دجاج فاهيتا بالموزاريلا ملفوف بخبز التورتيلا.",
+  "servings": 4,
+  "minutes": 35,
+  "animation": "fire",
+  "imageUrl": null,
+  "steps": [
+   "قطّع الدجاج أصابع وتبّله ببهارات الفاهيتا.",
+   "حمّر الدجاج بالزيت على نار قوية.",
+   "ضيف البصل والفلفل شرايح وقلّبها 5 دقايق.",
+   "وزّع الخليط على التورتيلا، رش الموزاريلا، ولفّها وحمّرها بالطاوة دقيقة."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "صدور دجاج بدون عظم",
+    "amountText": "700 غرام",
+    "productId": 5539,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بهارات فاهيتا",
+    "amountText": "ملعقتين كبار",
+    "productId": 8569,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "خبز صاج تورتيلا",
+    "amountText": "كيس واحد",
+    "productId": 5569,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "جبن موزاريلا",
+    "amountText": "كوب مبشور",
+    "productId": 9100,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "ملعقتين كبار",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "فلفل ألوان",
+    "amountText": "3 حبات",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "بصلة وحدة",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "كبسة دجاج",
+  "description": "كبسة دجاج بالتمن والبهارات، أكلة عزايم.",
+  "servings": 6,
+  "minutes": 90,
+  "animation": "fire",
+  "imageUrl": null,
+  "steps": [
+   "قطّع الدجاج أربع قطع.",
+   "قلّي البصل بالزيت، ضيف الدجاج والبهارات وحمّره.",
+   "ضيف الطماطة والمعجون والنومي والهيل و5 أكواب ماي، وخلي الدجاج يستوي 40 دقيقة.",
+   "طلّع الدجاج وحمّره بالفرن، وضيف التمن المنقوع للمرق.",
+   "خلي التمن يستوي على نار هادية 25 دقيقة، وقدّمه والدجاج فوقه."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "رز بسمتي",
+    "amountText": "3 أكواب",
+    "productId": 5377,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "دجاج كامل",
+    "amountText": "دجاجة وحدة",
+    "productId": 5541,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بهارات كبسة دجاج",
+    "amountText": "ملعقتين كبار",
+    "productId": 8567,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "معجون طماطم",
+    "amountText": "ملعقتين كبار",
+    "productId": 5421,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "نومي بصرة",
+    "amountText": "حبتين",
+    "productId": 5472,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "هيل",
+    "amountText": "4 حبات",
+    "productId": 8631,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "ربع كوب",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "بصلتين",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "طماطة",
+    "amountText": "حبتين",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "قيمة",
+  "description": "قيمة كربلائية بالحمص المجروش واللحم، تتقدم ويه التمن.",
+  "servings": 6,
+  "minutes": 150,
+  "animation": "steam",
+  "imageUrl": null,
+  "steps": [
+   "نقّع الحمص المجروش من الليل واسلقه لحد ما ينضج.",
+   "اسلق اللحم ويه النومي بصرة لحد ما يستوي ويتفتت.",
+   "قلّي البصل بالزيت وضيف المعجون والبهارات.",
+   "ضيف اللحم والحمص ومرق اللحم واهرسهم بالملعقة.",
+   "خليها على نار هادية ساعة لحد ما تثخن ويطلع الدهن على الوجه."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "حمص مجروش",
+    "amountText": "كوبين",
+    "productId": 5372,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بهارات قيمة",
+    "amountText": "ملعقة كبيرة",
+    "productId": 8610,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "نومي بصرة",
+    "amountText": "4 حبات",
+    "productId": 8617,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "معجون طماطم",
+    "amountText": "4 ملاعق كبار",
+    "productId": 5421,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "ربع كوب",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "لحم غنم أو عجل",
+    "amountText": "كيلو",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "بصلتين",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "دولمة عراقية",
+  "description": "دولمة بورق العنب والتمن والدبس رمان، ملكة الأكلات العراقية.",
+  "servings": 8,
+  "minutes": 150,
+  "animation": "steam",
+  "imageUrl": null,
+  "steps": [
+   "احفر البصل والباذنجان والشجر والفلفل، واسلق البصل دقيقتين حتى يلين.",
+   "الحشوة: التمن المغسول واللحم المفروم والطماطة المفرومة والمعجون والبهارات والملح والدبس والزيت.",
+   "احشي الخضرة وورق العنب ولفّه.",
+   "رتّب الأضلاع بقعر الجدر، بعدها الخضرة المحشية والورق.",
+   "صب ماي ويه المعجون والليمون لحد ما يغطيها، وحط ماعون فوقها، وخليها على نار هادية ساعة ونص.",
+   "اقلب الجدر بالصينية وقدّمها."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "ورق عنب",
+    "amountText": "علبة واحدة",
+    "productId": 8448,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "رز بسمتي",
+    "amountText": "3 أكواب",
+    "productId": 5377,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "معجون طماطم",
+    "amountText": "4 ملاعق كبار",
+    "productId": 5421,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "دبس رمان",
+    "amountText": "3 ملاعق كبار",
+    "productId": 5467,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بهارات دولمة",
+    "amountText": "ملعقة كبيرة",
+    "productId": 8593,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "حامض الليمون",
+    "amountText": "ملعقتين كبار",
+    "productId": 5465,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيت دوار الشمس",
+    "amountText": "نص كوب",
+    "productId": 5389,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "حسب الرغبة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "لحم مفروم",
+    "amountText": "نص كيلو",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "بصل",
+    "amountText": "5 حبات كبار",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "طماطة",
+    "amountText": "4 حبات",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "باذنجان",
+    "amountText": "4 حبات",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "شجر (كوسة)",
+    "amountText": "4 حبات",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "فلفل بارد",
+    "amountText": "4 حبات",
+    "productId": null,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "أضلاع غنم",
+    "amountText": "نص كيلو (للقعر)",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ },
+ {
+  "title": "سلطة معكرونة بالتونة",
+  "description": "سلطة باردة بالمعكرونة الحلزونية والتونة والذرة والمايونيز.",
+  "servings": 4,
+  "minutes": 20,
+  "animation": "ice",
+  "imageUrl": null,
+  "steps": [
+   "اسلق المعكرونة وصفّيها وخليها تبرد.",
+   "صفّي التونة والذرة.",
+   "اخلط المعكرونة ويه التونة والذرة والزيتون والخيار المقطّع.",
+   "ضيف المايونيز والليمون والملح وقلّبها، وخليها بالثلاجة ربع ساعة قبل التقديم."
+  ],
+  "ingredients": [
+   {
+    "ingredientText": "معكرونة حلزونية",
+    "amountText": "كيس واحد",
+    "productId": 8766,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "تونة بالماي",
+    "amountText": "علبتين",
+    "productId": 5423,
+    "packageQuantity": 2
+   },
+   {
+    "ingredientText": "ذرة حلوة",
+    "amountText": "علبة واحدة",
+    "productId": 5409,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "زيتون أسود شرائح",
+    "amountText": "نص علبة",
+    "productId": 5483,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "مايونيز",
+    "amountText": "4 ملاعق كبار",
+    "productId": 5446,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "حامض الليمون",
+    "amountText": "ملعقة كبيرة",
+    "productId": 5465,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "ملح",
+    "amountText": "رشة",
+    "productId": 5474,
+    "packageQuantity": 1
+   },
+   {
+    "ingredientText": "خيار",
+    "amountText": "حبة وحدة (اختياري)",
+    "productId": null,
+    "packageQuantity": 1
+   }
+  ]
+ }
+]
