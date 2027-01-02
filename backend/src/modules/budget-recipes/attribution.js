@@ -1,4 +1,39 @@
-import { normalizeSelectionIds, selectMatchingOrders } from "./logic.js";
+import { q } from "../../config/db.js";
+import {
+  fillRecipeVariants,
+  normalizeSelectionIds,
+  selectMatchingOrders,
+} from "./logic.js";
+
+// Applies the option (نص كيلو, كيلو) each of the customer's live recipe
+// selections picked to order lines that carry none; see fillRecipeVariants.
+// Any failure returns the order unchanged, so checkout behaves as before.
+export async function applyRecipeSelectionVariants(userId, dto) {
+  const selectionIds = normalizeSelectionIds(dto?.recipeSelectionIds);
+  if (!selectionIds.length) return dto;
+  try {
+    const rows = (
+      await q(
+        `SELECT s.lines FROM cooking_recipe_selection s JOIN cooking_recipe r ON r.id=s.recipe_id
+   WHERE s.id=ANY($1::uuid[]) AND s.customer_user_id=$2 AND s.consumed_at IS NULL
+   AND s.expires_at>NOW() AND r.status='published' ORDER BY s.created_at,s.id`,
+        [selectionIds, userId],
+      )
+    ).rows;
+    const variantByLine = new Map();
+    for (const { lines } of rows)
+      for (const line of Array.isArray(lines) ? lines : []) {
+        const variantId = Number(line?.variantId);
+        if (!Number.isInteger(variantId) || variantId < 1) continue;
+        const key = `${Number(line.merchantId)}:${Number(line.productId)}`;
+        if (!variantByLine.has(key)) variantByLine.set(key, variantId);
+      }
+    return fillRecipeVariants(dto, variantByLine);
+  } catch {
+    console.warn("[recipe] option lookup skipped; order unchanged");
+    return dto;
+  }
+}
 
 // Optional attribution only: keep all checkout money/stock/payment rules intact.
 // The savepoint makes an unavailable analytics table or invalid/expired

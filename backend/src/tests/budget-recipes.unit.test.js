@@ -12,6 +12,7 @@ import {
   categorizeOrder,
   recipeInput,
   pickRecipeVariant,
+  fillRecipeVariants,
 } from "../modules/budget-recipes/logic.js";
 import { sanitizeCheckoutPayload } from "../modules/payments/payments.service.js";
 const p = {
@@ -361,4 +362,51 @@ test("weighed products go in as half a kilo, falling back to another weight", ()
   assert.deepEqual(pickRecipeVariant(grams, 1), {
     selections: [{ groupCode: "size", optionCode: "500g" }],
   });
+});
+test("older apps see the recipe's weight in the name; checkout fills it from the selection", () => {
+  const onion = { ...p, id: 5, name: "بصل", price: 1750, discounted_price: null, has_variants: true };
+  const resolveVariant = () => ({
+    variantId: 3,
+    selections: [
+      { groupCode: "color", optionCode: "c", optionLabel: "بصل كرستال" },
+      { groupCode: "size", optionCode: "نصف_كيلو", optionLabel: "نصف كيلو" },
+    ],
+    stockQuantity: 9,
+    priceOverride: 750,
+  });
+  const rows = [ingredient(1, 5, 1)];
+  const products = new Map([[5, onion]]);
+  assert.equal(
+    quoteRecipe(rows, products, [], { resolveVariant, weightInName: true }).lines[0].product.name,
+    "بصل (نصف كيلو)",
+  );
+  assert.equal(quoteRecipe(rows, products, [], { resolveVariant }).lines[0].product.name, "بصل");
+  assert.equal(
+    quoteRecipe([ingredient(1, 1, 1)], new Map([[1, p]]), [], { resolveVariant, weightInName: true }).lines[0].product.name,
+    "رز",
+    "plain products keep their name",
+  );
+
+  const byLine = new Map([["10:5", 3]]);
+  const dto = {
+    merchantId: 10,
+    items: [
+      { productId: 5, quantity: 1 },
+      { productId: 5, quantity: 1, selectedVariant: { variantId: 4 } },
+      { productId: 6, quantity: 1 },
+    ],
+    storeOrders: [
+      { merchantId: 10, items: [{ productId: 5, quantity: 2 }] },
+      { merchantId: 11, items: [{ productId: 5, quantity: 2 }] },
+    ],
+    recipeSelectionIds: [token],
+  };
+  const out = fillRecipeVariants(dto, byLine);
+  assert.deepEqual(out.items[0].selectedVariant, { variantId: 3 });
+  assert.deepEqual(out.items[1].selectedVariant, { variantId: 4 }, "an option the app sent wins");
+  assert.equal(out.items[2].selectedVariant, undefined);
+  assert.deepEqual(out.storeOrders[0].items[0].selectedVariant, { variantId: 3 });
+  assert.equal(out.storeOrders[1].items[0].selectedVariant, undefined, "other store's product untouched");
+  assert.equal(dto.items[0].selectedVariant, undefined, "input not mutated");
+  assert.equal(fillRecipeVariants(dto, new Map()), dto);
 });

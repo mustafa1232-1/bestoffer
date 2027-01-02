@@ -352,7 +352,7 @@ export function quoteRecipe(
   ingredients,
   products,
   excludedIds = [],
-  { resolveVariant = null } = {},
+  { resolveVariant = null, weightInName = false } = {},
 ) {
   const excluded = new Set(excludedIds);
   const totals = new Map();
@@ -416,6 +416,17 @@ export function quoteRecipe(
     }));
     const variantStock =
       variant?.stockQuantity == null ? null : Number(variant.stockQuantity);
+    // Older app builds show the recipe line as a plain product, so the weight
+    // the recipe picked is written into the name: «بصل (نصف كيلو)».
+    const weight = (
+      variantSelections.find(
+        (s) => String(s.groupCode || "").toLowerCase() === "size",
+      ) ?? null
+    )?.optionLabel;
+    const shownName =
+      weightInName && variantSelections.length
+        ? `${p.name} (${weight || variantSelections.map((s) => s.optionLabel).join(" · ")})`
+        : p.name;
     lines.push({
       productId,
       merchantId: Number(p.merchant_id),
@@ -430,7 +441,7 @@ export function quoteRecipe(
       product: {
         id: productId,
         merchantId: Number(p.merchant_id),
-        name: p.name,
+        name: shownName,
         price,
         discountedPrice: discounted,
         imageUrl: p.image_url,
@@ -568,4 +579,51 @@ export function ingredientSearchTerms(text) {
     );
   });
   return [...new Set([base, ...alternatives].filter(Boolean))].slice(0, 8);
+}
+
+// Older app builds put a recipe's weighed item into the cart as a plain product
+// line (no option). The recipe selections the cart sends remember the option
+// each recipe picked, keyed "merchantId:productId" in variantByLine; this fills
+// it into order lines that name no option, so checkout prices and records the
+// same weight. Lines that carry any option input are left exactly as sent.
+const VARIANT_INPUT_KEYS = [
+  "selectedVariant",
+  "selectedVariantId",
+  "selected_variant_id",
+  "selectedVariantSelections",
+  "selectedVariantOptions",
+  "variantSelection",
+];
+export function fillRecipeVariants(dto, variantByLine) {
+  if (!dto || typeof dto !== "object" || !variantByLine?.size) return dto;
+  const fill = (merchantId, items) =>
+    Array.isArray(items)
+      ? items.map((item) => {
+          if (
+            !item ||
+            typeof item !== "object" ||
+            VARIANT_INPUT_KEYS.some((k) => item[k] != null)
+          )
+            return item;
+          const variantId = variantByLine.get(
+            `${Number(merchantId)}:${Number(item.productId)}`,
+          );
+          return variantId ? { ...item, selectedVariant: { variantId } } : item;
+        })
+      : items;
+  return {
+    ...dto,
+    ...(Array.isArray(dto.items)
+      ? { items: fill(dto.merchantId, dto.items) }
+      : {}),
+    ...(Array.isArray(dto.storeOrders)
+      ? {
+          storeOrders: dto.storeOrders.map((s) =>
+            s && typeof s === "object"
+              ? { ...s, items: fill(s.merchantId, s.items) }
+              : s,
+          ),
+        }
+      : {}),
+  };
 }

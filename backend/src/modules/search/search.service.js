@@ -108,7 +108,12 @@ export async function lookupCatalogProducts(ids = []) {
   if (!unique.length) return { items: [], unavailableIds: [] };
   const { found, missingIds } = await searchIndex.lookupDocs(unique);
   return {
-    items: found.map((doc) => toSearchItem(doc, { offer: doc.activeOffer || null })),
+    // A weighed product (كيلو / نص كيلو) in the cart without its option came
+    // from a recipe, priced at the recipe's option; the product's own price
+    // would wrongly reprice it, so only sold-out status is reported for it.
+    items: found
+      .filter((doc) => doc.hasVariants !== true)
+      .map((doc) => toSearchItem(doc, { offer: doc.activeOffer || null })),
     unavailableIds: missingIds,
   };
 }

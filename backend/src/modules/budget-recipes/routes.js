@@ -157,8 +157,8 @@ budgetRouter.get(
 recipesRouter.use(noStore);
 // The published recipe book is also visible to guest users; creating, buying,
 // reacting and saving always require an authenticated customer.
-// Apps that can put a product option (كيلو / نص كيلو) into the cart ask for
-// it; older apps refuse a whole recipe if one line carries an option.
+// Apps that can put a product option (كيلو / نص كيلو) into the cart say so;
+// older ones get the weight in the product name instead.
 const wantsVariants = (req) =>
   req.query?.variants === "1" || req.body?.variants === true;
 recipesRouter.get(

@@ -122,13 +122,15 @@ test("recipe adds a weighed product as its first option, priced and accepted lik
     );
     const rid = Number(recipe.id);
 
-    // Older apps (no flag) keep today's behaviour: the weighed item is missing.
+    // Older apps (no flag) get the weighed item as a plain product whose name
+    // carries the picked weight, priced at that weight.
     const old = await check(baseUrl, anon, "GET", `/api/recipes/${rid}`);
-    assert.deepEqual(
-      old.quote.missing.map((m) => m.reason),
-      ["NOT_ORDERABLE"],
-    );
-    assert.equal(old.quote.lines.length, 1);
+    assert.equal(old.quote.complete, true);
+    const oldLine = old.quote.lines.find((l) => l.productId === onion);
+    assert.equal(oldLine.product.name, "بصل اختبار (كيلو)");
+    assert.equal(oldLine.product.price, 1500);
+    assert.equal(oldLine.product.trackStock, true);
+    assert.ok(!("variantGroups" in oldLine.product) && !("hasVariants" in oldLine.product));
 
     const fresh = await check(baseUrl, anon, "GET", `/api/recipes/${rid}?variants=1`);
     assert.equal(fresh.quote.complete, true);
@@ -136,6 +138,7 @@ test("recipe adds a weighed product as its first option, priced and accepted lik
     assert.equal(line.variantId, kilo, "sold-out half kilo falls back to kilo");
     assert.notEqual(line.variantId, half);
     assert.equal(line.variantLabel, "كيلو");
+    assert.equal(line.product.name, "بصل اختبار", "new app shows the option itself");
     assert.equal(line.estimatedLineTotal, 3000);
     assert.equal(line.product.price, 1500);
     assert.equal(line.product.stockQuantity, 20);
@@ -194,6 +197,44 @@ test("recipe adds a weighed product as its first option, priced and accepted lik
     );
     assert.equal(subtotal, prepared.estimatedSubtotal, JSON.stringify(preview.totals));
 
+    // Old app: prepare without the flag, then send plain cart lines (no option)
+    // with the recipe selection. Checkout applies the recipe's option.
+    const oldPrepared = await check(baseUrl, customer.actor, "POST", `/api/recipes/${rid}/prepare`, {
+      excludedIngredientIds: [],
+    });
+    const plainOrder = (selectionIds) => ({
+      addressId: address,
+      storeOrders: [
+        {
+          merchantId: merchant,
+          items: oldPrepared.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+        },
+      ],
+      ...(selectionIds ? { recipeSelectionIds: selectionIds } : {}),
+    });
+    const rejected = await request(baseUrl, customer.actor, "POST", "/api/orders/preview", plainOrder(null));
+    assert.equal(rejected.status, 400, JSON.stringify(rejected.data));
+    assert.match(JSON.stringify(rejected.data), /PRODUCT_VARIANT_SELECTION_REQUIRED/);
+    const oldPreview = await check(baseUrl, customer.actor, "POST", "/api/orders/preview", plainOrder([oldPrepared.selectionId]));
+    assert.equal(Number(oldPreview.totals.grossSubtotal), oldPrepared.estimatedSubtotal);
+    const placed = await check(baseUrl, customer.actor, "POST", "/api/orders", plainOrder([oldPrepared.selectionId]), 201);
+    const orderIds = (placed.children || [placed]).map((o) => Number(o.id ?? o.order?.id)).filter(Boolean);
+    const item = (
+      await q(
+        "SELECT oi.quantity,oi.unit_price,oi.selected_variant_json FROM order_item oi WHERE oi.order_id=ANY($1::bigint[]) AND oi.product_id=$2",
+        [orderIds, onion],
+      )
+    ).rows[0];
+    assert.ok(item, JSON.stringify(placed).slice(0, 400));
+    assert.equal(Number(item.selected_variant_json.variantId), kilo);
+    assert.equal(item.selected_variant_json.sizeLabel, "كيلو");
+    assert.equal(Number(item.unit_price), 1500);
+    assert.equal(
+      (await q("SELECT consumed_at FROM cooking_recipe_selection WHERE id=$1", [oldPrepared.selectionId])).rows[0].consumed_at != null,
+      true,
+      "recipe attribution still links the order",
+    );
+
     // Once half a kilo is back in stock the recipe takes half a kilo again.
     await q("UPDATE product_variant SET stock_quantity=30 WHERE id=$1", [half]);
     const halfQuote = await check(baseUrl, anon, "GET", `/api/recipes/${rid}?variants=1`);
@@ -201,6 +242,8 @@ test("recipe adds a weighed product as its first option, priced and accepted lik
     assert.equal(halfLine.variantId, half);
     assert.equal(halfLine.variantLabel, "نص كيلو");
     assert.equal(halfLine.estimatedLineTotal, 2000);
+    const halfOld = await check(baseUrl, anon, "GET", `/api/recipes/${rid}`);
+    assert.equal(halfOld.quote.lines.find((l) => l.productId === onion).product.name, "بصل اختبار (نص كيلو)");
   } finally {
     await __ordersRepoTestables.drainOrderSideEffectsForTests();
     await stopLocalServer(server);

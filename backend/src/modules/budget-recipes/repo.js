@@ -463,12 +463,16 @@ async function quoteFor(
     ],
     client,
   );
-  const resolveVariant = variants
-    ? await variantResolver(products, client)
-    : null;
+  // Every app gets weighed items with a picked option. Builds that cannot put
+  // an option into the cart (no variants flag) see it in the product name, and
+  // checkout applies the option from the recipe selection they send.
+  const resolveVariant = await variantResolver(products, client);
   return {
     ingredients,
-    quote: quoteRecipe(ingredients, products, excluded, { resolveVariant }),
+    quote: quoteRecipe(ingredients, products, excluded, {
+      resolveVariant,
+      weightInName: !variants,
+    }),
   };
 }
 export async function recipeDetails(
