@@ -7207,3 +7207,6 @@ export async function getOrderForReorder(customerUserId, orderId) {
     })),
   };
 }
+
+// Recipes quote variant products with the same catalog and resolver as checkout.
+export { loadProductVariantCatalogTx, resolveVariantSelectionForItem };

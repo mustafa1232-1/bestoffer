@@ -11,6 +11,7 @@ import {
   normalizeSelectionIds,
   categorizeOrder,
   recipeInput,
+  pickRecipeVariant,
 } from "../modules/budget-recipes/logic.js";
 import { sanitizeCheckoutPayload } from "../modules/payments/payments.service.js";
 const p = {
@@ -209,4 +210,95 @@ test("untracked product in an inventory-enabled store stays orderable, like chec
     new Map([[1, { ...p, stock_quantity: 0 }]]),
   );
   assert.equal(empty.missing.length, 1);
+});
+
+// Mirrors the catalog shape checkout's loadProductVariantCatalogTx returns.
+function catalogOf(groups, variants = []) {
+  const built = groups.map((g) => ({
+    ...g,
+    options: g.options,
+    optionByCode: new Map(g.options.map((o) => [o.optionCode.toLowerCase(), o])),
+  }));
+  return {
+    groups: built,
+    groupByCode: new Map(built.map((g) => [g.groupCode.toLowerCase(), g])),
+    variants,
+  };
+}
+const sizeGroup = {
+  groupCode: "size",
+  required: true,
+  options: [
+    { optionCode: "نص_كيلو", optionId: 1, isAvailable: true },
+    { optionCode: "كيلو", optionId: 2, isAvailable: true },
+  ],
+};
+test("recipe picks the first orderable option combination in store order", () => {
+  const catalog = catalogOf(
+    [sizeGroup],
+    [
+      { variantId: 11, selections: [{ groupCode: "size", optionCode: "نص_كيلو" }], isAvailable: false, stockQuantity: 9 },
+      { variantId: 12, selections: [{ groupCode: "size", optionCode: "كيلو" }], isAvailable: true, stockQuantity: 1 },
+      { variantId: 13, selections: [{ groupCode: "size", optionCode: "كيلو" }], isAvailable: true, stockQuantity: 5 },
+    ],
+  );
+  assert.deepEqual(pickRecipeVariant(catalog, 1), { variantId: 12 });
+  assert.deepEqual(pickRecipeVariant(catalog, 2), { variantId: 13 });
+  assert.equal(pickRecipeVariant(catalog, 6), null);
+  assert.equal(pickRecipeVariant(null, 1), null);
+  const optionsOnly = catalogOf([
+    { ...sizeGroup, options: [{ ...sizeGroup.options[0], isAvailable: false }, sizeGroup.options[1]] },
+    { groupCode: "extra", required: false, options: [{ optionCode: "x", isAvailable: true }] },
+  ]);
+  assert.deepEqual(pickRecipeVariant(optionsOnly, 1), {
+    selections: [{ groupCode: "size", optionCode: "كيلو" }],
+  });
+});
+test("variant products quote only for apps that can add an option, priced like checkout", () => {
+  const onion = { ...p, id: 5, price: 1750, discounted_price: null, has_variants: true, inventory_enabled: true, stock_quantity: 0 };
+  const products = new Map([[5, onion]]);
+  const rows = [ingredient(1, 5, 2)];
+  const old = quoteRecipe(rows, products);
+  assert.equal(old.missing[0].reason, "NOT_ORDERABLE");
+  assert.equal(old.lines.length, 0);
+  const seen = [];
+  const resolveVariant = (product, quantity) => {
+    seen.push([product.id, quantity]);
+    return {
+      variantId: 12504,
+      selections: [
+        { groupCode: "color", groupLabel: "اللون", optionCode: "بصل_كرستال", optionLabel: "بصل كرستال", optionId: 7 },
+        { groupCode: "size", groupLabel: "المقاس", optionCode: "كيلو", optionLabel: "كيلو", optionId: 8 },
+      ],
+      stockQuantity: 40,
+      priceOverride: 1500,
+      optionPriceOverride: 1750,
+      discountedPriceOverride: null,
+      priceDeltaTotal: 0,
+    };
+  };
+  const quote = quoteRecipe(rows, products, [], { resolveVariant });
+  assert.deepEqual(seen, [[5, 2]]);
+  assert.equal(quote.complete, true);
+  const [line] = quote.lines;
+  assert.equal(line.variantId, 12504);
+  assert.equal(line.variantLabel, "بصل كرستال · كيلو");
+  assert.equal(line.estimatedLineTotal, 3000);
+  assert.equal(line.product.price, 1500);
+  assert.equal(line.product.trackStock, true);
+  assert.equal(line.product.stockQuantity, 40);
+  assert.equal(line.variantSelections[1].optionCode, "كيلو");
+  // Variant stock is the gate (checkout skips the product row), and an option
+  // price applies when the combination has none; deltas add to the base price.
+  const optionPriced = quoteRecipe(rows, products, [], {
+    resolveVariant: () => ({ variantId: 1, selections: [], stockQuantity: 9, priceOverride: null, optionPriceOverride: 1000, discountedPriceOverride: null, priceDeltaTotal: 0 }),
+  });
+  assert.equal(optionPriced.lines[0].estimatedLineTotal, 2000);
+  // Without a combination row the product stock row still gates, as at checkout.
+  const delta = quoteRecipe(rows, new Map([[5, { ...onion, stock_quantity: null }]]), [], {
+    resolveVariant: () => ({ variantId: null, selections: [{ groupCode: "size", optionCode: "كيلو" }], stockQuantity: null, priceOverride: null, optionPriceOverride: null, discountedPriceOverride: null, priceDeltaTotal: 250 }),
+  });
+  assert.equal(delta.lines[0].estimatedLineTotal, 4000);
+  const none = quoteRecipe(rows, products, [], { resolveVariant: () => null });
+  assert.equal(none.missing[0].reason, "NOT_ORDERABLE");
 });

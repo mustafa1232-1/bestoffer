@@ -258,7 +258,47 @@ export function recipeInput(body = {}) {
   };
 }
 
-export function isOrderable(p, qty) {
+// A product sold in options (كيلو / نص كيلو, colours) is added by a recipe as
+// the store's first orderable combination, in the store's own sort order.
+// Returns { variantId } for a product with combination rows, { selections }
+// for one with option groups only, or null when nothing can be ordered.
+export function pickRecipeVariant(catalog, qty) {
+  const groups = catalog?.groups || [];
+  if (!groups.length) return null;
+  const variants = catalog.variants || [];
+  if (variants.length) {
+    for (const v of variants) {
+      if (v.isAvailable === false || Number(v.stockQuantity || 0) < qty) continue;
+      const selections = Array.isArray(v.selections) ? v.selections : [];
+      const optionsOk =
+        selections.length > 0 &&
+        selections.every((s) => {
+          const group = catalog.groupByCode?.get(
+            String(s.groupCode || s.group_code || "").toLowerCase(),
+          );
+          const option = group?.optionByCode?.get(
+            String(s.optionCode || s.option_code || "").toLowerCase(),
+          );
+          return option != null && option.isAvailable !== false;
+        });
+      if (optionsOk) return { variantId: Number(v.variantId) };
+    }
+    return null;
+  }
+  const selections = [];
+  for (const group of groups) {
+    if (group.required !== true) continue;
+    const option = (group.options || []).find((o) => o.isAvailable !== false);
+    if (!option) return null;
+    selections.push({
+      groupCode: group.groupCode,
+      optionCode: option.optionCode,
+    });
+  }
+  return selections.length ? { selections } : null;
+}
+
+export function isOrderable(p, qty, variant = null) {
   return Boolean(
     p &&
     p.is_available &&
@@ -268,10 +308,12 @@ export function isOrderable(p, qty) {
     !p.deleted_at &&
     !p.requires_prescription &&
     !p.requires_review &&
-    !p.has_variants &&
+    (!p.has_variants || variant != null) &&
     // Same gate as checkout (shouldApplyProductInventoryGate): a product with
-    // no inventory row in an inventory-enabled store is not stock-tracked.
-    (!p.inventory_enabled ||
+    // no inventory row in an inventory-enabled store is not stock-tracked, and
+    // a concrete variant is gated by its own stock instead of the product row.
+    (variant?.variantId != null ||
+      !p.inventory_enabled ||
       p.stock_quantity == null ||
       (!p.manual_disabled &&
         !p.auto_disabled &&
@@ -279,13 +321,27 @@ export function isOrderable(p, qty) {
         Number(p.stock_quantity) >= qty)),
   );
 }
-export function quoteRecipe(ingredients, products, excludedIds = []) {
+// resolveVariant(product, quantity) picks and prices the option a recipe adds
+// for a product sold in options; without it (older apps that cannot put an
+// option into the cart) such products stay NOT_ORDERABLE.
+export function quoteRecipe(
+  ingredients,
+  products,
+  excludedIds = [],
+  { resolveVariant = null } = {},
+) {
   const excluded = new Set(excludedIds);
   const totals = new Map();
   for (const i of ingredients) {
     if (excluded.has(Number(i.id)) || i.product_id == null) continue;
     const key = Number(i.product_id);
     totals.set(key, (totals.get(key) || 0) + Number(i.package_quantity));
+  }
+  const variants = new Map();
+  for (const [productId, quantity] of totals) {
+    const p = products.get(productId);
+    if (p?.has_variants && resolveVariant)
+      variants.set(productId, resolveVariant(p, quantity) ?? null);
   }
   const lines = [],
     missing = [],
@@ -294,7 +350,8 @@ export function quoteRecipe(ingredients, products, excludedIds = []) {
     const ingredientId = Number(i.id);
     if (excluded.has(ingredientId)) continue;
     const p = products.get(Number(i.product_id));
-    if (!isOrderable(p, totals.get(Number(i.product_id)) || 1)) {
+    const variant = variants.get(Number(i.product_id)) ?? null;
+    if (!isOrderable(p, totals.get(Number(i.product_id)) || 1, variant)) {
       missing.push({
         ingredientId,
         ingredientText: i.ingredient_text,
@@ -307,17 +364,45 @@ export function quoteRecipe(ingredients, products, excludedIds = []) {
   }
   for (const [productId, quantity] of totals) {
     const p = products.get(productId);
-    if (!isOrderable(p, quantity)) continue;
-    const price = Number(p.price),
-      discounted =
-        p.discounted_price == null ? null : Number(p.discounted_price);
+    const variant = variants.get(productId) ?? null;
+    if (!isOrderable(p, quantity, variant)) continue;
+    // Same base price as checkout: combination price, then option price, then
+    // the product price plus option deltas.
+    const delta = Number(variant?.priceDeltaTotal || 0);
+    const price = variant
+        ? (variant.priceOverride ??
+          variant.optionPriceOverride ??
+          Number(p.price) + delta)
+        : Number(p.price),
+      discounted = variant
+        ? (variant.discountedPriceOverride ??
+          (p.discounted_price == null
+            ? null
+            : Number(p.discounted_price) + delta))
+        : p.discounted_price == null
+          ? null
+          : Number(p.discounted_price);
     const unit = discounted == null ? price : Math.min(price, discounted);
+    const variantSelections = (variant?.selections || []).map((s) => ({
+      groupCode: s.groupCode,
+      groupLabel: s.groupLabel ?? s.groupCode,
+      optionCode: s.optionCode,
+      optionLabel: s.optionLabel ?? s.optionCode,
+      ...(s.optionId == null ? {} : { optionId: Number(s.optionId) }),
+    }));
+    const variantStock =
+      variant?.stockQuantity == null ? null : Number(variant.stockQuantity);
     lines.push({
       productId,
       merchantId: Number(p.merchant_id),
       merchantName: p.merchant_name,
       quantity,
       estimatedLineTotal: round(unit * quantity),
+      variantId: variant?.variantId ?? null,
+      variantSelections,
+      variantLabel: variantSelections.length
+        ? variantSelections.map((s) => s.optionLabel).join(" · ")
+        : null,
       product: {
         id: productId,
         merchantId: Number(p.merchant_id),
@@ -327,9 +412,12 @@ export function quoteRecipe(ingredients, products, excludedIds = []) {
         imageUrl: p.image_url,
         freeDelivery: p.free_delivery === true,
         isAvailable: true,
-        trackStock: p.inventory_enabled === true,
-        stockQuantity:
-          p.stock_quantity == null ? null : Number(p.stock_quantity),
+        trackStock: variant ? variantStock != null : p.inventory_enabled === true,
+        stockQuantity: variant
+          ? variantStock
+          : p.stock_quantity == null
+            ? null
+            : Number(p.stock_quantity),
       },
     });
   }

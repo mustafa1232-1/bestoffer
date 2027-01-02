@@ -2,6 +2,10 @@ import crypto from "node:crypto";
 import { pool, q } from "../../config/db.js";
 import { AppError } from "../../shared/utils/errors.js";
 import {
+  loadProductVariantCatalogTx,
+  resolveVariantSelectionForItem,
+} from "../orders/orders.repo.js";
+import {
   budgetSummary,
   categorizeOrder,
   orderBudgetKind,
@@ -10,6 +14,7 @@ import {
   DISCLOSURE,
   isOrderable,
   ingredientSearchTerms,
+  pickRecipeVariant,
 } from "./logic.js";
 
 const fail = (message, status = 400) => {
@@ -404,7 +409,49 @@ async function getIngredients(recipeId, client = { query: q }) {
     )
   ).rows;
 }
-async function quoteFor(recipeId, excluded = [], client = { query: q }) {
+// Picks the option a recipe adds for a product sold in options and prices it
+// with checkout's own resolver, so the quote matches what checkout accepts.
+async function variantResolver(products, client) {
+  const ids = [...products.values()]
+    .filter((p) => p.has_variants)
+    .map((p) => Number(p.id));
+  if (!ids.length) return null;
+  const catalogs = await loadProductVariantCatalogTx(client, ids);
+  return (p, quantity) => {
+    const catalog = catalogs.get(Number(p.id));
+    const pick = pickRecipeVariant(catalog, quantity);
+    if (!pick) return null;
+    try {
+      const r = resolveVariantSelectionForItem(
+        p,
+        {
+          quantity,
+          selectedVariant: pick.variantId
+            ? { variantId: pick.variantId }
+            : { selections: pick.selections },
+        },
+        catalog,
+      );
+      return {
+        variantId: r.variantId ?? null,
+        selections: r.selectedVariantSnapshot?.selections || [],
+        stockQuantity: r.selectedVariantSnapshot?.stockQuantity ?? null,
+        priceOverride: r.priceOverride ?? null,
+        optionPriceOverride: r.optionPriceOverride ?? null,
+        discountedPriceOverride: r.discountedPriceOverride ?? null,
+        priceDeltaTotal: Number(r.variantPriceDeltaTotal || 0),
+      };
+    } catch {
+      return null;
+    }
+  };
+}
+async function quoteFor(
+  recipeId,
+  excluded = [],
+  client = { query: q },
+  { variants = false } = {},
+) {
   const ingredients = await getIngredients(recipeId, client);
   const products = await productsByIds(
     [
@@ -416,9 +463,20 @@ async function quoteFor(recipeId, excluded = [], client = { query: q }) {
     ],
     client,
   );
-  return { ingredients, quote: quoteRecipe(ingredients, products, excluded) };
+  const resolveVariant = variants
+    ? await variantResolver(products, client)
+    : null;
+  return {
+    ingredients,
+    quote: quoteRecipe(ingredients, products, excluded, { resolveVariant }),
+  };
 }
-export async function recipeDetails(recipeId, userId = null, admin = false) {
+export async function recipeDetails(
+  recipeId,
+  userId = null,
+  admin = false,
+  { variants = false } = {},
+) {
   const r = (
     await q(
       `SELECT ${recipeFields} FROM cooking_recipe r LEFT JOIN app_user u ON u.id=r.author_user_id ${recipeStats}
@@ -427,7 +485,9 @@ export async function recipeDetails(recipeId, userId = null, admin = false) {
     )
   ).rows[0];
   if (!r) fail("RECIPE_NOT_FOUND", 404);
-  const { ingredients, quote } = await quoteFor(recipeId);
+  const { ingredients, quote } = await quoteFor(recipeId, [], undefined, {
+    variants,
+  });
   const reaction = userId
     ? (
         await q(
@@ -553,6 +613,7 @@ export async function prepareRecipe(
   userId,
   excludedIds,
   acceptMissing,
+  { variants = false } = {},
 ) {
   return tx(async (c) => {
     if (
@@ -564,7 +625,9 @@ export async function prepareRecipe(
       ).rows.length
     )
       fail("RECIPE_NOT_FOUND", 404);
-    const { ingredients, quote } = await quoteFor(recipeId, excludedIds, c);
+    const { ingredients, quote } = await quoteFor(recipeId, excludedIds, c, {
+      variants,
+    });
     const known = new Set(ingredients.map((i) => Number(i.id)));
     if (excludedIds.some((i) => !known.has(i)))
       fail("RECIPE_INGREDIENT_INVALID");
@@ -573,11 +636,14 @@ export async function prepareRecipe(
     if (new Set(quote.lines.map((l) => l.merchantId)).size > 6)
       fail("MAX_STORES_PER_ORDER_EXCEEDED", 409);
     const selectionId = crypto.randomUUID();
-    const snapshot = quote.lines.map(({ productId, merchantId, quantity }) => ({
-      productId,
-      merchantId,
-      quantity,
-    }));
+    const snapshot = quote.lines.map(
+      ({ productId, merchantId, quantity, variantId }) => ({
+        productId,
+        merchantId,
+        quantity,
+        ...(variantId == null ? {} : { variantId }),
+      }),
+    );
     await c.query(
       "INSERT INTO cooking_recipe_selection(id,recipe_id,customer_user_id,lines,expires_at) VALUES($1,$2,$3,$4::jsonb,NOW()+interval '7 days')",
       [selectionId, recipeId, userId, JSON.stringify(snapshot)],

@@ -387,6 +387,15 @@ class CartController extends StateNotifier<CartState> {
 
   /// Adds the checked recipe as one operation: no partial cart changes on
   /// unavailable stock or the existing six-store limit. Checkout remains authoritative.
+  static String _recipeVariantKey(CartItemModel item) =>
+      item.selectedVariantSelections
+          .map(
+            (s) =>
+                '${'${s['groupCode'] ?? ''}'.trim().toLowerCase()}:'
+                '${'${s['optionCode'] ?? ''}'.trim().toLowerCase()}',
+          )
+          .join('|');
+
   RecipeCartStatus addRecipeItems(
     List<CartItemModel> items,
     String selectionId,
@@ -406,17 +415,18 @@ class CartController extends StateNotifier<CartState> {
           item.product.id < 1 ||
           item.merchantId != item.product.merchantId ||
           item.product.hasVariants ||
-          item.hasVariantSelections ||
-          item.selectedVariantId != null ||
           item.selectedModifiers.isNotEmpty) {
         return RecipeCartStatus.stockUnavailable;
       }
+      // A recipe line may carry the option the server picked (كيلو, نص كيلو);
+      // it merges only with the same product in the same option.
+      bool sameLine(CartItemModel i) =>
+          i.product.id == item.product.id &&
+          i.merchantId == item.merchantId &&
+          i.selectedVariantId == item.selectedVariantId &&
+          _recipeVariantKey(i) == _recipeVariantKey(item);
       final count = next
-          .where(
-            (i) =>
-                i.product.id == item.product.id &&
-                i.merchantId == item.merchantId,
-          )
+          .where(sameLine)
           .fold<int>(0, (sum, i) => sum + i.quantity);
       if (item.product.trackStock &&
           (item.product.stockQuantity == null ||
@@ -424,12 +434,7 @@ class CartController extends StateNotifier<CartState> {
         return RecipeCartStatus.stockUnavailable;
       }
       final index = next.indexWhere(
-        (i) =>
-            i.product.id == item.product.id &&
-            i.merchantId == item.merchantId &&
-            !i.hasVariantSelections &&
-            i.selectedVariantId == null &&
-            i.selectedModifiers.isEmpty,
+        (i) => sameLine(i) && i.selectedModifiers.isEmpty,
       );
       if (index == -1) {
         next.add(item);

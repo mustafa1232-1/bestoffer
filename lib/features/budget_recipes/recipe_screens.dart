@@ -716,14 +716,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       }
       final selection = textValue(quote['selectionId']);
       final items = asRows(quote['lines'])
-          .map(
-            (r) => CartItemModel(
+          .map((r) {
+            final variantId = intValue(r['variantId']);
+            return CartItemModel(
               product: ProductModel.fromJson(asMap(r['product'])),
               quantity: intValue(r['quantity']),
               merchantId: intValue(r['merchantId']),
               merchantName: textValue(r['merchantName']),
-            ),
-          )
+              selectedVariantId: variantId > 0 ? variantId : null,
+              selectedVariantSelections: asRows(r['variantSelections']),
+            );
+          })
           .toList();
       final result = ref
           .read(cartControllerProvider.notifier)
@@ -1084,9 +1087,12 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     (l) => intValue(l['productId']) == intValue(i['productId']),
                   )
                   .firstOrNull;
+              final option = line == null
+                  ? ''
+                  : textValue(line['variantLabel']).trim();
               final linked = line == null
                   ? ''
-                  : ' • ${asMap(line['product'])['name']} من ${line['merchantName']} (${i['packageQuantity']} عبوة)';
+                  : ' • ${asMap(line['product'])['name']}${option.isEmpty ? '' : ' ($option)'} من ${line['merchantName']} (${i['packageQuantity']} عبوة)';
               return Card(
                 elevation: 0,
                 margin: const EdgeInsets.symmetric(vertical: 4),
