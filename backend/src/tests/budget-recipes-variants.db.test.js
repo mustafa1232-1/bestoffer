@@ -101,7 +101,7 @@ test("recipe adds a weighed product as its first option, priced and accepted lik
           )
         ).rows[0].id,
       );
-    const half = await variant("نص_كيلو", 1000, 0, 0); // sold out: skipped
+    const half = await variant("نص_كيلو", 1000, 0, 0); // preferred, but sold out for now
     const kilo = await variant("كيلو", 1500, 20, 1);
     const recipe = await feature.createRecipe(
       customer.id,
@@ -133,7 +133,7 @@ test("recipe adds a weighed product as its first option, priced and accepted lik
     const fresh = await check(baseUrl, anon, "GET", `/api/recipes/${rid}?variants=1`);
     assert.equal(fresh.quote.complete, true);
     const line = fresh.quote.lines.find((l) => l.productId === onion);
-    assert.equal(line.variantId, kilo, "sold-out half kilo is skipped");
+    assert.equal(line.variantId, kilo, "sold-out half kilo falls back to kilo");
     assert.notEqual(line.variantId, half);
     assert.equal(line.variantLabel, "كيلو");
     assert.equal(line.estimatedLineTotal, 3000);
@@ -193,6 +193,14 @@ test("recipe adds a weighed product as its first option, priced and accepted lik
       preview.totals.grossSubtotal,
     );
     assert.equal(subtotal, prepared.estimatedSubtotal, JSON.stringify(preview.totals));
+
+    // Once half a kilo is back in stock the recipe takes half a kilo again.
+    await q("UPDATE product_variant SET stock_quantity=30 WHERE id=$1", [half]);
+    const halfQuote = await check(baseUrl, anon, "GET", `/api/recipes/${rid}?variants=1`);
+    const halfLine = halfQuote.quote.lines.find((l) => l.productId === onion);
+    assert.equal(halfLine.variantId, half);
+    assert.equal(halfLine.variantLabel, "نص كيلو");
+    assert.equal(halfLine.estimatedLineTotal, 2000);
   } finally {
     await __ordersRepoTestables.drainOrderSideEffectsForTests();
     await stopLocalServer(server);

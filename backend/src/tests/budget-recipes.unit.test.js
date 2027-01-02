@@ -302,3 +302,63 @@ test("variant products quote only for apps that can add an option, priced like c
   const none = quoteRecipe(rows, products, [], { resolveVariant: () => null });
   assert.equal(none.missing[0].reason, "NOT_ORDERABLE");
 });
+test("weighed products go in as half a kilo, falling back to another weight", () => {
+  const colour = {
+    groupCode: "color",
+    required: true,
+    options: [
+      { optionCode: "بصل_كرستال", isAvailable: true },
+      { optionCode: "بصل_أصفر", isAvailable: true },
+    ],
+  };
+  const size = {
+    groupCode: "size",
+    required: true,
+    options: [
+      { optionCode: "كيلو", labelAr: "كيلو", isAvailable: true },
+      { optionCode: "نصف_كيلو", labelAr: "نصف كيلو", isAvailable: true },
+    ],
+  };
+  const v = (variantId, c, s, stockQuantity) => ({
+    variantId,
+    isAvailable: true,
+    stockQuantity,
+    selections: [
+      { groupCode: "color", optionCode: c },
+      { groupCode: "size", optionCode: s },
+    ],
+  });
+  // Store order lists kilo first; the recipe still takes half a kilo and keeps
+  // the first colour.
+  const onion = catalogOf(
+    [colour, size],
+    [
+      v(1, "بصل_كرستال", "كيلو", 50),
+      v(2, "بصل_أصفر", "كيلو", 50),
+      v(3, "بصل_كرستال", "نصف_كيلو", 50),
+      v(4, "بصل_أصفر", "نصف_كيلو", 50),
+    ],
+  );
+  assert.deepEqual(pickRecipeVariant(onion, 1), { variantId: 3 });
+  // Half a kilo sold out (or short for the recipe's quantity) → kilo, never missing.
+  const short = catalogOf(
+    [colour, size],
+    [v(1, "بصل_كرستال", "كيلو", 50), v(3, "بصل_كرستال", "نصف_كيلو", 1), v(4, "بصل_أصفر", "نصف_كيلو", 0)],
+  );
+  assert.deepEqual(pickRecipeVariant(short, 2), { variantId: 1 });
+  assert.deepEqual(pickRecipeVariant(short, 1), { variantId: 3 });
+  // Matched by label too (code "500g"), and for option groups without combinations.
+  const grams = catalogOf([
+    {
+      groupCode: "size",
+      required: true,
+      options: [
+        { optionCode: "kg", labelAr: "كيلو", isAvailable: true },
+        { optionCode: "500g", labelAr: "500 غرام", isAvailable: true },
+      ],
+    },
+  ]);
+  assert.deepEqual(pickRecipeVariant(grams, 1), {
+    selections: [{ groupCode: "size", optionCode: "500g" }],
+  });
+});

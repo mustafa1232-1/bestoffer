@@ -258,37 +258,61 @@ export function recipeInput(body = {}) {
   };
 }
 
+// Half a kilo (نص كيلو / نصف كيلو / 500 غرام), whether written as the option
+// code or its label.
+const HALF_KILO = /^(نصف?كيلو|نصفكغم|نصكغم|500(غم|غرام|جرام|g|gm|gram)?)$/;
+function isHalfKilo(option) {
+  return [option?.optionCode, option?.labelAr, option?.labelEn].some((x) =>
+    HALF_KILO.test(
+      String(x || "")
+        .toLowerCase()
+        .replace(/[\s_\-.]+/g, ""),
+    ),
+  );
+}
+
 // A product sold in options (كيلو / نص كيلو, colours) is added by a recipe as
-// the store's first orderable combination, in the store's own sort order.
+// half a kilo when the store sells it that way, so the smallest weighed pack
+// goes in the basket. When half a kilo is not offered or has run out, the
+// store's first orderable combination (its own sort order) is used instead, so
+// the ingredient never shows as unavailable while any option can be ordered.
 // Returns { variantId } for a product with combination rows, { selections }
 // for one with option groups only, or null when nothing can be ordered.
 export function pickRecipeVariant(catalog, qty) {
   const groups = catalog?.groups || [];
   if (!groups.length) return null;
+  const optionOf = (s) =>
+    catalog.groupByCode
+      ?.get(String(s.groupCode || s.group_code || "").toLowerCase())
+      ?.optionByCode?.get(
+        String(s.optionCode || s.option_code || "").toLowerCase(),
+      );
   const variants = catalog.variants || [];
   if (variants.length) {
-    for (const v of variants) {
-      if (v.isAvailable === false || Number(v.stockQuantity || 0) < qty) continue;
+    const orderable = variants.filter((v) => {
+      if (v.isAvailable === false || Number(v.stockQuantity || 0) < qty)
+        return false;
       const selections = Array.isArray(v.selections) ? v.selections : [];
-      const optionsOk =
+      return (
         selections.length > 0 &&
-        selections.every((s) => {
-          const group = catalog.groupByCode?.get(
-            String(s.groupCode || s.group_code || "").toLowerCase(),
-          );
-          const option = group?.optionByCode?.get(
-            String(s.optionCode || s.option_code || "").toLowerCase(),
-          );
+        selections.every((x) => {
+          const option = optionOf(x);
           return option != null && option.isAvailable !== false;
-        });
-      if (optionsOk) return { variantId: Number(v.variantId) };
-    }
-    return null;
+        })
+      );
+    });
+    const pick =
+      orderable.find((v) => v.selections.some((x) => isHalfKilo(optionOf(x)))) ??
+      orderable[0];
+    return pick ? { variantId: Number(pick.variantId) } : null;
   }
   const selections = [];
   for (const group of groups) {
     if (group.required !== true) continue;
-    const option = (group.options || []).find((o) => o.isAvailable !== false);
+    const available = (group.options || []).filter(
+      (o) => o.isAvailable !== false,
+    );
+    const option = available.find(isHalfKilo) ?? available[0];
     if (!option) return null;
     selections.push({
       groupCode: group.groupCode,
